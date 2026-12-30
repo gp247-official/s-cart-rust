@@ -1,0 +1,25 @@
+{#- Language and currency, each a menu that shows only what is in use until it is opened. `<details>` opens without a
+    script, and the menus of the header share one `name`, so opening one closes the other; gp247-menus.js adds closing
+    by Escape and by a click elsewhere. -#}
+<div class="gpf-picks">
+  {%- if languages|length > 1 %}
+  <details class="gpf-pick" name="gpf-menu" data-gp247-menu>
+    <summary data-testid="gp247front-language"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-globe"></use></svg><span class="gp247-sr-only">{{ t('front.language') }}: </span>{% for language in languages if language.is_current %}{{ language.name }}{% endfor %}<svg class="gpf-icon gpf-pick__arrow" aria-hidden="true"><use href="#gpf-i-down"></use></svg></summary>
+    <ul class="gpf-pick__list" data-testid="frontend-template-dev-language-switcher" aria-label="{{ t('front.language') }}">
+      {%- for language in languages %}
+      <li><a href="{{ language.url }}"{% if language.is_current %} aria-current="true"{% endif %}>{{ language.name }}{% if language.is_current %}<svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-check"></use></svg>{% endif %}</a></li>
+      {%- endfor %}
+    </ul>
+  </details>
+  {%- endif %}
+  {%- if currencies|length > 1 %}
+  <details class="gpf-pick" name="gpf-menu" data-gp247-menu>
+    <summary data-testid="gp247front-currency"><span class="gp247-sr-only">{{ t('front.currency') }}: </span>{{ currency.code }}<svg class="gpf-icon gpf-pick__arrow" aria-hidden="true"><use href="#gpf-i-down"></use></svg></summary>
+    <ul class="gpf-pick__list" data-testid="frontend-template-dev-currency-switcher" aria-label="{{ t('front.currency') }}">
+      {%- for item in currencies %}
+      <li><a href="{{ item.url }}"{% if item.code == currency.code %} aria-current="true"{% endif %}>{{ item.code }}{% if item.code == currency.code %}<svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-check"></use></svg>{% endif %}</a></li>
+      {%- endfor %}
+    </ul>
+  </details>
+  {%- endif %}
+</div>

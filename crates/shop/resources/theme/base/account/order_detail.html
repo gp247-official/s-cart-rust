@@ -1,0 +1,14 @@
+{#- One order of the customer (data map A03). -#}
+{% extends "layout.html" %}
+{% from "common/shop_order_body.html" import shop_order_body %}
+{% block main %}
+<section class="gp247-account" data-testid="storefront-order">
+  {% include "account/shop_account_nav.html" %}
+  <div class="gp247-account__main">
+    <h1 class="gp247-title">{{ t("customer.order_detail") }} {{ title }}</h1>
+    {{ shop_order_body(order, "storefront-order") }}
+    {{ hooks.shop_order_detail_bottom }}
+    <p><a href="{{ account_urls.orders }}" data-testid="storefront-order-back">{{ t("customer.order_history") }}</a></p>
+  </div>
+</section>
+{% endblock %}

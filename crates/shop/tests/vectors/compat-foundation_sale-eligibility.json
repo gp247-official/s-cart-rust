@@ -1,0 +1,268 @@
+{
+    "rule": "A product is for sale when prices are shown, it is active, available (or preorder on), not a group, and has stock > 0 unless overselling is allowed or stock is not managed",
+    "trace": [
+        "US-CMP-stock-zero-not-for-sale",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Models/ShopProduct.php allowSale",
+    "php_commit": "shop@61131c3",
+    "kinds": {
+        "single": 0,
+        "build": 1,
+        "group": 2
+    },
+    "cases": [
+        {
+            "name": "in stock and active",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5.00",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "stock read back as \"0.00\" is not for sale",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "0.00",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        },
+        {
+            "name": "negative stock is not for sale",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "-2",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        },
+        {
+            "name": "out of stock but overselling allowed",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_buy_out_of_stock": 1,
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "0",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "out of stock but stock not managed",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_stock": 0,
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "0",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "inactive product",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 0,
+                    "stock": "5",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        },
+        {
+            "name": "group product is never sold itself",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5",
+                    "kind": 2,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        },
+        {
+            "name": "build product in stock",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "1",
+                    "kind": 1,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "not yet available",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5",
+                    "kind": 0,
+                    "date_available": "2026-12-07 00:00:00"
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        },
+        {
+            "name": "available from now",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 1,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5",
+                    "kind": 0,
+                    "date_available": "2026-12-06 12:00:00"
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "not yet available but preorder on",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_preorder": 1,
+                    "product_price": 1,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5",
+                    "kind": 0,
+                    "date_available": "2026-12-31 00:00:00"
+                }
+            },
+            "expected": {
+                "for_sale": true
+            }
+        },
+        {
+            "name": "prices hidden means nothing is for sale",
+            "input": {
+                "now": "2026-12-06 12:00:00",
+                "config": {
+                    "product_price": 0,
+                    "product_preorder": 0,
+                    "product_buy_out_of_stock": 0,
+                    "product_stock": 1
+                },
+                "product": {
+                    "status": 1,
+                    "stock": "5",
+                    "kind": 0,
+                    "date_available": null
+                }
+            },
+            "expected": {
+                "for_sale": false
+            }
+        }
+    ]
+}

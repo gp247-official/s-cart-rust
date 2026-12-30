@@ -1,0 +1,23 @@
+{#- Layout block: the main banners. The first one is large, the second one stands beside it, the other ones follow in a
+    row. Without a banner the store's name and description greet the visitor. Banners of the other types belong to
+    other places. -#}
+{%- for banner in banners if banner.kind in ['banner', ''] %}
+{%- if loop.first %}
+<div class="gpf-home-banners{% if loop.length == 1 %} gpf-home-banners--single{% endif %}" data-testid="gp247front-home-banners">
+{%- endif %}
+  {%- if banner.url %}
+  <a class="gpf-banner" href="{{ banner.url }}" target="{{ banner.target }}"{% if banner.target == "_blank" %} rel="noopener"{% endif %}{% if loop.first %} data-testid="gp247front-home-hero"{% endif %}><img src="{{ banner.image_url }}" alt="{{ banner.title }}"{% if not loop.first %} loading="lazy"{% endif %}></a>
+  {%- else %}
+  <div class="gpf-banner"{% if loop.first %} data-testid="gp247front-home-hero"{% endif %}><img src="{{ banner.image_url }}" alt="{{ banner.title }}"{% if not loop.first %} loading="lazy"{% endif %}></div>
+  {%- endif %}
+{%- if loop.last %}
+</div>
+{%- endif %}
+{%- else %}
+<div class="gpf-home-banners gpf-home-banners--single">
+  <div class="gpf-greeting">
+    <p class="gpf-greeting__title">{{ store.title }}</p>
+    {%- if store.description %}<p>{{ store.description }}</p>{% endif %}
+  </div>
+</div>
+{%- endfor %}

@@ -1,0 +1,56 @@
+{#- S04 cart of GP247Front: the lines with their pictures, and a box with the total. Every change is a POST form with the
+    CSRF field, so the cart works without JavaScript. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-cart" data-gp247-region="cart" data-testid="storefront-cart">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {%- if cart.items %}
+  <div class="gpf-cart">
+    <div>
+      <ul class="gpf-cart__lines">
+        {%- for item in cart.items %}
+        <li class="gpf-line" data-testid="storefront-cart-line">
+          <a class="gpf-line__image" href="{{ item.url }}" tabindex="-1" aria-hidden="true">{% if item.image_url %}<img src="{{ item.image_url }}" alt="" loading="lazy">{% endif %}</a>
+          <div class="gpf-line__name"><a href="{{ item.url }}">{{ item.name }}</a>
+            {%- for option in item.options %}<div class="gp247-cart__option">{{ option.group }}: {{ option.value }}{% if option.add_price|float > 0 %} (+{{ option.add_price|money }}){% endif %}{% if option.slug %} · <span data-testid="storefront-cart-option-slug">{{ option.slug }}</span>{% endif %}</div>{% endfor %}
+            <div class="gp247-cart__option" data-testid="storefront-cart-line-price">{{ item.price|money }}</div>
+          </div>
+          <form class="gpf-line__qty" method="post" action="{{ cart_urls.update }}" data-gp247-ajax>
+            {{ csrf_field() }}
+            <input type="hidden" name="key" value="{{ item.key }}">
+            <span class="gpf-qty" data-gp247-qty data-more="{{ t('product.quantity_more') }}" data-less="{{ t('product.quantity_less') }}"><input type="number" name="qty" value="{{ item.qty }}" min="0" aria-label="{{ t('product.quantity') }}: {{ item.name }}" data-testid="storefront-cart-line-qty"></span>
+            <button type="submit" class="gp247-button" data-testid="storefront-cart-line-update">{{ t('action.update') }}</button>
+          </form>
+          <strong class="gpf-line__subtotal" data-testid="storefront-cart-line-subtotal">{{ item.subtotal|money }}</strong>
+          <form class="gpf-line__remove" method="post" action="{{ cart_urls.remove }}" data-gp247-ajax>
+            {{ csrf_field() }}
+            <input type="hidden" name="key" value="{{ item.key }}">
+            <button type="submit" class="gpf-link-button" data-testid="storefront-cart-line-remove">{{ t('action.remove') }}<span class="gp247-sr-only">: {{ item.name }}</span></button>
+          </form>
+        </li>
+        {%- endfor %}
+      </ul>
+      <form method="post" action="{{ cart_urls.clear }}" data-gp247-ajax>
+        {{ csrf_field() }}
+        <button type="submit" class="gpf-link-button" data-testid="storefront-cart-clear">{{ t('cart.remove_all') }}</button>
+      </form>
+    </div>
+    <aside class="gp247-summary gpf-cart__side">
+      <p class="gpf-cart__total"><span>{{ t('cart.total') }}</span> <strong data-testid="storefront-cart-total">{{ cart.total|money }}</strong></p>
+      {%- if features.customers is defined and features.customers %}
+      <a class="gp247-button gp247-button--primary" href="{{ route('checkout') }}" data-testid="storefront-cart-checkout">{{ t('cart.checkout') }}</a>
+      {%- endif %}
+      <a class="gp247-button" href="{{ route('front.home') }}">{{ t('cart.back_to_shop') }}</a>
+    </aside>
+  </div>
+  {%- else %}
+  <div class="gp247-empty">
+    <p data-testid="storefront-cart-empty">{{ t('cart.cart_empty') }}</p>
+    <a class="gp247-button gp247-button--primary" href="{{ route('front.home') }}">{{ t('cart.back_to_shop') }}</a>
+  </div>
+  {%- endif %}
+</section>
+{% endblock %}

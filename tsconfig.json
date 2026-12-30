@@ -1,0 +1,29 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "strict": true,
+        "noEmit": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "types": ["vite/client", "node"],
+        "paths": {
+            "@/*": ["./resources/js/*"],
+            "@gp247-core/*": ["./crates/core/resources/js/*"],
+            "@gp247-front/*": ["./crates/front/resources/js/*"]
+        }
+    },
+    "include": [
+        "resources/js/**/*.ts",
+        "resources/js/**/*.tsx",
+        "crates/*/resources/js/**/*.ts",
+        "crates/*/resources/js/**/*.tsx",
+        "extensions/*/resources/js/**/*.ts",
+        "extensions/*/resources/js/**/*.tsx",
+        "vite.config.ts"
+    ]
+}

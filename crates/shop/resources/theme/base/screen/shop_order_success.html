@@ -1,0 +1,17 @@
+{#- S07 the order just placed, what became of it, and paying it when its gateway has not confirmed it. Order statuses 4, 6 and 7
+    are canceled, failed and refunded. The title also tells of an order whose gateway was switched off: it cannot be paid here, yet
+    is not paid. -#}
+{% extends "layout.html" %}
+{% from "common/shop_order_body.html" import shop_order_body %}
+{% block main %}
+<section class="gp247-order" data-testid="storefront-order-success">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <p class="gp247-order__done">
+    {%- if orderInfo.status.id in [4, 6, 7] %}{{ t("checkout.canceled_msg") }}
+    {%- elif orderInfo.awaiting %}{{ t("checkout.confirming_msg") }}
+    {%- elif title == t("checkout.unpaid_title") %}{% if orderInfo.payment_status.id == 1 %}{{ t("checkout.unpaid_msg") }}{% endif %}
+    {%- else %}{{ t("checkout.order_success_msg") }}{% endif %} <strong data-testid="storefront-order-success-id">{{ t("checkout.order_success_order_info", order_id=orderInfo.id) }}</strong></p>
+  {{ shop_order_body(orderInfo, "storefront-order-success") }}
+  <p>{% if is_logged_in %}<a href="{{ route('customer.order_list') }}">{{ t("customer.order_history") }}</a> · {% endif %}<a href="{{ route('front.home') }}" data-testid="storefront-order-success-home">{{ t("cart.back_to_shop") }}</a></p>
+</section>
+{% endblock %}

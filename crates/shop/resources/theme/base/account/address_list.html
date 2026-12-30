@@ -1,0 +1,40 @@
+{#- Address book, and the form adding or changing an address (data map A04). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import shop_fields %}
+{% from "common/shop_address_fields.html" import shop_address_fields %}
+{% block main %}
+<section class="gp247-account" data-testid="storefront-addresses">
+  {% include "account/shop_account_nav.html" %}
+  <div class="gp247-account__main">
+    <h1 class="gp247-title">{{ title }}</h1>
+    {% if address_form %}
+    <form method="post" action="{{ address_form.action }}" class="gp247-form" data-testid="storefront-address-form">
+      {{ csrf_field() }}
+      {{ shop_fields(form, fields, "storefront-address") }}
+      {{ shop_address_fields(address_block) }}
+      {% if not address_form.is_default %}
+      <label class="gp247-form__check"><input type="checkbox" name="is_default" value="1" data-testid="storefront-address-default"> {{ t("customer.address_set_default") }}</label>
+      {% endif %}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-address-submit">{{ t("customer.save") }}</button>
+    </form>
+    {% else %}
+    <p><a class="gp247-button gp247-button--primary" href="{{ account_urls.address_add }}" data-testid="storefront-address-add">{{ t("customer.address_add") }}</a></p>
+    <ul class="gp247-addresses">
+      {%- for address in addresses %}
+      <li class="gp247-addresses__item" data-testid="storefront-address-item">
+        <strong>{{ address.name }}</strong>{% if address.phone %} · {{ address.phone }}{% endif %}
+        {%- if address.is_default %} <span class="gp247-badge" data-testid="storefront-address-item-default">{{ t("customer.default") }}</span>{% endif %}
+        <p>{{ address.text }}</p>
+        <a href="{{ address.edit_url }}" data-testid="storefront-address-edit">{{ t("customer.address_edit") }}</a>
+        <form method="post" action="{{ account_urls.address_delete }}">
+          {{ csrf_field() }}
+          <input type="hidden" name="id" value="{{ address.id }}">
+          <button type="submit" class="gp247-button gp247-button--danger" data-testid="storefront-address-delete">{{ t("customer.address_delete") }}</button>
+        </form>
+      </li>
+      {%- endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

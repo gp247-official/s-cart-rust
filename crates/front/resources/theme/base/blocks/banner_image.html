@@ -1,0 +1,10 @@
+{#- Layout block: the store's main banners (type `banner`, or none); the other types belong to other places. -#}
+{%- for banner in banners if banner.kind in ['banner', ''] %}
+{%- if loop.first %}
+<div class="gp247-banners" data-testid="storefront-home-banners">
+{%- endif %}
+  <a class="gp247-banner" href="{{ banner.url or '#' }}" target="{{ banner.target }}"><img src="{{ banner.image_url }}" alt="{{ banner.title }}"></a>
+{%- if loop.last %}
+</div>
+{%- endif %}
+{%- endfor %}

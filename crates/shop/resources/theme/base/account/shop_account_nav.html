@@ -1,0 +1,16 @@
+{#- Menu of the account pages. -#}
+<nav class="gp247-account__nav" data-testid="storefront-account-nav">
+  <ul>
+    <li><a href="{{ account_urls.index }}">{{ t("customer.my_account") }}</a></li>
+    {%- if account_urls.orders is defined %}
+    <li><a href="{{ account_urls.orders }}" data-testid="storefront-account-nav-orders">{{ t("customer.order_history") }}</a></li>
+    {%- endif %}
+    <li><a href="{{ account_urls.addresses }}" data-testid="storefront-account-nav-addresses">{{ t("customer.address_list") }}</a></li>
+    <li><a href="{{ account_urls.profile }}" data-testid="storefront-account-nav-profile">{{ t("customer.change_infomation") }}</a></li>
+    <li><a href="{{ account_urls.password }}" data-testid="storefront-account-nav-password">{{ t("customer.change_password") }}</a></li>
+  </ul>
+  <form method="post" action="{{ account_urls.logout }}">
+    {{ csrf_field() }}
+    <button type="submit" class="gp247-button" data-testid="storefront-account-nav-logout">{{ t("front.logout") }}</button>
+  </form>
+</nav>

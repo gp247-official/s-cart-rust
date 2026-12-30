@@ -1,0 +1,62 @@
+# Reverse proxy of the site (compose.yaml). With an https:// address Caddy obtains and renews the certificate by itself.
+{
+	# No remote control: the settings change with this file and `docker compose restart proxy`.
+	admin off
+	servers {
+		# Proxies in front of this one, such as Cloudflare (addresses or ranges separated by spaces); empty without one.
+		# Only they may say who the visitor is.
+		trusted_proxies static {$SCART_UPSTREAM_PROXIES}
+		trusted_proxies_strict
+		# Addresses and cookies longer than this are refused, because every new visitor's address is kept in a session.
+		max_header_size 16KB
+	}
+}
+
+# How visitors are passed on, to either web server.
+(to_web_server) {
+	# A web server that is just starting is asked again, instead of showing the visitor an error.
+	lb_try_duration 10s
+	# The web server believes these headers, and the host chooses the store: never pass on what a visitor wrote.
+	header_up X-Forwarded-Host {http.request.hostport}
+	header_up X-Forwarded-For {client_ip}
+	header_up -X-Forwarded-Prefix
+	transport http {
+		# The web server is on this machine: one that does not answer at once is gone.
+		dial_timeout 1s
+		# Shorter than the web server's own limit (75 s), so that Caddy never reuses a connection that is being closed.
+		keepalive 60s
+	}
+}
+
+{$SCART_SITE_ADDRESS} {
+	encode zstd gzip
+
+	# A little more than the largest upload of the admin area (extension packages, 25 MB).
+	request_body {
+		max_size 30MB
+	}
+
+	# The file names change with their contents.
+	@build path /build/*
+	header @build Cache-Control "public, max-age=31536000, immutable"
+
+	# While `site.sh` updates the site, visitors go to the other web server; the usual one stands in if that one stops.
+	@next file {
+		root /run/switch
+		try_files /next
+	}
+	reverse_proxy @next web-next:8000 web:8000 {
+		lb_policy first
+		# Without this Caddy would ask the first one again and again.
+		fail_duration 10s
+		import to_web_server
+	}
+	reverse_proxy web:8000 {
+		import to_web_server
+	}
+}
+
+# Asked by the health check of the container only; compose.yaml does not publish this port.
+http://127.0.0.1:8081 {
+	respond 204
+}

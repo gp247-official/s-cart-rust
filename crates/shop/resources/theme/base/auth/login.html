@@ -1,0 +1,17 @@
+{#- Sign-in page (data map U01). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import input, errors %}
+{% block main %}
+<section class="gp247-auth" data-testid="storefront-login">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <form method="post" action="{{ auth_urls.login_post }}" class="gp247-form">
+    {{ csrf_field() }}
+    {{ input(form, "email", t("customer.email"), "storefront-login", type="email", required=true, autocomplete="username") }}
+    {{ input(form, "password", t("customer.password"), "storefront-login", type="password", required=true, autocomplete="current-password") }}
+    <label class="gp247-form__check"><input type="checkbox" name="remember" value="1" data-testid="storefront-login-remember"> {{ t("customer.remember_me") }}</label>
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-login-submit">{{ t("customer.sign_in") }}</button>
+  </form>
+  <p><a href="{{ auth_urls.forgot }}" data-testid="storefront-login-forgot">{{ t("customer.password_forgot") }}</a></p>
+  <p><a href="{{ auth_urls.register }}" data-testid="storefront-login-register">{{ t("customer.title_register") }}</a></p>
+</section>
+{% endblock %}

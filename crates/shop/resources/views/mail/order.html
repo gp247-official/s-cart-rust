@@ -1,0 +1,35 @@
+{#- A message about an order: what was ordered, what it costs, where it goes. -#}
+{% extends "shop::mail.layout" %}
+{% import "laravel::mail.components" as mailui %}
+
+{% block content %}
+    <h1>{{ letter.title }}</h1>
+    <p>{{ letter.intro }}</p>
+    <p>{{ letter.labels.order }}: <strong>{{ letter.order.id }}</strong><br>{{ letter.labels.date }}: {{ letter.order.created_at }}</p>
+    <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse: collapse;">
+        <tr>
+            <th align="left">{{ letter.labels.product }}</th>
+            <th align="right">{{ letter.labels.qty }}</th>
+            <th align="right">{{ letter.labels.price }}</th>
+        </tr>
+        {%- for item in letter.order.items %}
+        <tr style="border-top: 1px solid #e8e5ef;">
+            <td>{{ item.name }} ({{ item.sku }})
+                {%- for option in item.options %}<br><small>{{ option.group }}: {{ option.value }}{% if option.add_price %} (+{{ option.add_price }}){% endif %}{% if option.slug %} · {{ option.slug }}{% endif %}</small>{% endfor %}</td>
+            <td align="right">{{ item.qty }}</td>
+            <td align="right">{{ item.subtotal }}</td>
+        </tr>
+        {%- endfor %}
+        {%- for row in letter.order.totals %}
+        <tr style="border-top: 1px solid #e8e5ef;">
+            <td colspan="2" align="right">{% if row.code == "total" %}<strong>{{ row.title }}</strong>{% else %}{{ row.title }}{% endif %}</td>
+            <td align="right">{% if row.code == "total" %}<strong>{{ row.text }}</strong>{% else %}{{ row.text }}{% endif %}</td>
+        </tr>
+        {%- endfor %}
+    </table>
+    <p>{{ letter.labels.address }}: {{ letter.order.address.name }}{% if letter.order.address.phone %} · {{ letter.order.address.phone }}{% endif %}<br>{{ letter.order.address.text }}
+    {%- if letter.order.payment_method %}<br>{{ letter.labels.payment_method }}: {{ letter.order.payment_method }}{% endif %}
+    {%- if letter.order.shipping_method %}<br>{{ letter.labels.shipping_method }}: {{ letter.order.shipping_method }}{% endif %}
+    {%- if letter.order.comment %}<br>{{ letter.labels.comment }}: {{ letter.order.comment }}{% endif %}</p>
+    {% if letter.url %}{{ mailui.button(letter.button, letter.url) }}{% endif %}
+{% endblock %}

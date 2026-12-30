@@ -1,0 +1,33 @@
+{#- GP247Front version of the base file, with icons: on a card only the icon shows, on the product page the words too.
+    Wish list and comparison buttons of a product (`product` = a product card). Both the "add" and the "remove" form
+    are printed and the one not matching the current state is hidden: `storefront.js` swaps them after an answer, and a
+    plain submit comes back to this page with the new state. Shown for the lists the shop switches on; on a list's own
+    page (`list_region`) its "remove" form stays even when the shop switched the list off, so shoppers can clean it up.
+    A list page sets `list_region` so its forms get the page back. -#}
+{%- macro list_forms(product, list, inside, label, list_name, can_add, icon) -%}
+{%- if can_add %}
+<form method="post" action="{{ route('cart.' ~ list ~ '_add') }}" data-gp247-ajax data-gp247-list="{{ list }}:{{ product.id }}" data-gp247-list-action="add"{% if inside %} hidden{% endif %} data-testid="storefront-product-{{ list }}-add-form">
+  {{ csrf_field() }}
+  <input type="hidden" name="product_id" value="{{ product.id }}">
+  {%- if list_region is defined %}<input type="hidden" name="region" value="{{ list_region }}">{% endif %}
+  <button type="submit" class="gp247-lists__button" title="{{ label }}" data-testid="storefront-product-{{ list }}-add"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-{{ icon }}"></use></svg><span class="gpf-lists__text">{{ label }}</span></button>
+</form>
+{%- endif %}
+<form method="post" action="{{ route('cart.' ~ list ~ '_remove') }}" data-gp247-ajax data-gp247-list="{{ list }}:{{ product.id }}" data-gp247-list-action="remove"{% if not inside %} hidden{% endif %} data-testid="storefront-product-{{ list }}-remove-form">
+  {{ csrf_field() }}
+  <input type="hidden" name="product_id" value="{{ product.id }}">
+  {%- if list_region is defined %}<input type="hidden" name="region" value="{{ list_region }}">{% endif %}
+  <button type="submit" class="gp247-lists__button gp247-lists__button--active" title="{{ t('action.remove') }} · {{ list_name }}" data-testid="storefront-product-{{ list }}-remove"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-{{ icon }}"></use></svg><span class="gpf-lists__text">{{ t('action.remove') }} · {{ list_name }}</span></button>
+</form>
+{%- endmacro %}
+{%- set wishlist_on = features.wishlist is defined and features.wishlist %}
+{%- set compare_on = features.compare is defined and features.compare %}
+{%- set own_list = list_region if list_region is defined else '' %}
+{%- set wishlist_shown = wishlist_on or own_list == 'wishlist' %}
+{%- set compare_shown = compare_on or own_list == 'compare' %}
+{%- if wishlist_shown or compare_shown %}
+<div class="gp247-lists" data-testid="storefront-product-lists">
+  {%- if wishlist_shown %}{{ list_forms(product, 'wishlist', product.in_wishlist, t('action.add_to_wishlist'), t('front.wishlist'), wishlist_on, 'heart') }}{% endif %}
+  {%- if compare_shown %}{{ list_forms(product, 'compare', product.in_compare, t('action.add_to_compare'), t('front.compare'), compare_on, 'compare') }}{% endif %}
+</div>
+{%- endif %}

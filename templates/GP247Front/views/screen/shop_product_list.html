@@ -1,0 +1,19 @@
+{#- S01 product list of GP247Front: title, filters, a grid of cards and the pager. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-listing" data-gp247-region="listing" data-testid="storefront-product-list">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {% include "components/shop_filter_bar.html" %}
+  {%- if products.items %}
+  <div class="gp247-grid">
+    {%- for product in products.items %}{% include "components/shop_product_card.html" %}{% endfor %}
+  </div>
+  {% include "common/pagination.html" %}
+  {%- else %}
+  <p class="gp247-empty" data-testid="storefront-product-list-empty">{{ t('front.no_item') }}</p>
+  {%- endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,49 @@
+{#- Footer of GP247Front: how to reach the shop, its categories, its pages and links, and the visitor's own pages. -#}
+{%- set tree = categories_tree|default([]) or [] %}
+<footer class="gpf-footer">
+  <div class="gp247-container gpf-footer__inner">
+    <div class="gpf-footer__store">
+      <h2 class="gpf-footer__title">{{ store.name }}</h2>
+      {%- if store.address %}<p><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-pin"></use></svg><span>{{ store.address }}</span></p>{% endif %}
+      {%- if store.phone %}<p><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-phone"></use></svg><a href="tel:{{ store.phone }}">{{ store.phone }}</a></p>{% endif %}
+      {%- if store.email %}<p><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-mail"></use></svg><a href="mailto:{{ store.email }}">{{ store.email }}</a></p>{% endif %}
+    </div>
+    {%- if tree %}
+    <nav aria-labelledby="gpf-footer-categories">
+      <h2 class="gpf-footer__title" id="gpf-footer-categories">{{ t('front.categories_store') }}</h2>
+      <ul class="gpf-footer__links">{% for category in tree[:6] %}<li><a href="{{ category.url }}">{{ category.name }}</a></li>{% endfor %}</ul>
+    </nav>
+    {%- endif %}
+    <nav aria-labelledby="gpf-footer-links">
+      <h2 class="gpf-footer__title" id="gpf-footer-links">{{ t('front.information') }}</h2>
+      <ul class="gpf-footer__links">
+        <li><a href="{{ route('front.home') }}">{{ t('front.home') }}</a></li>
+        {%- for page in pages %}
+        <li><a href="{{ page.url }}">{{ page.title }}</a></li>
+        {%- endfor %}
+        {%- for link in links if link.group == "footer" %}
+        <li><a href="{{ link.url }}" target="{{ link.target }}"{% if link.target == "_blank" %} rel="noopener"{% endif %}>{{ link.title }}</a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+    {%- if features.customers is defined and features.customers %}
+    <nav aria-labelledby="gpf-footer-account">
+      <h2 class="gpf-footer__title" id="gpf-footer-account">{{ t('front.account') }}</h2>
+      <ul class="gpf-footer__links">
+        {%- if is_logged_in %}
+        <li><a href="{{ route('customer.index') }}">{{ t('front.account') }}</a></li>
+        {%- else %}
+        <li><a href="{{ route('customer.login') }}">{{ t('front.login') }}</a></li>
+        {%- endif %}
+        <li><a href="{{ route('cart') }}">{{ t('front.cart') }}</a></li>
+        {%- if features.wishlist is defined and features.wishlist %}
+        <li><a href="{{ route('cart.wishlist') }}">{{ t('front.wishlist') }}</a></li>
+        {%- endif %}
+        {%- if features.compare is defined and features.compare %}
+        <li><a href="{{ route('cart.compare') }}">{{ t('front.compare') }}</a></li>
+        {%- endif %}
+      </ul>
+    </nav>
+    {%- endif %}
+  </div>
+</footer>

@@ -1,0 +1,54 @@
+{#- S02 product page. `product.content_html` is cleaned by the handler. The add form works without JavaScript. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if (seo is not defined or not seo) and og_image is defined and og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<article class="gp247-product" data-testid="storefront-product-detail">
+  <div class="gp247-product__images">
+    {%- for image in product.images %}<img src="{{ image }}" alt="{{ product.name }}"{% if not loop.first %} loading="lazy"{% endif %}>{% endfor %}
+  </div>
+  <div class="gp247-product__info">
+    <h1 class="gp247-title" data-testid="storefront-product-detail-name">{{ product.name }}</h1>
+    {%- if product.sku %}<div class="gp247-product__sku">{{ product.sku }}</div>{% endif %}
+    <div class="gp247-price">
+      <span class="gp247-price__final" data-testid="storefront-product-detail-price">{{ product.price_final|money }}</span>
+      {%- if product.price_old %}<del class="gp247-price__old">{{ product.price_old|money }}</del>{% endif %}
+    </div>
+    {%- if product.allow_sale %}
+    <form method="post" action="{{ cart_add_url }}" data-gp247-ajax data-testid="storefront-product-detail-add-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      {%- for group in product.attribute_groups %}
+      <label>{{ group.name }}
+        <select name="attr[{{ group.id }}]" required data-testid="storefront-product-detail-option">
+          {%- for option in group.options %}<option value="{{ option.id }}">{{ option.name }}</option>{% endfor %}
+        </select>
+      </label>
+      {%- endfor %}
+      <label>{{ t('product.quantity') }} <input type="number" name="qty" value="1" min="1" data-testid="storefront-product-detail-qty"></label>
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-product-detail-add">{{ t('action.add_to_cart') }}</button>
+    </form>
+    {%- else %}
+    <p class="gp247-notice gp247-notice--warning">{{ t('product.dont_allow_sale') }}</p>
+    {%- endif %}
+    {% include "components/shop_product_lists.html" %}
+    {%- if product.description %}<p class="gp247-product__summary">{{ product.description }}</p>{% endif %}
+    <div class="gp247-product__content">{{ product.content_html }}</div>
+    {%- if product.categories %}
+    <ul class="gp247-product__categories">{% for category in product.categories %}<li><a href="{{ category.url }}">{{ category.name }}</a></li>{% endfor %}</ul>
+    {%- endif %}
+    {%- if product.tags %}
+    <ul class="gp247-product__tags" aria-label="{{ t('product.tags') }}" data-testid="storefront-product-tags">{% for tag in product.tags %}<li><a href="{{ tag.url }}">{{ tag.name }}</a></li>{% endfor %}</ul>
+    {%- endif %}
+  </div>
+</article>
+{{ hooks.shop_product_detail_bottom }}
+{%- if productRelation %}
+<section class="gp247-related" data-testid="storefront-product-detail-related">
+  <h2>{{ t('front.products_related') }}</h2>
+  <div class="gp247-grid">{% for product in productRelation %}{% include "components/shop_product_card.html" %}{% endfor %}</div>
+</section>
+{%- endif %}
+{% endblock %}

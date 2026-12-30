@@ -1,0 +1,10 @@
+{#- F02 content page. `page.content_html` is the administrator's HTML, sanitized by the handler. -#}
+{% extends "layout.html" %}
+{% block head %}{% if (seo is not defined or not seo) and og_image is defined and og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}{% endblock %}
+{% block main %}
+<article class="gp247-page">
+  <h1 class="gp247-title">{{ page.title }}</h1>
+  {%- if page.image_url %}<img class="gp247-page__image" src="{{ page.image_url }}" alt="{{ page.title }}">{% endif %}
+  <div class="gp247-page__content">{{ page.content_html }}</div>
+</article>
+{% endblock %}

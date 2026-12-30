@@ -1,0 +1,10 @@
+{
+    "manifestVersion": 1,
+    "platforms": ["rust"],
+    "tier": "template",
+    "configGroup": "Templates",
+    "configKey": "NoJinja",
+    "configCode": "NoJinja",
+    "name": "NoJinja",
+    "version": "1.0"
+}

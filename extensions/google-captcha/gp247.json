@@ -1,0 +1,13 @@
+{
+    "manifestVersion": 1,
+    "name": "Google reCAPTCHA",
+    "auth": "GP247",
+    "link": "https://gp247.net",
+    "configGroup": "Plugins",
+    "configCode": "Security",
+    "configKey": "GoogleCaptcha",
+    "version": "1.0.0",
+    "tier": "bundled",
+    "platforms": ["rust"],
+    "capabilities": [{ "name": "captcha", "version": 1 }]
+}

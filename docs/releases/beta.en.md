@@ -1,0 +1,95 @@
+# Release notes: S-Cart Rust beta
+
+[Tiếng Việt](beta.vi.md) · [日本語](beta.ja.md) · [Getting started](../getting-started.en.md)
+
+> **Draft.** The version number, the date and the downloads will be filled in with the release.
+<!-- release: version number, date, download links, checksums -->
+
+## What beta means
+
+This version can run a shop from start to finish, but it is young, and the framework below it, Laravel for Rust, is a beta as well. Version 1.0 comes when
+Laravel for Rust reaches 1.0.
+
+- **Use it** to try things out, or for a new, small shop with somebody technical at hand.
+- **Do not yet** trust it with a large shop you cannot stop for a while.
+- **Back up every day.** From one version to the next you update with one command.
+
+## Requirements
+
+- A Linux server on x86-64, best with 2 CPUs and 4 GB of memory. ARM servers have not been tried.
+- Docker 25 or newer; or systemd, PostgreSQL 15 or newer, and nginx.
+- A new site. There is no tool to bring data over from S-Cart PHP.
+
+## What is in it
+
+- **Shop**: products with options, categories, brands, search, cart, checkout, customer accounts, wish list, comparison.
+- **Selling**: orders, stock, order history, payment ledger, payment requests, taxes.
+- **Sales reports**: orders per day for a month, order value per month for 13 months, revenue of completed orders in each currency, the ten best-selling products.
+  The main figures are on the first page of the admin area. Everybody sees only the stores and the areas they have permission for.
+- **Content**: pages, banners, menus, layout blocks, editor, file library, SEO.
+- **Admin area** in English, Vietnamese and Japanese; roles and permissions; operation log; system alerts.
+- **Extensions** installed from the admin area, accepted only with a trusted signature.
+- **Updates without closing the shop**, and one command back to the version before.
+
+Included, turn them on when you need them:
+
+| Extension | Version | What for |
+|---|---|---|
+| GP247Front | 1.1.0 | Default look of the shop |
+| Cash payment | 1.0.0 | Paying when the goods arrive |
+| Shipping Standard | 1.0.0 | One flat fee, free above an amount |
+| Vietnam Address | 1.0.0 | Choosing provinces and wards of Vietnam |
+| Google reCAPTCHA | 1.0.0 | Keeping robots off the forms |
+| Product Rating & Review | 1.0.0 | Customers rate products |
+
+## What is missing
+
+| Missing | Until then |
+|---|---|
+| Automatic backups | Run the backup commands every night, as the [installation guide](../install/docker.en.md#back-up) tells |
+| Tools to export and delete a customer's personal data | Handle each request by hand; think about it if the law where you sell asks for more |
+| REST API and MCP server | — |
+| Plugins with code of their own (WASM) | Use declarative plugins or an external service |
+| Two-step sign-in for administrators | Long passwords; with Cloudflare or a proxy of your own, limit there who may open the admin area |
+| Discount codes and other amounts a plugin adds to an order | — |
+| Images and archives for ARM | Use an x86-64 server |
+
+## Good to know
+
+- **Pages are not shown in a frame on another domain.** That keeps other websites from embedding your pages to trick customers into clicking. If you embed your shop elsewhere on purpose, see
+  [when to switch a header off](../security/headers.en.md#embedding).
+- **Installing from the online marketplace has not been tried with the public marketplace yet.** Installing an extension from its file has.
+- **A new site sends no e-mail yet.** Set the mail server in the admin area and [check the port for mail](../security/production.en.md#open-the-port-for-mail).
+- **The site only answers to its own domain**, the one in `APP_URL` or of one of its stores. Opening it by IP address does not work: the browser warns about the
+  certificate, or the site answers with error 400.
+- **Background work starts again by itself after a failure.** Work that was under way when the server went down runs again after about 5 minutes, work that was
+  lost from the queue after 15–20 minutes.
+- **Limits for IPv6 count a whole `/64` network**, usually one household or office, not one computer.
+- **A day in the reports follows UTC**: in Vietnam it runs from 7 in the morning to 7 the next morning.
+- **The chart of order value is not the money received.** It adds up the orders placed, without canceled and failed ones, in the base currency.
+- **A price so small that it becomes 0** in a currency means the product is not sold in that currency.
+
+## If you tried a version before the beta
+
+- Administrators who chose "remember me" have to sign in again once.
+- Links to reset an administrator's password sent before the update no longer work; ask for a new one.
+- The update script tells you when Caddy, Redis or PostgreSQL has to be restarted.
+
+## Speed
+
+Compared with S-Cart PHP 3.19.0 on the same virtual server, 2 CPUs and 4 GB of memory, with 10,000 products and 100,000 orders:
+
+| | S-Cart Rust | S-Cart PHP |
+|---|---|---|
+| Home page, 95% of the visits are faster than | 22 ms | 168 ms |
+| Category page | 60 ms | 357 ms |
+| Product page | 39 ms | 214 ms |
+| Search | 58 ms | 297 ms |
+| Orders placed per second | 10.7 | 1.1 |
+
+Measured on 29 December 2026 at a cloud provider, from a second server in the same network, so without the way through the internet. The PHP edition was tuned
+before measuring.
+
+## Reporting problems
+
+Tell us on [GitHub Issues](https://github.com/gp247-official/s-cart-rust/issues). Send security problems to **support@gp247.net** and do not publish them.

@@ -1,0 +1,8 @@
+{#- Steps of the checkout: `steps` of the data map (S05, S06). -#}
+<ol class="gp247-steps" data-testid="storefront-checkout-steps">
+  {%- for step in steps %}
+  <li class="gp247-steps__step{% if step.current %} gp247-steps__step--current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>
+    {%- if step.done and not step.current %}<a href="{{ step.url }}" data-testid="storefront-checkout-step-{{ step.code }}">{{ step.title }}</a>{% else %}<span>{{ step.title }}</span>{% endif -%}
+  </li>
+  {%- endfor %}
+</ol>

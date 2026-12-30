@@ -1,0 +1,18 @@
+{#- The goods and the figures of an order being placed: `cartItem` and `dataTotal` of the data map (S05, S06). -#}
+<div class="gp247-summary" data-testid="storefront-checkout-summary">
+  <ul class="gp247-summary__items">
+    {%- for item in cartItem %}
+    <li data-testid="storefront-checkout-item">
+      {%- if item.image_url %}<img class="gp247-summary__image" src="{{ item.image_url }}" alt="" loading="lazy">{% endif %}
+      <span>{{ item.name }} × {{ item.qty }}
+        {%- for option in item.options %}<br><small>{{ option.group }}: {{ option.value }}{% if option.add_price|float > 0 %} (+{{ option.add_price|money }}){% endif %}{% if option.slug %} · <span data-testid="storefront-checkout-option-slug">{{ option.slug }}</span>{% endif %}</small>{% endfor %}</span>
+      <span data-testid="storefront-checkout-item-subtotal">{{ item.subtotal|money }}</span>
+    </li>
+    {%- endfor %}
+  </ul>
+  <dl class="gp247-totals">
+    {%- for row in dataTotal %}
+    <div class="gp247-totals__row gp247-totals__row--{{ row.code }}"><dt>{{ row.title }}</dt><dd data-testid="storefront-checkout-total-{{ row.code }}">{{ row.text }}</dd></div>
+    {%- endfor %}
+  </dl>
+</div>

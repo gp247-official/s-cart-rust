@@ -1,0 +1,94 @@
+{#- S02 product page of GP247Front: pictures, choices and the buying box side by side, then the description, the plugins'
+    part (`hooks.shop_product_detail_bottom`, reviews for example) and related products. The pictures are radio buttons,
+    so changing the picture needs no script. On a phone the price and the button stay at the bottom of the screen. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if (seo is not defined or not seo) and og_image is defined and og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<article class="gpf-product" data-testid="storefront-product-detail">
+  <div class="gpf-gallery{% if product.images|length < 2 %} gpf-gallery--single{% endif %}">
+    {%- for image in product.images %}
+    {%- if loop.length > 1 %}
+    <input class="gpf-gallery__pick" type="radio" name="gpf-image" id="gpf-image-{{ loop.index }}"{% if loop.first %} checked{% endif %}>
+    <label class="gpf-gallery__thumb" for="gpf-image-{{ loop.index }}"><img src="{{ image }}" alt="{{ t('front.image_number', number=loop.index) }}"></label>
+    {%- endif %}
+    <div class="gpf-gallery__main"><img src="{{ image }}" alt="{{ product.name }}"{% if not loop.first %} loading="lazy"{% endif %}></div>
+    {%- else %}
+    <div class="gpf-gallery__main"><svg class="gpf-icon gpf-card__placeholder" aria-hidden="true"><use href="#gpf-i-image"></use></svg></div>
+    {%- endfor %}
+  </div>
+  <div class="gpf-product__info">
+    {%- if product.brand %}<a class="gp247-card__brand" href="{{ product.brand.url }}">{{ product.brand.name }}</a>{% endif %}
+    <h1 class="gp247-title" data-testid="storefront-product-detail-name">{{ product.name }}</h1>
+    {%- if product.sku %}<p class="gp247-product__sku">{{ t('product.sku') }}: {{ product.sku }}</p>{% endif %}
+    {%- if product.description %}<p class="gp247-product__summary">{{ product.description }}</p>{% endif %}
+    {%- if product.allow_sale %}
+    {%- for group in product.attribute_groups %}
+    {%- if group.options|length > 10 %}
+    <label class="gp247-form__field"><span class="gp247-form__label">{{ group.name }}</span>
+      <select class="gp247-form__input" name="attr[{{ group.id }}]" form="gpf-buy" required data-testid="storefront-product-detail-option">
+        {%- for option in group.options %}<option value="{{ option.id }}">{{ option.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {%- else %}
+    <fieldset class="gpf-options" data-testid="storefront-product-detail-option">
+      <legend class="gp247-form__label">{{ group.name }}</legend>
+      {%- for option in group.options %}
+      <label><input type="radio" name="attr[{{ group.id }}]" value="{{ option.id }}" form="gpf-buy" required{% if loop.first %} checked{% endif %}><span>{{ option.name }}</span></label>
+      {%- endfor %}
+    </fieldset>
+    {%- endif %}
+    {%- endfor %}
+    {%- endif %}
+    {%- if product.categories %}
+    <ul class="gpf-chips" aria-label="{{ t('product.category') }}">{% for category in product.categories %}<li><a href="{{ category.url }}">{{ category.name }}</a></li>{% endfor %}</ul>
+    {%- endif %}
+    {%- if product.tags %}
+    <ul class="gpf-chips" aria-label="{{ t('product.tags') }}" data-testid="storefront-product-tags">{% for tag in product.tags %}<li><a href="{{ tag.url }}">#{{ tag.name }}</a></li>{% endfor %}</ul>
+    {%- endif %}
+  </div>
+  <div class="gpf-buybox">
+    <div class="gp247-price gpf-price--large">
+      <span class="gp247-price__final" data-testid="storefront-product-detail-price">{{ product.price_final|money }}</span>
+      {%- if product.price_old %}<del class="gp247-price__old">{{ product.price_old|money }}</del>{% endif %}
+      {%- if product.percent_discount > 0 %}<span class="gp247-price__badge">-{{ product.percent_discount }}%</span>{% endif %}
+    </div>
+    {%- if product.allow_sale %}
+    <p class="gpf-stock"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-check"></use></svg>{{ t('product.in_stock') }}</p>
+    <form id="gpf-buy" class="gpf-buybox__form" method="post" action="{{ cart_add_url }}" data-gp247-ajax data-testid="storefront-product-detail-add-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <div class="gp247-form__field"><label class="gp247-form__label" for="gpf-qty">{{ t('product.quantity') }}</label>
+        <span class="gpf-qty" data-gp247-qty data-more="{{ t('product.quantity_more') }}" data-less="{{ t('product.quantity_less') }}"><input id="gpf-qty" type="number" name="qty" value="1" min="1" data-testid="storefront-product-detail-qty"></span>
+      </div>
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-product-detail-add"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-cart"></use></svg>{{ t('action.add_to_cart') }}</button>
+    </form>
+    {%- else %}
+    <p class="gp247-notice gp247-notice--warning">{{ t('product.dont_allow_sale') }}</p>
+    {%- endif %}
+    {% include "components/shop_product_lists.html" %}
+    {%- if store.phone %}<p class="gpf-buybox__help"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-phone"></use></svg><a href="tel:{{ store.phone }}">{{ store.phone }}</a></p>{% endif %}
+  </div>
+</article>
+{%- if product.content_html %}
+<section class="gpf-section">
+  <h2 class="gpf-subtitle">{{ t('product.description') }}</h2>
+  <div class="gp247-product__content">{{ product.content_html }}</div>
+</section>
+{%- endif %}
+{{ hooks.shop_product_detail_bottom }}
+{%- if productRelation %}
+<section class="gp247-related" data-testid="storefront-product-detail-related">
+  <h2 class="gpf-subtitle">{{ t('front.products_related') }}</h2>
+  <div class="gp247-grid">{% for product in productRelation %}{% include "components/shop_product_card.html" %}{% endfor %}</div>
+</section>
+{%- endif %}
+{%- if product.allow_sale %}
+<div class="gpf-buybar">
+  <span class="gp247-price__final" aria-hidden="true">{{ product.price_final|money }}</span>
+  <button type="submit" form="gpf-buy" class="gp247-button gp247-button--primary" data-testid="gp247front-buybar-add"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-cart"></use></svg>{{ t('action.add_to_cart') }}</button>
+</div>
+{%- endif %}
+{% endblock %}

@@ -1,0 +1,215 @@
+# An S-Cart site on one server: web server, queue worker, scheduler, PostgreSQL, Redis, and Caddy in front with
+# certificates it obtains by itself. Installation guide: docs/install/docker.en.md.
+#
+# - The settings are in `.env` next to this file; `gp247:env-init` creates it with new keys and passwords. Nothing secret
+#   belongs in this file, and a missing password stops Compose instead of falling back to a known one.
+# - Installing and updating are commands you run (`gp247:install`, `sh site.sh upgrade`); no container does it when it starts.
+# - The data is in named volumes. `docker compose down` keeps them; `down -v` DELETES the whole site.
+# - Several sites on one server: a folder and `.env` for each, with its own SCART_INSTANCE, SCART_NETWORK and ports.
+name: ${SCART_INSTANCE:-scart}-prod
+
+x-service: &service
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    logging:
+        # Rotated; the default driver grows until the disk is full.
+        driver: local
+
+x-app: &app
+    <<: *service
+    # One image per site, also when it was pulled: a new version for one of them must not change what the others run.
+    # `site.sh` pulls from SCART_IMAGE when `.env` names one, and gives the image this name.
+    image: s-cart:${SCART_INSTANCE:-local}
+    build:
+        context: ../..
+        dockerfile: deploy/docker/Dockerfile
+        args:
+            CARGO_JOBS: ${CARGO_JOBS:-}
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    # In memory: without a size, uploads could take half of the memory of the server.
+    tmpfs: ['/tmp:size=256m']
+    env_file: [.env]
+    # Stronger than `.env`: the same for every process of the site, whatever the file says.
+    environment:
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        SERVER_HOST: 0.0.0.0
+        SERVER_PORT: '8000'
+        DB_CONNECTION: postgres
+        DATABASE_URL: postgres://scart:${SCART_DB_PASSWORD:?create the settings file with gp247:env-init first}@postgres:5432/scart
+        REDIS_URL: redis://:${SCART_REDIS_PASSWORD:?create the settings file with gp247:env-init first}@redis:6379
+        # In PostgreSQL next to the data: no session, lock or job is lost when Redis is.
+        CACHE_STORE: database
+        SESSION_DRIVER: database
+        QUEUE_CONNECTION: database
+        # Copies of page content only. While Redis does not answer, they are in PostgreSQL too.
+        GP247_CONTENT_CACHE: redis
+        # Memory in small pages: in pages of 2 MB, every process takes about 13 MB it never uses, and is no faster.
+        MIMALLOC_ALLOW_THP: '0'
+        # Caddy's address, and no other, may say who a visitor is.
+        GP247_TRUSTED_PROXIES: ${SCART_NETWORK:-172.30.47}.250
+    volumes:
+        - storage:/app/storage
+        - media:/app/public/data
+    depends_on:
+        postgres:
+            condition: service_healthy
+        # The site works without it, only slower.
+        redis:
+            condition: service_started
+            required: false
+
+services:
+    proxy:
+        <<: *service
+        image: caddy:2-alpine
+        read_only: true
+        cap_drop: [ALL]
+        cap_add: [NET_BIND_SERVICE]
+        environment:
+            SCART_SITE_ADDRESS: ${SCART_SITE_ADDRESS:?create the settings file with gp247:env-init first}
+            SCART_UPSTREAM_PROXIES: ${SCART_UPSTREAM_PROXIES:-}
+        ports:
+            - '${SCART_HTTP_PORT:-80}:80'
+            - '${SCART_HTTPS_PORT:-443}:443'
+            - '${SCART_HTTPS_PORT:-443}:443/udp'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            # Where `site.sh` tells Caddy that visitors go to `web-next`.
+            - ./switch:/run/switch:ro
+            - caddy-data:/data
+            - caddy-config:/config
+        networks:
+            front:
+                ipv4_address: ${SCART_NETWORK:-172.30.47}.250
+        healthcheck:
+            test: ['CMD', 'wget', '--quiet', '--output-document=/dev/null', 'http://127.0.0.1:8081/']
+            interval: 30s
+            timeout: 5s
+            start_period: 30s
+            start_interval: 2s
+        depends_on:
+            web:
+                condition: service_healthy
+
+    web: &web
+        <<: *app
+        command: [serve]
+        networks: [front, back]
+        # The server finishes the requests it has (20 s at most) before it stops.
+        stop_grace_period: 30s
+        healthcheck:
+            test: ['CMD', 's-cart', 'gp247:health', 'web']
+            interval: 30s
+            timeout: 10s
+            start_period: 60s
+            start_interval: 2s
+
+    # The other version, beside `web` while `site.sh` updates the site; `docker compose up` never starts it.
+    web-next:
+        <<: *web
+        image: s-cart:${SCART_INSTANCE:-local}-next
+        profiles: [upgrade]
+
+    worker:
+        <<: *app
+        command: ['queue:work']
+        networks: [back]
+        # More than twice the longest job (2 minutes), so that a stop never cuts one in half.
+        stop_grace_period: 250s
+        healthcheck: &heartbeat
+            test: ['CMD', 's-cart', 'gp247:health', 'worker']
+            interval: 60s
+            timeout: 10s
+            # The first heartbeat comes with the next full minute.
+            start_period: 180s
+            start_interval: 5s
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        networks: [back]
+        stop_grace_period: 90s
+        healthcheck:
+            <<: *heartbeat
+            test: ['CMD', 's-cart', 'gp247:health', 'scheduler']
+
+    postgres:
+        <<: *service
+        # A newer major version cannot read these files: dump, change the version, restore.
+        image: postgres:17-alpine
+        shm_size: 256mb
+        environment:
+            POSTGRES_PASSWORD: ${SCART_DB_PASSWORD:?create the settings file with gp247:env-init first}
+            SCART_DB_PASSWORD: ${SCART_DB_PASSWORD:?create the settings file with gp247:env-init first}
+        configs:
+            - source: create-database
+              target: /docker-entrypoint-initdb.d/create-database.sh
+        volumes:
+            - postgres:/var/lib/postgresql/data
+        networks: [back]
+        stop_grace_period: 60s
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready --username=scart --dbname=scart --host=127.0.0.1']
+            interval: 10s
+            timeout: 5s
+            start_period: 60s
+            start_interval: 1s
+
+    redis:
+        <<: *service
+        image: redis:8-alpine
+        user: redis
+        read_only: true
+        cap_drop: [ALL]
+        tmpfs: ['/tmp', '/data']
+        environment:
+            REDISCLI_AUTH: ${SCART_REDIS_PASSWORD:?create the settings file with gp247:env-init first}
+            REDIS_MEMORY: ${SCART_REDIS_MEMORY:-512mb}
+        # The password goes through a file only Redis reads, not through the command line every user of the server can list.
+        # It holds copies of page content and nothing else, so nothing is kept on disk. When the limit is reached, the copies
+        # used least recently go first.
+        command:
+            - sh
+            - -c
+            - |
+                umask 077
+                printf 'requirepass %s\nsave ""\nappendonly no\nmaxmemory %s\nmaxmemory-policy allkeys-lru\n' "$$REDISCLI_AUTH" "$$REDIS_MEMORY" > /tmp/redis.conf
+                exec redis-server /tmp/redis.conf
+        networks: [back]
+        healthcheck:
+            test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+            interval: 10s
+            timeout: 5s
+            start_period: 30s
+            start_interval: 1s
+
+configs:
+    # Runs once, when the database is first created. The site gets an account that owns its database and nothing else, and
+    # the superuser can then only be used from inside the container.
+    create-database:
+        content: |
+            psql --username=postgres --set=ON_ERROR_STOP=1 <<'SQL'
+            \getenv password SCART_DB_PASSWORD
+            CREATE ROLE scart LOGIN PASSWORD :'password';
+            CREATE DATABASE scart OWNER scart;
+            ALTER ROLE postgres PASSWORD NULL;
+            SQL
+
+networks:
+    # Caddy and the web server. Caddy has a fixed address, outside the range the others get theirs from.
+    front:
+        ipam:
+            config:
+                - subnet: ${SCART_NETWORK:-172.30.47}.0/24
+                  ip_range: ${SCART_NETWORK:-172.30.47}.0/25
+    back:
+
+volumes:
+    storage:
+    media:
+    postgres:
+    caddy-data:
+    caddy-config:

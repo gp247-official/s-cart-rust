@@ -1,0 +1,144 @@
+{
+    "rule": "Line tax is exclusive and rounded once per line: round(unit × qty × rate / 100, 2)",
+    "trace": [
+        "US-CMP-002",
+        "US-CMP-tax-rate-precision",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Library/Helpers/cart_store.php gp247_line_tax",
+    "php_commit": "shop@61131c3",
+    "cases": [
+        {
+            "name": "plain 10%",
+            "input": {
+                "unit_price": "100.00",
+                "qty": "1",
+                "rate": "10"
+            },
+            "expected": {
+                "tax": "10.00"
+            }
+        },
+        {
+            "name": "8.375% on 3 × 33.33 rounds the line once",
+            "input": {
+                "unit_price": "33.33",
+                "qty": "3",
+                "rate": "8.375"
+            },
+            "expected": {
+                "tax": "8.37"
+            }
+        },
+        {
+            "name": "zero rate",
+            "input": {
+                "unit_price": "19.99",
+                "qty": "2",
+                "rate": "0"
+            },
+            "expected": {
+                "tax": "0.00"
+            }
+        },
+        {
+            "name": "half cent rounds away from zero",
+            "input": {
+                "unit_price": "0.10",
+                "qty": "1",
+                "rate": "5"
+            },
+            "expected": {
+                "tax": "0.01"
+            }
+        },
+        {
+            "name": "midpoint 1.005 × 1 × 100%",
+            "input": {
+                "unit_price": "1.005",
+                "qty": "1",
+                "rate": "100"
+            },
+            "expected": {
+                "tax": "1.01"
+            }
+        },
+        {
+            "name": "midpoint 2.675",
+            "input": {
+                "unit_price": "2.675",
+                "qty": "1",
+                "rate": "100"
+            },
+            "expected": {
+                "tax": "2.68"
+            }
+        },
+        {
+            "name": "midpoint 1.115 × 10%",
+            "input": {
+                "unit_price": "11.15",
+                "qty": "1",
+                "rate": "10"
+            },
+            "expected": {
+                "tax": "1.12"
+            }
+        },
+        {
+            "name": "four-decimal rate",
+            "input": {
+                "unit_price": "250.00",
+                "qty": "1",
+                "rate": "7.1250"
+            },
+            "expected": {
+                "tax": "17.81"
+            }
+        },
+        {
+            "name": "fractional quantity",
+            "input": {
+                "unit_price": "12.50",
+                "qty": "0.5",
+                "rate": "20"
+            },
+            "expected": {
+                "tax": "1.25"
+            }
+        },
+        {
+            "name": "JPY whole price",
+            "input": {
+                "unit_price": "1980",
+                "qty": "3",
+                "rate": "10"
+            },
+            "expected": {
+                "tax": "594.00"
+            }
+        },
+        {
+            "name": "VND large price",
+            "input": {
+                "unit_price": "1250000",
+                "qty": "2",
+                "rate": "8"
+            },
+            "expected": {
+                "tax": "200000.00"
+            }
+        },
+        {
+            "name": "tiny line below half cent",
+            "input": {
+                "unit_price": "0.04",
+                "qty": "1",
+                "rate": "10"
+            },
+            "expected": {
+                "tax": "0.00"
+            }
+        }
+    ]
+}

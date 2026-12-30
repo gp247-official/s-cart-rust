@@ -1,0 +1,5 @@
+{% extends "layout.html" %}
+{% block main %}<h1 class="product-name">{{ product.name }}</h1>
+<p class="price">{{ product.price_final|money }}</p>
+<a class="product-link" href="{{ route('test.product', product.alias) }}">link</a>
+<div class="hook-product">{{ hooks.shop_product_detail_bottom }}</div><div class="hook-order">[{{ hooks.shop_order_detail_bottom }}]</div>{% endblock %}

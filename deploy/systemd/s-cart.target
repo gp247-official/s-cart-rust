@@ -1,0 +1,7 @@
+# The whole site: `systemctl restart s-cart.target` after an update, `systemctl enable --now s-cart.target` once.
+[Unit]
+Description=S-Cart site
+Wants=s-cart-web.service s-cart-worker.service s-cart-scheduler.service
+
+[Install]
+WantedBy=multi-user.target

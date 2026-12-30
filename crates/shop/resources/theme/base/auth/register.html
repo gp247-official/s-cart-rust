@@ -1,0 +1,20 @@
+{#- Register page (data map U02). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import input, errors, shop_fields, custom_fields %}
+{% from "common/shop_address_fields.html" import shop_address_fields %}
+{% block main %}
+<section class="gp247-auth" data-testid="storefront-register">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <form method="post" action="{{ auth_urls.register_post }}" class="gp247-form">
+    {{ csrf_field() }}
+    {{ shop_fields(form, fields, "storefront-register") }}
+    {{ shop_address_fields(address_block) }}
+    {{ custom_fields(customFields, "storefront-register") }}
+    {{ input(form, "password", t("customer.password"), "storefront-register", type="password", required=true, autocomplete="new-password") }}
+    {{ input(form, "password_confirmation", t("customer.password_confirm"), "storefront-register", type="password", required=true, autocomplete="new-password") }}
+    {% if captcha_html is defined and captcha_html %}{{ captcha_html }}{{ errors(form, "captcha", "storefront-register") }}{% endif %}
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-register-submit">{{ t("customer.signup") }}</button>
+  </form>
+  <p>{{ t("customer.account_already") }} <a href="{{ auth_urls.login }}">{{ t("customer.sign_in") }}</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+[package]
+name = "gp247-shop"
+version.workspace = true
+edition = "2024"
+rust-version = "1.99"
+description = "GP247 shop: catalog, cart, orders, currencies and checkout capabilities."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_shop"
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database"] }
+gp247-core.workspace = true
+gp247-front.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+gp247-core = { workspace = true, features = ["testing"] }
+gp247-front = { workspace = true, features = ["testing"] }
+laravel-rust = { workspace = true, features = ["database-postgres"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }

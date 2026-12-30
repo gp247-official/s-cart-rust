@@ -1,0 +1,1082 @@
+{
+    "rule": "AddressVN matches a province or ward by code, else by name in four tiers (accented full → accented without prefix → unaccented full → unaccented without prefix); a tier answers only when exactly one unit matches; a name typed without accents skips the accented tiers",
+    "trace": [
+        "US-shop-address-server-normalize",
+        "US-shop-address-bundled-vn-provider",
+        "US-address-vn-match-by-name"
+    ],
+    "php_source": "app/GP247/Plugins/AddressVN/Services/AdminUnitCatalog.php findProvince/findWard",
+    "php_commit": "AddressVN@313df0a",
+    "catalog": {
+        "version": "2026-11-24",
+        "provinces": 34,
+        "units": 3321,
+        "sha256": "d3ff6f9f2e895781e92f9884a1d4f5d6fd06163fbfc20ef0c236a0acfc978d05"
+    },
+    "cases": [
+        {
+            "name": "province name 'Thành phố Hà Nội'",
+            "input": {
+                "find": "province",
+                "name": "Thành phố Hà Nội"
+            },
+            "expected": {
+                "code": "01"
+            }
+        },
+        {
+            "name": "province name 'THÀNH PHỐ HÀ NỘI'",
+            "input": {
+                "find": "province",
+                "name": "THÀNH PHỐ HÀ NỘI"
+            },
+            "expected": {
+                "code": "01"
+            }
+        },
+        {
+            "name": "province name 'thanh pho ha noi'",
+            "input": {
+                "find": "province",
+                "name": "thanh pho ha noi"
+            },
+            "expected": {
+                "code": "01"
+            }
+        },
+        {
+            "name": "province name 'ha noi'",
+            "input": {
+                "find": "province",
+                "name": "ha noi"
+            },
+            "expected": {
+                "code": "01"
+            }
+        },
+        {
+            "name": "province code 01",
+            "input": {
+                "find": "province",
+                "code": "01"
+            },
+            "expected": {
+                "code": "01"
+            }
+        },
+        {
+            "name": "province name 'Thành phố Hồ Chí Minh'",
+            "input": {
+                "find": "province",
+                "name": "Thành phố Hồ Chí Minh"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province name 'THÀNH PHỐ HỒ CHÍ MINH'",
+            "input": {
+                "find": "province",
+                "name": "THÀNH PHỐ HỒ CHÍ MINH"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province name 'thanh pho ho chi minh'",
+            "input": {
+                "find": "province",
+                "name": "thanh pho ho chi minh"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province name 'ho chi minh'",
+            "input": {
+                "find": "province",
+                "name": "ho chi minh"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province code 79",
+            "input": {
+                "find": "province",
+                "code": "79"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province name 'Thành phố Đà Nẵng'",
+            "input": {
+                "find": "province",
+                "name": "Thành phố Đà Nẵng"
+            },
+            "expected": {
+                "code": "48"
+            }
+        },
+        {
+            "name": "province name 'THÀNH PHỐ ĐÀ NẴNG'",
+            "input": {
+                "find": "province",
+                "name": "THÀNH PHỐ ĐÀ NẴNG"
+            },
+            "expected": {
+                "code": "48"
+            }
+        },
+        {
+            "name": "province name 'thanh pho da nang'",
+            "input": {
+                "find": "province",
+                "name": "thanh pho da nang"
+            },
+            "expected": {
+                "code": "48"
+            }
+        },
+        {
+            "name": "province name 'da nang'",
+            "input": {
+                "find": "province",
+                "name": "da nang"
+            },
+            "expected": {
+                "code": "48"
+            }
+        },
+        {
+            "name": "province code 48",
+            "input": {
+                "find": "province",
+                "code": "48"
+            },
+            "expected": {
+                "code": "48"
+            }
+        },
+        {
+            "name": "province name 'Thành phố Quảng Ninh'",
+            "input": {
+                "find": "province",
+                "name": "Thành phố Quảng Ninh"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province name 'THÀNH PHỐ QUẢNG NINH'",
+            "input": {
+                "find": "province",
+                "name": "THÀNH PHỐ QUẢNG NINH"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province name 'thanh pho quang ninh'",
+            "input": {
+                "find": "province",
+                "name": "thanh pho quang ninh"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province name 'quang ninh'",
+            "input": {
+                "find": "province",
+                "name": "quang ninh"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province code 22",
+            "input": {
+                "find": "province",
+                "code": "22"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province code 99",
+            "input": {
+                "find": "province",
+                "code": "99"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "province name 'Atlantis'",
+            "input": {
+                "find": "province",
+                "name": "Atlantis"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "province name 'Tỉnh Quảng Ninh'",
+            "input": {
+                "find": "province",
+                "name": "Tỉnh Quảng Ninh"
+            },
+            "expected": {
+                "code": "22"
+            }
+        },
+        {
+            "name": "province name 'tp ho chi minh'",
+            "input": {
+                "find": "province",
+                "name": "tp ho chi minh"
+            },
+            "expected": {
+                "code": "79"
+            }
+        },
+        {
+            "name": "province name 'sai gon'",
+            "input": {
+                "find": "province",
+                "name": "sai gon"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Văn Lang' in 19",
+            "input": {
+                "find": "ward",
+                "province": "19",
+                "name": "Xã Văn Lang"
+            },
+            "expected": {
+                "code": "02143"
+            }
+        },
+        {
+            "name": "ward name 'XÃ VĂN LANG' in 19",
+            "input": {
+                "find": "ward",
+                "province": "19",
+                "name": "XÃ VĂN LANG"
+            },
+            "expected": {
+                "code": "02143"
+            }
+        },
+        {
+            "name": "ward name 'Xã Văn Lăng' in 19",
+            "input": {
+                "find": "ward",
+                "province": "19",
+                "name": "Xã Văn Lăng"
+            },
+            "expected": {
+                "code": "05665"
+            }
+        },
+        {
+            "name": "ward name 'XÃ VĂN LĂNG' in 19",
+            "input": {
+                "find": "ward",
+                "province": "19",
+                "name": "XÃ VĂN LĂNG"
+            },
+            "expected": {
+                "code": "05665"
+            }
+        },
+        {
+            "name": "ward name 'xa van lang' in 19",
+            "input": {
+                "find": "ward",
+                "province": "19",
+                "name": "xa van lang"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Cẩm Giang' in 31",
+            "input": {
+                "find": "ward",
+                "province": "31",
+                "name": "Xã Cẩm Giang"
+            },
+            "expected": {
+                "code": "10888"
+            }
+        },
+        {
+            "name": "ward name 'XÃ CẨM GIANG' in 31",
+            "input": {
+                "find": "ward",
+                "province": "31",
+                "name": "XÃ CẨM GIANG"
+            },
+            "expected": {
+                "code": "10888"
+            }
+        },
+        {
+            "name": "ward name 'Xã Cẩm Giàng' in 31",
+            "input": {
+                "find": "ward",
+                "province": "31",
+                "name": "Xã Cẩm Giàng"
+            },
+            "expected": {
+                "code": "10903"
+            }
+        },
+        {
+            "name": "ward name 'XÃ CẨM GIÀNG' in 31",
+            "input": {
+                "find": "ward",
+                "province": "31",
+                "name": "XÃ CẨM GIÀNG"
+            },
+            "expected": {
+                "code": "10903"
+            }
+        },
+        {
+            "name": "ward name 'xa cam giang' in 31",
+            "input": {
+                "find": "ward",
+                "province": "31",
+                "name": "xa cam giang"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Sơn Hà' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "Xã Sơn Hà"
+            },
+            "expected": {
+                "code": "21289"
+            }
+        },
+        {
+            "name": "ward name 'XÃ SƠN HÀ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "XÃ SƠN HÀ"
+            },
+            "expected": {
+                "code": "21289"
+            }
+        },
+        {
+            "name": "ward name 'Xã Sơn Hạ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "Xã Sơn Hạ"
+            },
+            "expected": {
+                "code": "21292"
+            }
+        },
+        {
+            "name": "ward name 'XÃ SƠN HẠ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "XÃ SƠN HẠ"
+            },
+            "expected": {
+                "code": "21292"
+            }
+        },
+        {
+            "name": "ward name 'xa son ha' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "xa son ha"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Ba Tơ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "Xã Ba Tơ"
+            },
+            "expected": {
+                "code": "21484"
+            }
+        },
+        {
+            "name": "ward name 'XÃ BA TƠ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "XÃ BA TƠ"
+            },
+            "expected": {
+                "code": "21484"
+            }
+        },
+        {
+            "name": "ward name 'Xã Ba Tô' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "Xã Ba Tô"
+            },
+            "expected": {
+                "code": "21523"
+            }
+        },
+        {
+            "name": "ward name 'XÃ BA TÔ' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "XÃ BA TÔ"
+            },
+            "expected": {
+                "code": "21523"
+            }
+        },
+        {
+            "name": "ward name 'xa ba to' in 51",
+            "input": {
+                "find": "ward",
+                "province": "51",
+                "name": "xa ba to"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Lộc Thạnh' in 75",
+            "input": {
+                "find": "ward",
+                "province": "75",
+                "name": "Xã Lộc Thạnh"
+            },
+            "expected": {
+                "code": "25280"
+            }
+        },
+        {
+            "name": "ward name 'XÃ LỘC THẠNH' in 75",
+            "input": {
+                "find": "ward",
+                "province": "75",
+                "name": "XÃ LỘC THẠNH"
+            },
+            "expected": {
+                "code": "25280"
+            }
+        },
+        {
+            "name": "ward name 'Xã Lộc Thành' in 75",
+            "input": {
+                "find": "ward",
+                "province": "75",
+                "name": "Xã Lộc Thành"
+            },
+            "expected": {
+                "code": "25294"
+            }
+        },
+        {
+            "name": "ward name 'XÃ LỘC THÀNH' in 75",
+            "input": {
+                "find": "ward",
+                "province": "75",
+                "name": "XÃ LỘC THÀNH"
+            },
+            "expected": {
+                "code": "25294"
+            }
+        },
+        {
+            "name": "ward name 'xa loc thanh' in 75",
+            "input": {
+                "find": "ward",
+                "province": "75",
+                "name": "xa loc thanh"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Thanh An' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Xã Thanh An"
+            },
+            "expected": {
+                "code": "25807"
+            }
+        },
+        {
+            "name": "ward name 'XÃ THANH AN' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "XÃ THANH AN"
+            },
+            "expected": {
+                "code": "25807"
+            }
+        },
+        {
+            "name": "ward name 'Xã Thạnh An' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Xã Thạnh An"
+            },
+            "expected": {
+                "code": "27676"
+            }
+        },
+        {
+            "name": "ward name 'XÃ THẠNH AN' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "XÃ THẠNH AN"
+            },
+            "expected": {
+                "code": "27676"
+            }
+        },
+        {
+            "name": "ward name 'xa thanh an' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "xa thanh an"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Tân Thành' in 80",
+            "input": {
+                "find": "ward",
+                "province": "80",
+                "name": "Xã Tân Thành"
+            },
+            "expected": {
+                "code": "25534"
+            }
+        },
+        {
+            "name": "ward name 'XÃ TÂN THÀNH' in 80",
+            "input": {
+                "find": "ward",
+                "province": "80",
+                "name": "XÃ TÂN THÀNH"
+            },
+            "expected": {
+                "code": "25534"
+            }
+        },
+        {
+            "name": "ward name 'Xã Tân Thạnh' in 80",
+            "input": {
+                "find": "ward",
+                "province": "80",
+                "name": "Xã Tân Thạnh"
+            },
+            "expected": {
+                "code": "27826"
+            }
+        },
+        {
+            "name": "ward name 'XÃ TÂN THẠNH' in 80",
+            "input": {
+                "find": "ward",
+                "province": "80",
+                "name": "XÃ TÂN THẠNH"
+            },
+            "expected": {
+                "code": "27826"
+            }
+        },
+        {
+            "name": "ward name 'xa tan thanh' in 80",
+            "input": {
+                "find": "ward",
+                "province": "80",
+                "name": "xa tan thanh"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Xã Tân Thành' in 82",
+            "input": {
+                "find": "ward",
+                "province": "82",
+                "name": "Xã Tân Thành"
+            },
+            "expected": {
+                "code": "29938"
+            }
+        },
+        {
+            "name": "ward name 'XÃ TÂN THÀNH' in 82",
+            "input": {
+                "find": "ward",
+                "province": "82",
+                "name": "XÃ TÂN THÀNH"
+            },
+            "expected": {
+                "code": "29938"
+            }
+        },
+        {
+            "name": "ward name 'Xã Tân Thạnh' in 82",
+            "input": {
+                "find": "ward",
+                "province": "82",
+                "name": "Xã Tân Thạnh"
+            },
+            "expected": {
+                "code": "30157"
+            }
+        },
+        {
+            "name": "ward name 'XÃ TÂN THẠNH' in 82",
+            "input": {
+                "find": "ward",
+                "province": "82",
+                "name": "XÃ TÂN THẠNH"
+            },
+            "expected": {
+                "code": "30157"
+            }
+        },
+        {
+            "name": "ward name 'xa tan thanh' in 82",
+            "input": {
+                "find": "ward",
+                "province": "82",
+                "name": "xa tan thanh"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Phường Ba Đình' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "Phường Ba Đình"
+            },
+            "expected": {
+                "code": "00004"
+            }
+        },
+        {
+            "name": "ward name 'ba dinh' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "ba dinh"
+            },
+            "expected": {
+                "code": "00004"
+            }
+        },
+        {
+            "name": "ward code 00004 in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "code": "00004"
+            },
+            "expected": {
+                "code": "00004"
+            }
+        },
+        {
+            "name": "ward code 00004 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "00004"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Phường Ngọc Hà' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "Phường Ngọc Hà"
+            },
+            "expected": {
+                "code": "00008"
+            }
+        },
+        {
+            "name": "ward name 'ngoc ha' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "ngoc ha"
+            },
+            "expected": {
+                "code": "00008"
+            }
+        },
+        {
+            "name": "ward code 00008 in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "code": "00008"
+            },
+            "expected": {
+                "code": "00008"
+            }
+        },
+        {
+            "name": "ward code 00008 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "00008"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Phường Giảng Võ' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "Phường Giảng Võ"
+            },
+            "expected": {
+                "code": "00025"
+            }
+        },
+        {
+            "name": "ward name 'giang vo' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "giang vo"
+            },
+            "expected": {
+                "code": "00025"
+            }
+        },
+        {
+            "name": "ward code 00025 in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "code": "00025"
+            },
+            "expected": {
+                "code": "00025"
+            }
+        },
+        {
+            "name": "ward code 00025 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "00025"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name 'Phường Thủ Dầu Một' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Phường Thủ Dầu Một"
+            },
+            "expected": {
+                "code": "25747"
+            }
+        },
+        {
+            "name": "ward name 'thu dau mot' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "thu dau mot"
+            },
+            "expected": {
+                "code": "25747"
+            }
+        },
+        {
+            "name": "ward code 25747 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25747"
+            },
+            "expected": {
+                "code": "25747"
+            }
+        },
+        {
+            "name": "ward code 25747 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25747"
+            },
+            "expected": {
+                "code": "25747"
+            }
+        },
+        {
+            "name": "ward name 'Phường Phú Lợi' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Phường Phú Lợi"
+            },
+            "expected": {
+                "code": "25750"
+            }
+        },
+        {
+            "name": "ward name 'phu loi' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "phu loi"
+            },
+            "expected": {
+                "code": "25750"
+            }
+        },
+        {
+            "name": "ward code 25750 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25750"
+            },
+            "expected": {
+                "code": "25750"
+            }
+        },
+        {
+            "name": "ward code 25750 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25750"
+            },
+            "expected": {
+                "code": "25750"
+            }
+        },
+        {
+            "name": "ward name 'Phường Bình Dương' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Phường Bình Dương"
+            },
+            "expected": {
+                "code": "25760"
+            }
+        },
+        {
+            "name": "ward name 'binh duong' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "binh duong"
+            },
+            "expected": {
+                "code": "25760"
+            }
+        },
+        {
+            "name": "ward code 25760 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25760"
+            },
+            "expected": {
+                "code": "25760"
+            }
+        },
+        {
+            "name": "ward code 25760 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25760"
+            },
+            "expected": {
+                "code": "25760"
+            }
+        },
+        {
+            "name": "ward name 'Phường Phú An' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Phường Phú An"
+            },
+            "expected": {
+                "code": "25768"
+            }
+        },
+        {
+            "name": "ward name 'phu an' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "phu an"
+            },
+            "expected": {
+                "code": "25768"
+            }
+        },
+        {
+            "name": "ward code 25768 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25768"
+            },
+            "expected": {
+                "code": "25768"
+            }
+        },
+        {
+            "name": "ward code 25768 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25768"
+            },
+            "expected": {
+                "code": "25768"
+            }
+        },
+        {
+            "name": "ward name 'Phường Chánh Hiệp' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "Phường Chánh Hiệp"
+            },
+            "expected": {
+                "code": "25771"
+            }
+        },
+        {
+            "name": "ward name 'chanh hiep' in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "name": "chanh hiep"
+            },
+            "expected": {
+                "code": "25771"
+            }
+        },
+        {
+            "name": "ward code 25771 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25771"
+            },
+            "expected": {
+                "code": "25771"
+            }
+        },
+        {
+            "name": "ward code 25771 in 79",
+            "input": {
+                "find": "ward",
+                "province": "79",
+                "code": "25771"
+            },
+            "expected": {
+                "code": "25771"
+            }
+        },
+        {
+            "name": "ward name 'Phường Không Có' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "Phường Không Có"
+            },
+            "expected": {
+                "code": null
+            }
+        },
+        {
+            "name": "ward name '   ' in 01",
+            "input": {
+                "find": "ward",
+                "province": "01",
+                "name": "   "
+            },
+            "expected": {
+                "code": null
+            }
+        }
+    ]
+}

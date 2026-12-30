@@ -1,0 +1,88 @@
+{
+    "rule": "Signature v1 of calls between the core and an external service plugin (P2): HMAC-SHA256 with the shared key over v1, method (`RESPONSE <status>` for answers), path and query, timestamp, nonce and the hex SHA-256 of the body, one per line (logical design plugin-manager_manifest-contract §6a)",
+    "trace": [
+        "US-plugin-manager-external-service-registration",
+        "NFR-SEC-external-service-calls",
+        "ADR-plugin-manager-external-service-client"
+    ],
+    "php_source": null,
+    "php_commit": null,
+    "note": "Written from the spec with Python hmac/hashlib, not generated from PHP (S-Cart Rust bolt B5b): PHP has no service plugins yet; SDKs and skills that build services check against these rows.",
+    "cases": [
+        {
+            "name": "post_json_body",
+            "input": {
+                "secret": "fake-service-shared-key-0123456789abcdef",
+                "method": "POST",
+                "path_and_query": "/gp247/quote?zone=1",
+                "timestamp": 1765000000,
+                "nonce": "00112233445566778899aabbccddeeff",
+                "body": "{\"weight\":\"1.5\"}"
+            },
+            "expected": {
+                "string_to_sign": "v1\nPOST\n/gp247/quote?zone=1\n1765000000\n00112233445566778899aabbccddeeff\nc479e79dbad7fcb21dfa8658c310953a4a48f383f72c6c8e26988818ccf8c845",
+                "signature": "v1=7cdf9a9645858faaab20e81427f1df268a55dbe8c376c3cf0caccfe2266c9b92"
+            }
+        },
+        {
+            "name": "get_without_body",
+            "input": {
+                "secret": "fake-service-shared-key-0123456789abcdef",
+                "method": "GET",
+                "path_and_query": "/gp247/health",
+                "timestamp": 1765000000,
+                "nonce": "ffeeddccbbaa99887766554433221100",
+                "body": ""
+            },
+            "expected": {
+                "string_to_sign": "v1\nGET\n/gp247/health\n1765000000\nffeeddccbbaa99887766554433221100\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "signature": "v1=f2e9de6d6fe7bd271c0eafc1df8c0d2f405a7c65679f519b8dc91ced76c966d0"
+            }
+        },
+        {
+            "name": "query_kept_as_sent",
+            "input": {
+                "secret": "fake-service-shared-key-0123456789abcdef",
+                "method": "GET",
+                "path_and_query": "/gp247/rates?b=2&a=1",
+                "timestamp": 1765000123,
+                "nonce": "0123456789abcdef0123456789abcdef",
+                "body": ""
+            },
+            "expected": {
+                "string_to_sign": "v1\nGET\n/gp247/rates?b=2&a=1\n1765000123\n0123456789abcdef0123456789abcdef\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "signature": "v1=5a59c23306521dc65b49da9de2a52ed3c6cb9c42aeff86b8445c87275c2d2134"
+            }
+        },
+        {
+            "name": "response_signed_with_status_and_request_nonce",
+            "input": {
+                "secret": "fake-service-shared-key-0123456789abcdef",
+                "method": "RESPONSE 200",
+                "path_and_query": "/gp247/manifest",
+                "timestamp": 1765000001,
+                "nonce": "00112233445566778899aabbccddeeff",
+                "body": "{\"configKey\":\"Svc\"}"
+            },
+            "expected": {
+                "string_to_sign": "v1\nRESPONSE 200\n/gp247/manifest\n1765000001\n00112233445566778899aabbccddeeff\nf2edf0283591aa0c2d91d221cca3be4ae30efd01c100e5f88d9b543c3ab2ba2c",
+                "signature": "v1=78ed339fc261f1d0d623010167f62398a170ba62f31ead977af6bb38c109413d"
+            }
+        },
+        {
+            "name": "utf8_body_bytes",
+            "input": {
+                "secret": "fake-service-shared-key-0123456789abcdef",
+                "method": "POST",
+                "path_and_query": "/ext/Svc/webhook",
+                "timestamp": 1765000002,
+                "nonce": "abcdefabcdefabcdefabcdefabcdefab",
+                "body": "{\"name\":\"Hà Nội\"}"
+            },
+            "expected": {
+                "string_to_sign": "v1\nPOST\n/ext/Svc/webhook\n1765000002\nabcdefabcdefabcdefabcdefabcdefab\n79201d2e5bac5743df5828fc43cbf60d10eb9ff2ef88c060b17893646e4c07c4",
+                "signature": "v1=b8fec4df5299afc98d4fb310228307ba940189667143e311ca99fe6d18be702b"
+            }
+        }
+    ]
+}

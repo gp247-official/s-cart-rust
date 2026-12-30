@@ -1,0 +1,86 @@
+{#- S05 checkout: one step at a time, each a plain form. -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import errors, shop_fields %}
+{% from "common/shop_address_fields.html" import shop_address_fields %}
+{% block main %}
+<section class="gp247-checkout" data-testid="storefront-checkout">
+  <div class="gp247-checkout__main">
+    <h1 class="gp247-title">{{ title }}</h1>
+    {% include "common/shop_checkout_steps.html" %}
+    {% if step == "address" %}
+    {% if addressList is defined and addressList %}
+    <div class="gp247-checkout__book" data-testid="storefront-checkout-book">
+      <p class="gp247-form__label">{{ t("checkout.saved_addresses") }}</p>
+      <ul class="gp247-addresses">
+        {%- for address in addressList %}
+        <li class="gp247-addresses__item">
+          <strong>{{ address.name }}</strong> {{ address.text }}
+          {% if address.selected %}<span class="gp247-badge">{{ t("checkout.address_in_use") }}</span>{% else %}<a href="{{ address.use_url }}" data-testid="storefront-checkout-use-address">{{ t("checkout.use_address") }}</a>{% endif %}
+        </li>
+        {%- endfor %}
+      </ul>
+    </div>
+    {% elif not is_logged_in %}
+    <p>{{ t("customer.account_already") }} <a href="{{ route('customer.login') }}" data-testid="storefront-checkout-login">{{ t("customer.sign_in") }}</a></p>
+    {% endif %}
+    <form method="post" action="{{ checkout_urls.process }}" class="gp247-form" data-testid="storefront-checkout-address-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="step" value="address">
+      <input type="hidden" name="address_from" value="{{ address_from or '' }}">
+      {{ shop_fields(form, fields, "storefront-checkout") }}
+      {{ shop_address_fields(address_block) }}
+      <div class="gp247-form__field">
+        <label class="gp247-form__label" for="storefront-checkout-comment">{{ t("cart.note") }}</label>
+        <textarea class="gp247-form__input" id="storefront-checkout-comment" name="comment" rows="3" maxlength="300" data-testid="storefront-checkout-comment">
+{{ form.old["comment"] | default(comment) }}</textarea>
+        {{ errors(form, "comment", "storefront-checkout") }}
+      </div>
+      {% if can_save_address %}
+      <label class="gp247-form__check"><input type="checkbox" name="save_address" value="1" data-testid="storefront-checkout-save-address"> {{ t("checkout.save_address") }}</label>
+      {% endif %}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-checkout-address-next">{{ t("checkout.next") }}</button>
+    </form>
+    {% elif step == "shipping" %}
+    {% if shippingMethod %}
+    <form method="post" action="{{ checkout_urls.process }}" class="gp247-form" data-testid="storefront-checkout-shipping-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="step" value="shipping">
+      <fieldset class="gp247-form__choices">
+        <legend class="gp247-form__label">{{ t("cart.shipping_method") }}</legend>
+        {%- for rate in shippingMethod %}
+        <label class="gp247-choice"><input type="radio" name="shippingMethod" value="{{ rate.key }}" required{% if rate.selected or (loop.length == 1) %} checked{% endif %} data-testid="storefront-checkout-rate">
+          <span>{{ rate.title }}{% if rate.eta %}<br><small>{{ rate.eta }}</small>{% endif %}</span> <strong>{{ rate.text }}</strong></label>
+        {%- endfor %}
+      </fieldset>
+      {{ errors(form, "shippingMethod", "storefront-checkout") }}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-checkout-shipping-next">{{ t("checkout.next") }}</button>
+    </form>
+    {% else %}
+    <p class="gp247-empty" role="alert" data-testid="storefront-checkout-no-rate">{{ t("cart.shipping_rate_none") }}</p>
+    {% endif %}
+    {% elif step == "payment" %}
+    {% if paymentMethod %}
+    <form method="post" action="{{ checkout_urls.process }}" class="gp247-form" data-testid="storefront-checkout-payment-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="step" value="payment">
+      <fieldset class="gp247-form__choices">
+        <legend class="gp247-form__label">{{ t("cart.payment_method") }}</legend>
+        {%- for method in paymentMethod %}
+        <label class="gp247-choice"><input type="radio" name="paymentMethod" value="{{ method.key }}" required{% if method.selected or (loop.length == 1) %} checked{% endif %} data-testid="storefront-checkout-method">
+          <span>{% if method.image %}<img class="gp247-choice__image" src="{{ method.image }}" alt=""> {% endif %}{{ method.title }}{% if method.note %}<br><small class="gp247-choice__note" data-testid="storefront-checkout-method-note">{{ method.note }}</small>{% endif %}</span></label>
+        {%- endfor %}
+      </fieldset>
+      {{ errors(form, "paymentMethod", "storefront-checkout") }}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-checkout-payment-next">{{ t("checkout.next") }}</button>
+    </form>
+    {% else %}
+    <p class="gp247-empty" role="alert" data-testid="storefront-checkout-no-method">{{ t("checkout.no_payment_method") }}</p>
+    {% endif %}
+    {% endif %}
+  </div>
+  <aside class="gp247-checkout__side">
+    {% include "common/shop_order_summary.html" %}
+    <p><a href="{{ checkout_urls.cart }}" data-testid="storefront-checkout-cart">{{ t("cart.back_to_cart") }}</a></p>
+  </aside>
+</section>
+{% endblock %}

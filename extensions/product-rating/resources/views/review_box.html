@@ -1,0 +1,84 @@
+{#- Review box of a product page (plugin ProductRating, hook shop_product_detail_bottom). Data: hook_data (built by the
+    plugin), product, form, notice. Plain text only: every value is escaped; captcha_html is the captcha's own markup. -#}
+{%- set box = hook_data -%}
+{%- set errors = form.errors if form is defined and form and form.errors is defined else {} -%}
+{%- set old = form.old if form is defined and form and form.old is defined else {} -%}
+<section class="gp247-rating" id="{{ box.anchor }}" data-testid="product-rating-box">
+  <h2 class="gp247-rating__title">{{ t('product_rating.title') }}</h2>
+  {%- if box.summary.count > 0 %}
+  <div class="gp247-rating__summary" data-testid="product-rating-summary">
+    <p class="gp247-rating__average"><strong>{{ box.summary.average }}</strong>
+      {{ t('product_rating.average', avg=box.summary.average, max=box.summary.max) }}
+      · {{ t('product_rating.count', count=box.summary.count) }}</p>
+    <ul class="gp247-rating__bars">
+      {%- for bar in box.summary.distribution %}
+      <li><span>{{ bar[0] }}★</span><span class="gp247-rating__bar"><span style="width: {{ bar[2] }}%"></span></span><span>{{ bar[1] }}</span></li>
+      {%- endfor %}
+    </ul>
+  </div>
+  <ol class="gp247-rating__list" data-testid="product-rating-list">
+    {%- for review in box.reviews %}
+    <li class="gp247-rating__item">
+      <p class="gp247-rating__head"><span class="gp247-rating__stars" aria-label="{{ review.rating }}/{{ box.summary.max }}">{{ '★' * review.rating }}</span>
+        <span class="gp247-rating__author">{{ review.customer_name }}</span>
+        {%- if review.verified %} <span class="gp247-rating__verified">{{ t('product_rating.verified') }}</span>{% endif %}
+        <time>{{ review.date }}</time></p>
+      {%- if review.content %}<p class="gp247-rating__content">{{ review.content }}</p>{% endif %}
+      {%- if review.reply %}
+      <blockquote class="gp247-rating__reply"><strong>{{ t('product_rating.shop_reply') }}</strong> {{ review.reply }}</blockquote>
+      {%- endif %}
+    </li>
+    {%- endfor %}
+  </ol>
+  {%- if box.pages > 1 %}
+  <nav class="gp247-rating__pages">
+    {%- if box.prev_url %}<a href="{{ box.prev_url }}" data-testid="product-rating-prev">{{ t('product_rating.previous') }}</a>{% endif %}
+    <span>{{ box.page }} / {{ box.pages }}</span>
+    {%- if box.next_url %}<a href="{{ box.next_url }}" data-testid="product-rating-next">{{ t('product_rating.next') }}</a>{% endif %}
+  </nav>
+  {%- endif %}
+  {%- else %}
+  <p class="gp247-rating__empty">{{ t('product_rating.none') }}</p>
+  {%- endif %}
+
+  {%- if box.mine %}
+  <h3 class="gp247-rating__subtitle">{{ t('product_rating.yours') }}</h3>
+  {%- for own in box.mine %}
+  <form class="gp247-rating__own" method="post" action="{{ own.update_url }}" data-testid="product-rating-own">
+    {{ csrf_field() }}
+    <p class="gp247-rating__state">{{ t('product_rating.status_' ~ own.review.status) }}</p>
+    <label>{{ t('product_rating.your_rating') }}
+      <select name="rating">
+        {%- for star in box.stars %}<option value="{{ star }}"{% if star == own.review.rating %} selected{% endif %}>{{ star }}</option>{% endfor %}
+      </select></label>
+    <label>{{ t('product_rating.your_review') }}<textarea name="content" maxlength="2000">{{ own.review.content }}</textarea></label>
+    <button type="submit" data-testid="product-rating-save">{{ t('product_rating.save') }}</button>
+    <button type="submit" formaction="{{ own.delete_url }}" data-testid="product-rating-remove">{{ t('product_rating.remove') }}</button>
+  </form>
+  {%- endfor %}
+  {%- endif %}
+
+  {%- if box.can_write %}
+  <form class="gp247-rating__form" method="post" action="{{ box.submit_url }}" data-testid="product-rating-form">
+    {{ csrf_field() }}
+    <input type="hidden" name="product_id" value="{{ box.product_id }}">
+    <h3 class="gp247-rating__subtitle">{{ t('product_rating.write') }}</h3>
+    <fieldset class="gp247-rating__choose"><legend>{{ t('product_rating.your_rating') }}</legend>
+      {%- for star in box.stars %}
+      <label><input type="radio" name="rating" value="{{ star }}"{% if old['product_rating.rating']|default('') == star ~ '' %} checked{% endif %} data-testid="product-rating-star-{{ star }}"> {{ star }}★</label>
+      {%- endfor %}
+    </fieldset>
+    {%- for message in errors['product_rating.rating']|default([]) %}<p class="gp247-error">{{ message }}</p>{% endfor %}
+    <label>{{ t('product_rating.your_review') }}
+      <textarea name="content" maxlength="2000" data-testid="product-rating-content">{{ old['product_rating.content']|default('') }}</textarea></label>
+    {%- for message in errors['product_rating.content']|default([]) %}<p class="gp247-error">{{ message }}</p>{% endfor %}
+    {%- if box.captcha_html %}{{ box.captcha_html }}{% endif %}
+    {%- for message in errors['product_rating.captcha']|default([]) %}<p class="gp247-error">{{ message }}</p>{% endfor %}
+    <button type="submit" data-testid="product-rating-submit">{{ t('product_rating.submit') }}</button>
+  </form>
+  {%- elif box.refusal %}
+  <p class="gp247-rating__refusal" data-testid="product-rating-refusal">{{ t(box.refusal) }}
+    {%- if box.refusal == 'product_rating.login_required' %} <a href="{{ box.login_url }}">{{ t('product_rating.sign_in') }}</a>{% endif %}</p>
+  {%- for message in errors['product_rating.rating']|default([]) %}<p class="gp247-error">{{ message }}</p>{% endfor %}
+  {%- endif %}
+</section>

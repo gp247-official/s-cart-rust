@@ -1,0 +1,64 @@
+{#- Platform base layout. Classes are neutral (`gp247-*`); a template may replace this file or style the classes. -#}
+<!doctype html>
+<html lang="{{ store.locale }}"{% if is_rtl %} dir="rtl"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{%- block meta_head %}
+{%- if seo is defined and seo %}{% include "common/meta_head.html" %}
+{%- else %}
+<title>{% block title %}{% if title is defined and title %}{{ title }} | {% endif %}{{ store.title }}{% endblock %}</title>
+{%- if description is defined and description %}
+<meta name="description" content="{{ description }}">
+{%- endif %}
+{%- if keyword is defined and keyword %}
+<meta name="keywords" content="{{ keyword }}">
+{%- endif %}
+{%- endif %}
+{%- endblock %}
+{%- if store.icon_url %}
+<link rel="icon" href="{{ store.icon_url }}">
+{%- endif %}
+<link rel="stylesheet" href="{{ asset('gp247-components.css') }}">
+{%- if commerce_events is defined and commerce_events %}
+<script type="application/json" id="gp247-commerce-events">{{ commerce_events|tojson }}</script>
+{%- endif %}
+{% block head %}{% endblock %}
+</head>
+<body class="gp247-body">
+{{ blocks.header }}
+<header class="gp247-header">
+  <div class="gp247-container gp247-header__inner">
+    <a class="gp247-brand" href="{{ route('front.home') }}">
+      {%- if store.logo_url %}<img class="gp247-brand__logo" src="{{ store.logo_url }}" alt="{{ store.name }}">{% else %}{{ store.name }}{% endif -%}
+    </a>
+    {% include "common/menu.html" %}
+    {% include "common/switchers.html" %}
+    {% include "common/visitor.html" %}
+  </div>
+</header>
+{{ blocks.top }}
+<main class="gp247-main">
+  <div class="gp247-container">
+    {% include "common/notice.html" %}
+    {% if breadcrumbs is defined %}{% include "common/breadcrumb.html" %}{% endif %}
+    <div class="gp247-columns">
+      {%- set left = blocks.left %}{% set right = blocks.right %}
+      {%- if left %}
+      <aside class="gp247-column gp247-column--left">{{ left }}</aside>
+      {%- endif %}
+      <div class="gp247-column gp247-column--center">
+        {{ blocks.center }}
+        {% block main %}{% endblock %}
+      </div>
+      {%- if right %}
+      <aside class="gp247-column gp247-column--right">{{ right }}</aside>
+      {%- endif %}
+    </div>
+  </div>
+</main>
+{{ blocks.bottom }}
+{% include "common/footer.html" %}
+{{ blocks.footer }}
+</body>
+</html>

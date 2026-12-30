@@ -1,0 +1,166 @@
+name: CI
+
+on:
+    push:
+        branches: [main, master]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+    # Every file in tests/ links its own copy of the application: without debug info and symbols the binaries
+    # fit the runner's disk. Panics still name their file and line; only backtraces lose their names.
+    CARGO_PROFILE_DEV_DEBUG: 0
+    CARGO_PROFILE_DEV_STRIP: symbols
+    # Override .cargo/config.toml's shared local build-dir for rust-cache...
+    CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+
+# Actions are named by commit: a tag can be moved to other code.
+jobs:
+    # Known weaknesses, licenses and origin of everything the product is built from. A new weakness turns this red without any
+    # change here: upgrade the package, or note in `deny.toml` / `.cargo/audit.toml` why it does not concern the product.
+    dependencies:
+        name: Dependencies
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+            - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
+              with:
+                  tool: cargo-audit@0.23.0,cargo-deny@0.22.3
+
+            - name: Known weaknesses of the Rust packages
+              run: cargo audit --deny yanked --deny unsound
+
+            - name: Licenses and origin of the Rust packages
+              run: cargo deny --all-features check licenses sources bans
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+              with:
+                  node-version: 24
+
+            - name: Known weaknesses of the JavaScript packages
+              run: npm audit
+
+    # Apart from the tests: what Clippy builds is of no use to them and takes room on the runner's disk.
+    lint:
+        name: Lint
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  cache-on-failure: true
+
+            - name: Lint
+              run: cargo clippy --workspace --all-targets -- -D warnings
+
+    test:
+        name: Test
+        runs-on: ubuntu-latest
+        services:
+            # Disposable test database, same as deploy/compose.test.yaml: the test guard only accepts a local
+            # database named scart_test*, and refresh_database() needs CREATE DATABASE for its per-test copies.
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_USER: scart_test
+                    POSTGRES_PASSWORD: scart_test
+                    POSTGRES_DB: scart_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U scart_test -d scart_test"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            GP247_TEST_DATABASE_URL: postgres://scart_test:scart_test@127.0.0.1:5432/scart_test
+        steps:
+            # The runner is thrown away after the job; none of these preinstalled toolchains are used here.
+            - name: Free disk space
+              run: |
+                  df -h /
+                  sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+                      /opt/hostedtoolcache /usr/share/swift /usr/lib/google-cloud-sdk /usr/share/miniconda \
+                      /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /opt/google \
+                      /opt/microsoft /home/linuxbrew
+                  df -h /
+
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  cache-on-failure: true
+
+            - name: Disk space before the build
+              run: |
+                  df -h /
+                  du -sh target ~/.cargo 2>/dev/null || true
+
+            - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
+              with:
+                  tool: nextest@0.9.152
+
+            - name: Build the tests
+              run: cargo nextest run --workspace --no-run
+
+            - name: Disk space after the build
+              if: always()
+              run: |
+                  df -h /
+                  du -sh target/debug/* 2>/dev/null | sort -rh | head -10 || true
+
+            # One process per test: the test doubles of the payment gateway and carriers keep their state in statics.
+            - name: Test
+              run: cargo nextest run --workspace --no-fail-fast
+
+            - name: Disk space after the tests
+              if: always()
+              run: |
+                  df -h /
+                  sudo du -sh target /tmp /var/lib/docker 2>/dev/null || true
+
+            # nextest does not run documentation examples.
+            - name: Documentation tests
+              run: cargo test --workspace --doc
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Typecheck
+              run: npm run types:check
+
+            - name: Lint and format
+              run: npm run check
+
+            - name: Build assets
+              run: npm run build

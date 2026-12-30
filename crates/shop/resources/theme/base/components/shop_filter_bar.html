@@ -1,0 +1,17 @@
+{#- Sort and price filter of a listing: a GET form keeping the other filters in the URL. -#}
+<form class="gp247-filters" method="get" data-testid="storefront-product-list-filters">
+  {%- if search_keyword is defined and search_keyword %}<input type="hidden" name="keyword" value="{{ search_keyword }}">{% endif %}
+  {%- if filter_sort.brand %}<input type="hidden" name="brand" value="{{ filter_sort.brand }}">{% endif %}
+  <label>{{ t('filter_sort.sort') }}
+    <select name="filter_sort" data-testid="storefront-product-list-sort">
+      <option value="">{{ t('filter_sort.sort') }}</option>
+      {%- for choice in sort_choices %}
+      <option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
+      {%- endfor %}
+    </select>
+  </label>
+  <label>{{ t('product.price') }}
+    <input type="text" name="price" value="{{ filter_sort.price }}" placeholder="min__max" inputmode="numeric" data-testid="storefront-product-list-price">
+  </label>
+  <button type="submit" class="gp247-button" data-testid="storefront-product-list-apply">{{ t('filter_sort.apply') }}</button>
+</form>

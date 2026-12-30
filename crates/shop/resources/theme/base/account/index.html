@@ -1,0 +1,12 @@
+{#- Overview of the account (data map A01). -#}
+{% extends "layout.html" %}
+{% block main %}
+<section class="gp247-account" data-testid="storefront-account">
+  {% include "account/shop_account_nav.html" %}
+  <div class="gp247-account__main">
+    <h1 class="gp247-title">{{ title }}</h1>
+    <p data-testid="storefront-account-name">{{ customer.name }}</p>
+    <p data-testid="storefront-account-email">{{ customer.email }}</p>
+  </div>
+</section>
+{% endblock %}

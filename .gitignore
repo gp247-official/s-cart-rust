@@ -1,0 +1,40 @@
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.testing.example
+/.cargo/config.local.toml
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vite
+/.vscode
+/.zed
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/data
+/public/hot
+/storage/framework/sessions/
+/target
+Thumbs.db
+
+# What a running site keeps next to its Docker files (deploy/docker/site.sh).
+/deploy/docker/.upgrade/
+/deploy/docker/backups/
+/deploy/docker/switch/next
+
+# Archives made by deploy/package.sh.
+/packages/
+
+# The user documentation, a repository of its own that may stand beside the source.
+/rust-docs/
+
+# What maintainers keep beside the source, in repositories of their own.
+/.claude/
+/CLAUDE.md
+/aidlc-docs/
+/tests-private/
+/test-results/

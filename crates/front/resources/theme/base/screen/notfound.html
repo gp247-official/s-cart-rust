@@ -1,0 +1,10 @@
+{#- F04 page not found; also shown for a screen no template provides. -#}
+{% extends "layout.html" %}
+{% block title %}{{ t('front.page_not_found_title') }} | {{ store.title }}{% endblock %}
+{% block main %}
+<section class="gp247-notfound">
+  <h1 class="gp247-title">{{ t('front.page_not_found') }}</h1>
+  <p>{% if msg is defined and msg %}{{ msg }}{% else %}{{ t('front.notfound_detail') }}{% endif %}</p>
+  <p><a class="gp247-button" data-testid="frontend-template-dev-notfound-backhome" href="{{ route('front.home') }}">{{ t('front.backhome') }}</a></p>
+</section>
+{% endblock %}

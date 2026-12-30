@@ -1,0 +1,191 @@
+{
+    "rule": "Displayed price = amount × rate, formatted with the currency precision (half away from zero), thousands separator (decimal is \",\" when thousands is \".\"), symbol before or after; a negative amount with the symbol first shows \"-\" before the symbol",
+    "trace": [
+        "US-CMP-002",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Models/ShopCurrency.php getValue, format, render",
+    "php_commit": "shop@61131c3",
+    "cases": [
+        {
+            "name": "USD base price",
+            "input": {
+                "amount": "1234.5",
+                "rate": "1",
+                "currency": {
+                    "code": "USD",
+                    "symbol": "$",
+                    "precision": 2,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "$1,234.50"
+            }
+        },
+        {
+            "name": "USD negative symbol first",
+            "input": {
+                "amount": "-1234.5",
+                "rate": "1",
+                "currency": {
+                    "code": "USD",
+                    "symbol": "$",
+                    "precision": 2,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "-$1,234.50"
+            }
+        },
+        {
+            "name": "USD midpoint 0.125 shows 0.13",
+            "input": {
+                "amount": "0.125",
+                "rate": "1",
+                "currency": {
+                    "code": "USD",
+                    "symbol": "$",
+                    "precision": 2,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "$0.13"
+            }
+        },
+        {
+            "name": "USD midpoint 1.005",
+            "input": {
+                "amount": "1.005",
+                "rate": "1",
+                "currency": {
+                    "code": "USD",
+                    "symbol": "$",
+                    "precision": 2,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "$1.01"
+            }
+        },
+        {
+            "name": "VND converted from base, no decimals",
+            "input": {
+                "amount": "19.99",
+                "rate": "25000",
+                "currency": {
+                    "code": "VND",
+                    "symbol": "₫",
+                    "precision": 0,
+                    "symbol_first": 0,
+                    "thousands": "."
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "499.750₫"
+            }
+        },
+        {
+            "name": "VND rounds half away from zero",
+            "input": {
+                "amount": "0.5",
+                "rate": "1",
+                "currency": {
+                    "code": "VND",
+                    "symbol": "₫",
+                    "precision": 0,
+                    "symbol_first": 0,
+                    "thousands": "."
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "1₫"
+            }
+        },
+        {
+            "name": "VND negative symbol last",
+            "input": {
+                "amount": "-12.34",
+                "rate": "25000",
+                "currency": {
+                    "code": "VND",
+                    "symbol": "₫",
+                    "precision": 0,
+                    "symbol_first": 0,
+                    "thousands": "."
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "-308.500₫"
+            }
+        },
+        {
+            "name": "JPY converted with space",
+            "input": {
+                "amount": "12.34",
+                "rate": "157.123456",
+                "currency": {
+                    "code": "JPY",
+                    "symbol": "¥",
+                    "precision": 0,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": true
+            },
+            "expected": {
+                "text": "¥ 1,939"
+            }
+        },
+        {
+            "name": "EUR comma decimals",
+            "input": {
+                "amount": "1234567.891",
+                "rate": "0.92",
+                "currency": {
+                    "code": "EUR",
+                    "symbol": "€",
+                    "precision": 2,
+                    "symbol_first": 0,
+                    "thousands": "."
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "1.135.802,46€"
+            }
+        },
+        {
+            "name": "zero",
+            "input": {
+                "amount": "0",
+                "rate": "1",
+                "currency": {
+                    "code": "USD",
+                    "symbol": "$",
+                    "precision": 2,
+                    "symbol_first": 1,
+                    "thousands": ","
+                },
+                "space_between_symbol": false
+            },
+            "expected": {
+                "text": "$0.00"
+            }
+        }
+    ]
+}

@@ -1,0 +1,60 @@
+{#-
+  Address block of S-Cart storefront forms (Unit shop-address, ADR-shop-address-form-block-react-jinja).
+  `shop_address_fields(block)` prints every visible field of the resolved field set in its order: typed fields as
+  inputs, list fields as searchable comboboxes (enhanced by vendor/shop/address.js), a postcode field with a lookup
+  button. Names go in `<field>`, codes in `<field>_code`; the server checks both. Without JavaScript the form still
+  posts: root lists come as a datalist and the server matches names. A template changes the look by overriding this
+  file.
+  `block` comes from `shop_address::infrastructure::block::build`.
+-#}
+{% macro shop_address_fields(block) %}
+<div class="gp247-addr" data-gp247-address data-testid="{{ block.area }}-address">
+  <script type="application/json" data-gp247-address-config>{{ block.config | tojson }}</script>
+  {% for field in block.fields %}
+  {% set id = block.area ~ "-address-" ~ field.name %}
+  <div class="gp247-addr-field" data-field="{{ field.name }}">
+    <label class="gp247-addr-label" for="{{ id }}">{{ field.label }}{% if field.required %} *{% endif %}</label>
+    {% if field.name == "country" and block.countries %}
+    <select id="{{ id }}" name="country" class="gp247-addr-input" data-gp247-address-input="country"
+      {% if field.required %}required{% endif %} data-testid="{{ id }}">
+      <option value=""></option>
+      {% for country in block.countries %}
+      <option value="{{ country.code }}"{% if country.code == (block.values["country"] | default("")) %} selected{% endif %}>{{ country.name }}</option>
+      {% endfor %}
+    </select>
+    {% elif field.input == "select" %}
+    <input id="{{ id }}" name="{{ field.name }}" value="{{ block.values[field.name] | default("") }}"
+      class="gp247-addr-input" data-gp247-address-input="select" autocomplete="off"
+      {% if field.parent_field is none %}list="{{ id }}-options"{% endif %}
+      {% if field.required %}required{% endif %} data-testid="{{ id }}">
+    {% if field.parent_field is none and block.root_options[field.name] %}
+    <datalist id="{{ id }}-options">
+      {% for option in block.root_options[field.name] %}<option value="{{ option.name }}"></option>{% endfor %}
+    </datalist>
+    {% endif %}
+    <input type="hidden" name="{{ field.name }}_code" value="{{ block.codes[field.name] | default("") }}">
+    {% elif field.input == "lookup" %}
+    <span class="gp247-addr-lookup">
+      <input id="{{ id }}" name="{{ field.name }}" value="{{ block.values[field.name] | default("") }}"
+        class="gp247-addr-input" data-gp247-address-input="lookup" inputmode="text"
+        {% if field.required %}required{% endif %} data-testid="{{ id }}">
+      <button type="button" class="gp247-addr-button" data-gp247-address-lookup="{{ field.name }}"
+        data-testid="{{ id }}-lookup">{{ block.texts.lookup }}</button>
+    </span>
+    <span class="gp247-addr-message" data-gp247-address-message="{{ field.name }}" data-testid="{{ id }}-message"></span>
+    {% else %}
+    <input id="{{ id }}" name="{{ field.name }}" value="{{ block.values[field.name] | default("") }}"
+      class="gp247-addr-input" {% if not field.editable %}readonly{% endif %}
+      {% if field.required %}required{% endif %} data-testid="{{ id }}">
+    {% if field.component %}<input type="hidden" name="{{ field.name }}_code" value="{{ block.codes[field.name] | default("") }}">{% endif %}
+    {% endif %}
+    {% if field.component and (block.values[field.name] | default("")) and not (block.codes[field.name] | default("")) %}
+    <p class="gp247-addr-hint" data-gp247-address-unmatched="{{ field.name }}" data-testid="{{ id }}-unmatched">{{ block.texts.unmatched }}</p>
+    {% endif %}
+    {% if block.errors[field.name] %}<p class="gp247-addr-error" data-testid="{{ id }}-error">{{ block.errors[field.name] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<script src="{{ block.script }}" defer></script>
+{% endmacro %}
+{%- if address_block is defined %}{{ shop_address_fields(address_block) }}{% endif %}

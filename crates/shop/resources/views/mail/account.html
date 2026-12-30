@@ -1,0 +1,14 @@
+{#- A short message about a customer's account: welcome, confirm the address, choose a new password. -#}
+{% extends "shop::mail.layout" %}
+{% import "laravel::mail.components" as mailui %}
+
+{% block content %}
+    <h1>{{ letter.title }}</h1>
+    <p>{{ letter.intro }}</p>
+    {{ mailui.button(letter.button, letter.url) }}
+    {% if letter.note %}<p>{{ letter.note }}</p>{% endif %}
+{% endblock %}
+
+{% block subcopy %}
+    {% call mailui.subcopy() %}{{ letter.link_note }} <a href="{{ letter.url }}">{{ letter.url }}</a>{% endcall %}
+{% endblock %}

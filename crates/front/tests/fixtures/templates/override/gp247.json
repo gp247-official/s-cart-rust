@@ -1,0 +1,24 @@
+{
+    "manifestVersion": 1,
+    "platforms": ["rust"],
+    "tier": "template",
+    "configGroup": "Templates",
+    "configKey": "Override",
+    "configCode": "Override",
+    "name": "Override",
+    "version": "1.0",
+    "auth": "Test",
+    "jinja": {
+        "dataMap": "1",
+        "screens": ["screen/home", "screen/page_detail", "screen/notfound"],
+        "blocks": ["promo_box"],
+        "options": [
+            {
+                "key": "primary_color",
+                "type": "color",
+                "label": "theme.primary_color",
+                "default": "#2563eb"
+            }
+        ]
+    }
+}

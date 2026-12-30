@@ -1,0 +1,273 @@
+{
+    "rule": "A carrier rate is converted once: base = amount / rate[carrier] (stored rounded to 6), display = round(base × rate[display], display precision) half away from zero; unknown currency or rate ≤ 0 drops the rate. Rate id = plugin key, or plugin:service when the provider returned several rates. A snapshot is expired when now ≥ expires_at.",
+    "trace": "US-shop-shipping-rate-snapshot, ADR-shop-shipping-rate-quote-and-snapshot",
+    "php_source": "RateService::convert, ShippingRate::rateId, RateSnapshot::isExpired (conversion arithmetic copied from RateService::convert with the shop currency list as input)",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "same currency VND",
+            "kind": "convert",
+            "input": {
+                "amount": "30000",
+                "currency": "VND",
+                "rates": {
+                    "VND": "1",
+                    "USD": "4.0e-5"
+                },
+                "display_currency": "VND",
+                "display_precision": 0
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "30000",
+                "display_amount": "30000"
+            }
+        },
+        {
+            "name": "VND carrier, USD display 2 decimals",
+            "kind": "convert",
+            "input": {
+                "amount": "30000",
+                "currency": "VND",
+                "rates": {
+                    "VND": "1",
+                    "USD": "4.0e-5"
+                },
+                "display_currency": "USD",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "30000",
+                "display_amount": "1.2"
+            }
+        },
+        {
+            "name": "USD carrier on a VND base",
+            "kind": "convert",
+            "input": {
+                "amount": "12.5",
+                "currency": "USD",
+                "rates": {
+                    "VND": "1",
+                    "USD": "4.0e-5"
+                },
+                "display_currency": "VND",
+                "display_precision": 0
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "312500",
+                "display_amount": "312500"
+            }
+        },
+        {
+            "name": "half rounds away from zero",
+            "kind": "convert",
+            "input": {
+                "amount": "1.005",
+                "currency": "USD",
+                "rates": {
+                    "USD": "1"
+                },
+                "display_currency": "USD",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "1.005",
+                "display_amount": "1.01"
+            }
+        },
+        {
+            "name": "2.675 stays 2.68",
+            "kind": "convert",
+            "input": {
+                "amount": "2.675",
+                "currency": "USD",
+                "rates": {
+                    "USD": "1"
+                },
+                "display_currency": "USD",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "2.675",
+                "display_amount": "2.68"
+            }
+        },
+        {
+            "name": "third currency",
+            "kind": "convert",
+            "input": {
+                "amount": "100",
+                "currency": "JPY",
+                "rates": {
+                    "USD": "1",
+                    "JPY": "150",
+                    "EUR": "0.92"
+                },
+                "display_currency": "EUR",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "0.666667",
+                "display_amount": "0.61"
+            }
+        },
+        {
+            "name": "base rounded to 6 places",
+            "kind": "convert",
+            "input": {
+                "amount": "10",
+                "currency": "EUR",
+                "rates": {
+                    "USD": "1",
+                    "EUR": "0.93"
+                },
+                "display_currency": "USD",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "10.752688",
+                "display_amount": "10.75"
+            }
+        },
+        {
+            "name": "precision 3",
+            "kind": "convert",
+            "input": {
+                "amount": "7",
+                "currency": "USD",
+                "rates": {
+                    "USD": "1",
+                    "KWD": "0.3071"
+                },
+                "display_currency": "KWD",
+                "display_precision": 3
+            },
+            "expected": {
+                "dropped": false,
+                "base_amount": "7",
+                "display_amount": "2.15"
+            }
+        },
+        {
+            "name": "unknown carrier currency drops the rate",
+            "kind": "convert",
+            "input": {
+                "amount": "20",
+                "currency": "THB",
+                "rates": {
+                    "USD": "1"
+                },
+                "display_currency": "USD",
+                "display_precision": 2
+            },
+            "expected": {
+                "dropped": true
+            }
+        },
+        {
+            "name": "zero exchange rate drops the rate",
+            "kind": "convert",
+            "input": {
+                "amount": "20",
+                "currency": "USD",
+                "rates": {
+                    "USD": "0",
+                    "VND": "1"
+                },
+                "display_currency": "VND",
+                "display_precision": 0
+            },
+            "expected": {
+                "dropped": true
+            }
+        },
+        {
+            "name": "rate id of GHTK/road among several",
+            "kind": "rate_id",
+            "input": {
+                "plugin_key": "GHTK",
+                "service_code": "road",
+                "multi": true
+            },
+            "expected": {
+                "rate_id": "GHTK:road"
+            }
+        },
+        {
+            "name": "rate id of GHTK/road alone",
+            "kind": "rate_id",
+            "input": {
+                "plugin_key": "GHTK",
+                "service_code": "road",
+                "multi": false
+            },
+            "expected": {
+                "rate_id": "GHTK"
+            }
+        },
+        {
+            "name": "rate id of GHTK/- among several",
+            "kind": "rate_id",
+            "input": {
+                "plugin_key": "GHTK",
+                "service_code": "",
+                "multi": true
+            },
+            "expected": {
+                "rate_id": "GHTK"
+            }
+        },
+        {
+            "name": "rate id of ShippingStandard/- alone",
+            "kind": "rate_id",
+            "input": {
+                "plugin_key": "ShippingStandard",
+                "service_code": "",
+                "multi": false
+            },
+            "expected": {
+                "rate_id": "ShippingStandard"
+            }
+        },
+        {
+            "name": "snapshot at 1000 with expiry 1999",
+            "kind": "expired",
+            "input": {
+                "now": 1000,
+                "expires_at": 1999
+            },
+            "expected": {
+                "expired": false
+            }
+        },
+        {
+            "name": "snapshot at 2000 with expiry 2000",
+            "kind": "expired",
+            "input": {
+                "now": 2000,
+                "expires_at": 2000
+            },
+            "expected": {
+                "expired": true
+            }
+        },
+        {
+            "name": "snapshot at 2001 with expiry 2000",
+            "kind": "expired",
+            "input": {
+                "now": 2001,
+                "expires_at": 2000
+            },
+            "expected": {
+                "expired": true
+            }
+        }
+    ]
+}

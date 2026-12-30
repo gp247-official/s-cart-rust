@@ -1,0 +1,19 @@
+{#- Forgotten password page (data map U03). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import input, errors %}
+{% block main %}
+<section class="gp247-auth" data-testid="storefront-forgot">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {% if mail_is_on is defined and not mail_is_on %}
+  <p class="gp247-notice gp247-notice--warning" data-testid="storefront-forgot-mail-off">{{ t("customer.mail_off") }}</p>
+  {% else %}
+  <form method="post" action="{{ auth_urls.forgot_post }}" class="gp247-form">
+    {{ csrf_field() }}
+    {{ input(form, "email", t("customer.email"), "storefront-forgot", type="email", required=true, autocomplete="username") }}
+    {% if captcha_html is defined and captcha_html %}{{ captcha_html }}{{ errors(form, "captcha", "storefront-forgot") }}{% endif %}
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-forgot-submit">{{ t("customer.send_link") }}</button>
+  </form>
+  {% endif %}
+  <p><a href="{{ auth_urls.login }}">{{ t("customer.sign_in") }}</a></p>
+</section>
+{% endblock %}

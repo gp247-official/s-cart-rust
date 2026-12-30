@@ -1,0 +1,53 @@
+[package]
+name = "gp247-core"
+version.workspace = true
+edition = "2024"
+rust-version = "1.99"
+description = "GP247 core: shared kernel, store context, configuration, translation and the platform schema."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_core"
+
+# `cargo test-all`: started by `cargo test`, so it shares the build of the tests; does nothing without its command.
+[[example]]
+name = "test_all"
+required-features = ["testing"]
+test = true
+harness = false
+
+[features]
+# Test-database guard and helpers for GP247 test suites; never enabled in release builds.
+testing = []
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database", "inertia", "minijinja"] }
+laravel_database.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+zip.workspace = true
+flate2.workspace = true
+ed25519-dalek.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+lettre.workspace = true
+mail-builder.workspace = true
+image.workspace = true
+tokio = { workspace = true, features = ["process", "rt", "sync", "time"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+gp247-core = { path = ".", features = ["testing"] }
+laravel-rust = { workspace = true, features = ["database-postgres"] }
+toml = "0.9"
+# Fake SMTP server of the transport tests (no new crate: tokio is in the lock with `net`).
+tokio = { workspace = true, features = ["net", "time"] }

@@ -1,0 +1,20 @@
+{#- Profile form (data map A05). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import shop_fields, custom_fields %}
+{% from "common/shop_address_fields.html" import shop_address_fields %}
+{% block main %}
+<section class="gp247-account" data-testid="storefront-profile">
+  {% include "account/shop_account_nav.html" %}
+  <div class="gp247-account__main">
+    <h1 class="gp247-title">{{ title }}</h1>
+    <form method="post" action="{{ account_urls.profile_post }}" class="gp247-form">
+      {{ csrf_field() }}
+      <p class="gp247-form__field"><span class="gp247-form__label">{{ t("customer.email") }}</span> <span data-testid="storefront-profile-email">{{ customer.email }}</span></p>
+      {{ shop_fields(form, fields, "storefront-profile") }}
+      {{ shop_address_fields(address_block) }}
+      {{ custom_fields(customFields, "storefront-profile") }}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-profile-submit">{{ t("customer.save") }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

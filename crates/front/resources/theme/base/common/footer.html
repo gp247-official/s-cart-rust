@@ -1,0 +1,16 @@
+{#- Store footer: contact details and links of the `footer` group. -#}
+<footer class="gp247-footer">
+  <div class="gp247-container gp247-footer__inner">
+    <div class="gp247-footer__store">
+      <strong>{{ store.name }}</strong>
+      {%- if store.address %}<div>{{ store.address }}</div>{% endif %}
+      {%- if store.phone %}<div>{{ store.phone }}</div>{% endif %}
+      {%- if store.email %}<div><a href="mailto:{{ store.email }}">{{ store.email }}</a></div>{% endif %}
+    </div>
+    <ul class="gp247-footer__links">
+      {%- for link in links if link.group == "footer" %}
+      <li><a href="{{ link.url }}" target="{{ link.target }}"{% if link.target == "_blank" %} rel="noopener"{% endif %}>{{ link.title }}</a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</footer>

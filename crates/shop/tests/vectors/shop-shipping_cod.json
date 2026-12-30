@@ -1,0 +1,129 @@
+{
+    "rule": "A settled COD is converted to the order currency (2 places, half away from zero); nothing is recorded when the order has no balance or the amount is unknown/≤ 0; amount = min(converted, balance); a difference over 0.01 writes a mismatch history line. Transaction id = plugin:tracking.",
+    "trace": "US-shop-shipping-cod, ADR-shop-shipping-shipment-tracking-channels",
+    "php_source": "ShipmentService::recordCod, ShippingCurrency::convert (arithmetic copied with the shop currency list as input)",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "carrier VND, order VND, exact balance",
+            "input": {
+                "reported_amount": "150000",
+                "reported_currency": "VND",
+                "order_currency": "VND",
+                "balance": "150000",
+                "rates": {
+                    "VND": "1"
+                }
+            },
+            "expected": {
+                "record": true,
+                "amount": "150000",
+                "in_order_currency": "150000",
+                "mismatch": false
+            }
+        },
+        {
+            "name": "carrier reports more than the balance",
+            "input": {
+                "reported_amount": "200000",
+                "reported_currency": "VND",
+                "order_currency": "VND",
+                "balance": "150000",
+                "rates": {
+                    "VND": "1"
+                }
+            },
+            "expected": {
+                "record": true,
+                "amount": "150000",
+                "in_order_currency": "200000",
+                "mismatch": true
+            }
+        },
+        {
+            "name": "carrier reports less than the balance",
+            "input": {
+                "reported_amount": "100000",
+                "reported_currency": "VND",
+                "order_currency": "VND",
+                "balance": "150000",
+                "rates": {
+                    "VND": "1"
+                }
+            },
+            "expected": {
+                "record": true,
+                "amount": "100000",
+                "in_order_currency": "100000",
+                "mismatch": true
+            }
+        },
+        {
+            "name": "carrier VND, order USD",
+            "input": {
+                "reported_amount": "250000",
+                "reported_currency": "VND",
+                "order_currency": "USD",
+                "balance": "10",
+                "rates": {
+                    "VND": "1",
+                    "USD": "4.0e-5"
+                }
+            },
+            "expected": {
+                "record": true,
+                "amount": "10",
+                "in_order_currency": "10",
+                "mismatch": false
+            }
+        },
+        {
+            "name": "difference within one cent is no mismatch",
+            "input": {
+                "reported_amount": "10.005",
+                "reported_currency": "USD",
+                "order_currency": "USD",
+                "balance": "10",
+                "rates": {
+                    "USD": "1"
+                }
+            },
+            "expected": {
+                "record": true,
+                "amount": "10",
+                "in_order_currency": "10.01",
+                "mismatch": false
+            }
+        },
+        {
+            "name": "order already paid",
+            "input": {
+                "reported_amount": "150000",
+                "reported_currency": "VND",
+                "order_currency": "VND",
+                "balance": "0",
+                "rates": {
+                    "VND": "1"
+                }
+            },
+            "expected": {
+                "record": false
+            }
+        },
+        {
+            "name": "unknown carrier currency",
+            "input": {
+                "reported_amount": "150000",
+                "reported_currency": "THB",
+                "order_currency": "VND",
+                "balance": "150000",
+                "rates": {
+                    "VND": "1"
+                }
+            },
+            "expected": {
+                "record": false
+            }
+        }
+    ]
+}

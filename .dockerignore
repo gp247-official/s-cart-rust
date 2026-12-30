@@ -1,0 +1,25 @@
+# Only what the image is built from is sent to Docker. Everything else stays out, settings files (.env) first of all.
+*
+!build.rs
+!Cargo.lock
+!Cargo.toml
+!crates
+!database
+!extensions
+!package-lock.json
+!package.json
+!public
+!resources
+!src
+!templates
+!tsconfig.json
+!vite.config.ts
+
+**/.env*
+crates/*/storage
+crates/*/tests
+extensions/*/tests
+# Made by the build, by the development server and by the running site.
+public/build
+public/data
+public/hot

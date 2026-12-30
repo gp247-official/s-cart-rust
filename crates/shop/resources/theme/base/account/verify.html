@@ -1,0 +1,16 @@
+{#- Page asking a customer to confirm their address (data map A07). -#}
+{% extends "layout.html" %}
+{% block main %}
+<section class="gp247-auth" data-testid="storefront-verify">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <p>{{ t("customer.verify_email.intro", email=customer.email) }}</p>
+  <form method="post" action="{{ auth_urls.verify_post }}" class="gp247-form">
+    {{ csrf_field() }}
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-verify-resend">{{ t("customer.verify_email.resend") }}</button>
+  </form>
+  <form method="post" action="{{ auth_urls.logout }}">
+    {{ csrf_field() }}
+    <button type="submit" class="gp247-button" data-testid="storefront-verify-logout">{{ t("front.logout") }}</button>
+  </form>
+</section>
+{% endblock %}

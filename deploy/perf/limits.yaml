@@ -1,0 +1,15 @@
+# Holds a whole test site, its database included, to the processors of a small server. Use it next to `compose.yaml`:
+#
+#   docker compose -f compose.yaml -f limits.yaml up -d --wait
+#
+# PERF_CPUS names the processors the site shares: "0,1" is a server with two, "0" one with a single. Give the load
+# generator others.
+x-limits: &limits
+    cpuset: ${PERF_CPUS:-0,1}
+services:
+    proxy: *limits
+    web: *limits
+    worker: *limits
+    scheduler: *limits
+    postgres: *limits
+    redis: *limits

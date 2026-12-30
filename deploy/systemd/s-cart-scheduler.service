@@ -1,0 +1,48 @@
+# Scheduler of the S-Cart site: starts the recurring tasks. Run one per site.
+[Unit]
+Description=S-Cart scheduler
+Documentation=https://github.com/gp247-value/rust
+After=network-online.target postgresql.service
+Wants=network-online.target
+PartOf=s-cart.target
+
+[Service]
+User=s-cart
+Group=s-cart
+# The binary reads `.env`, `public/`, `resources/` and `storage/` from here.
+WorkingDirectory=/opt/s-cart/current
+ExecStart=/opt/s-cart/current/s-cart schedule:work
+# Memory in small pages: in pages of 2 MB, the process takes about 13 MB it never uses, and is no faster.
+Environment=MIMALLOC_ALLOW_THP=0
+Restart=always
+RestartSec=3
+# The tasks started in the last minute may finish.
+TimeoutStopSec=90
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/s-cart
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+UMask=0027
+
+[Install]
+WantedBy=s-cart.target

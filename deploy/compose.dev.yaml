@@ -1,0 +1,31 @@
+# Local PostgreSQL for running the application on a developer machine (`npm run dev`).
+#
+# - Data persists in the named volume `scart-pg-dev-data`; `down` keeps it, only `down -v` deletes it.
+# - Bound to 127.0.0.1 only; the credentials below are for this local instance, not a secret.
+# - Separate from deploy/compose.test.yaml: tests refuse any database that is not `scart_test*`.
+#
+# Start:  docker compose -f deploy/compose.dev.yaml up -d --wait
+# Stop:   docker compose -f deploy/compose.dev.yaml down
+name: scart-dev
+
+services:
+    pg-dev:
+        image: postgres:17-alpine
+        container_name: scart-pg-dev
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: scart_dev
+            POSTGRES_PASSWORD: scart_dev
+            POSTGRES_DB: scart_dev
+        ports:
+            - '127.0.0.1:55433:5432'
+        volumes:
+            - scart-pg-dev-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U scart_dev -d scart_dev']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+
+volumes:
+    scart-pg-dev-data:

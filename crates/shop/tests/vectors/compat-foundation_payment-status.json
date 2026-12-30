@@ -1,0 +1,151 @@
+{
+    "rule": "balance = total − received; status by id of shop_payment_status (1 unpaid, 2 partial, 3 paid, 4 refund) with a 0.005 tolerance",
+    "trace": [
+        "US-CMP-002",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Models/ShopPaymentStatus.php deriveFrom",
+    "php_commit": "shop@61131c3",
+    "status_ids": {
+        "unpaid": 1,
+        "partial": 2,
+        "paid": 3,
+        "refund": 4
+    },
+    "cases": [
+        {
+            "name": "nothing received",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "0"
+                ]
+            },
+            "expected": {
+                "balance": "100.00",
+                "status": 1
+            }
+        },
+        {
+            "name": "fully paid in two parts",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "33.33",
+                    "+66.67"
+                ]
+            },
+            "expected": {
+                "balance": "0.00",
+                "status": 3
+            }
+        },
+        {
+            "name": "partly paid",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "40.00"
+                ]
+            },
+            "expected": {
+                "balance": "60.00",
+                "status": 2
+            }
+        },
+        {
+            "name": "overpaid",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "100.01"
+                ]
+            },
+            "expected": {
+                "balance": "-0.01",
+                "status": 4
+            }
+        },
+        {
+            "name": "one cent short is partial",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "99.99"
+                ]
+            },
+            "expected": {
+                "balance": "0.01",
+                "status": 2
+            }
+        },
+        {
+            "name": "one cent received is partial",
+            "input": {
+                "total": "100.00",
+                "movements": [
+                    "0.01"
+                ]
+            },
+            "expected": {
+                "balance": "99.99",
+                "status": 2
+            }
+        },
+        {
+            "name": "many small payments add up to paid",
+            "input": {
+                "total": "0.30",
+                "movements": [
+                    "0.10",
+                    "+0.10",
+                    "+0.10"
+                ]
+            },
+            "expected": {
+                "balance": "0.00",
+                "status": 3
+            }
+        },
+        {
+            "name": "zero total with nothing received",
+            "input": {
+                "total": "0.00",
+                "movements": [
+                    "0"
+                ]
+            },
+            "expected": {
+                "balance": "0.00",
+                "status": 1
+            }
+        },
+        {
+            "name": "refunded back to zero",
+            "input": {
+                "total": "50.00",
+                "movements": [
+                    "50.00",
+                    "-50.00"
+                ]
+            },
+            "expected": {
+                "balance": "50.00",
+                "status": 1
+            }
+        },
+        {
+            "name": "JPY paid",
+            "input": {
+                "total": "6440",
+                "movements": [
+                    "6440"
+                ]
+            },
+            "expected": {
+                "balance": "0.00",
+                "status": 3
+            }
+        }
+    ]
+}

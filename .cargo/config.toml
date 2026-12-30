@@ -1,0 +1,7 @@
+include = [{ path = "config.local.toml", optional = true }]
+
+[alias]
+# Every test of the workspace, then the copies of the test database the run made are removed.
+test-all = "test --quiet --workspace --example test_all -- run"
+# Lists those copies; `cargo test-databases --execute` removes them.
+test-databases = "test --quiet --workspace --example test_all -- databases"

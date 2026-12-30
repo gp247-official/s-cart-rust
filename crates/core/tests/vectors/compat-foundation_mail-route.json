@@ -1,0 +1,25 @@
+{
+  "about": "Which stores send their mail over SMTP, with which TLS mode and port (S-Cart PHP CoreServiceProvider::bootDefault and GP247\\Core\\Mail\\SmtpTransport, with the Rust decisions of ADR-compat-foundation-mail-store-routing and ADR-compat-foundation-smtp-transport). Proposed as canonical for S-Cart PHP.",
+  "decide": [
+    { "name": "root with SMTP on and a host", "root": true, "effective": { "smtp_mode": "1", "smtp_host": "smtp.example.com" }, "own": {}, "expect": "smtp" },
+    { "name": "root with SMTP on and no host", "root": true, "effective": { "smtp_mode": "1", "smtp_host": "  " }, "own": {}, "expect": "host_missing" },
+    { "name": "root with SMTP off", "root": true, "effective": { "smtp_mode": "0", "smtp_host": "smtp.example.com" }, "own": {}, "expect": "smtp_off" },
+    { "name": "root with SMTP never saved", "root": true, "effective": { "smtp_host": "smtp.example.com" }, "own": {}, "expect": "smtp_off" },
+    { "name": "sub-store with a host of its own, SMTP off", "root": false, "effective": { "smtp_mode": "0", "smtp_host": "mail.shop-b.example" }, "own": { "smtp_host": "mail.shop-b.example" }, "expect": "smtp" },
+    { "name": "sub-store with a host of its own, SMTP on", "root": false, "effective": { "smtp_mode": "1", "smtp_host": "mail.shop-b.example" }, "own": { "smtp_host": "mail.shop-b.example" }, "expect": "smtp" },
+    { "name": "sub-store inheriting the host of the root", "root": false, "effective": { "smtp_mode": "1", "smtp_host": "smtp.example.com" }, "own": {}, "expect": "follow_root" },
+    { "name": "sub-store with a blank host of its own", "root": false, "effective": { "smtp_mode": "1", "smtp_host": "" }, "own": { "smtp_host": "" }, "expect": "follow_root" }
+  ],
+  "tls": [
+    { "security": "ssl", "user": "", "host": "smtp.example.com", "mode": "wrapper", "port": 465 },
+    { "security": "tls", "user": "", "host": "smtp.example.com", "mode": "required", "port": 587 },
+    { "security": "", "user": "", "host": "smtp.example.com", "mode": "opportunistic", "port": 587 },
+    { "security": "", "user": "shop@example.com", "host": "smtp.example.com", "mode": "required", "port": 587 },
+    { "security": "", "user": "shop@example.com", "host": "localhost", "mode": "plain", "port": 587 },
+    { "security": "", "user": "shop@example.com", "host": "127.0.0.1", "mode": "plain", "port": 587 },
+    { "security": "", "user": "", "host": "::1", "mode": "plain", "port": 587 },
+    { "security": "tls", "user": "shop@example.com", "host": "127.0.0.1", "mode": "required", "port": 587 },
+    { "security": "starttls", "user": "", "host": "smtp.example.com", "mode": "opportunistic", "port": 587 },
+    { "security": "SSL", "user": "", "host": "smtp.example.com", "mode": "opportunistic", "port": 587 }
+  ]
+}

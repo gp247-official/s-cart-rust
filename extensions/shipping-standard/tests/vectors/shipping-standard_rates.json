@@ -1,0 +1,83 @@
+{
+    "rule": "ShippingStandard quotes one rate in the base currency: the store fee, or 0 when the declared value (in base) reaches the free-shipping threshold (threshold 0 = always free; another currency counts as 0).",
+    "trace": "US-shop-shipping-provider-contract, ADR-shop-shipping-bundled-standard-provider",
+    "php_source": "Plugins/ShippingStandard/Services/StandardShippingProvider::rates (settings given as input)",
+    "php_commit": "ShippingStandard@2.4.2",
+    "cases": [
+        {
+            "name": "fee below the threshold",
+            "input": {
+                "fee": "20",
+                "shipping_free": "10000",
+                "declared_value": "300",
+                "declared_currency": "USD",
+                "base_currency": "USD"
+            },
+            "expected": {
+                "amount": "20",
+                "currency": "USD",
+                "rate_id": "ShippingStandard"
+            }
+        },
+        {
+            "name": "threshold reached is free",
+            "input": {
+                "fee": "20",
+                "shipping_free": "10000",
+                "declared_value": "10000",
+                "declared_currency": "USD",
+                "base_currency": "USD"
+            },
+            "expected": {
+                "amount": "0",
+                "currency": "USD",
+                "rate_id": "ShippingStandard"
+            }
+        },
+        {
+            "name": "threshold 0 is always free",
+            "input": {
+                "fee": "20",
+                "shipping_free": "0",
+                "declared_value": "0",
+                "declared_currency": "USD",
+                "base_currency": "USD"
+            },
+            "expected": {
+                "amount": "0",
+                "currency": "USD",
+                "rate_id": "ShippingStandard"
+            }
+        },
+        {
+            "name": "declared in another currency counts as 0",
+            "input": {
+                "fee": "20",
+                "shipping_free": "100",
+                "declared_value": "500",
+                "declared_currency": "VND",
+                "base_currency": "USD"
+            },
+            "expected": {
+                "amount": "20",
+                "currency": "USD",
+                "rate_id": "ShippingStandard"
+            }
+        },
+        {
+            "name": "decimal fee",
+            "input": {
+                "fee": "12.5",
+                "shipping_free": "200",
+                "declared_value": "199.99",
+                "declared_currency": "USD",
+                "base_currency": "USD"
+            },
+            "expected": {
+                "amount": "12.5",
+                "currency": "USD",
+                "rate_id": "ShippingStandard"
+            }
+        }
+    ]
+}

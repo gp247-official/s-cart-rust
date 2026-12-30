@@ -1,0 +1,23 @@
+[
+["address.invalid_parameter", "This value is not valid.", "address", "en"],
+["address.invalid_parameter", "Giá trị không hợp lệ.", "address", "vi"],
+["address.invalid_parameter", "この値は無効です。", "address", "ja"],
+["admin.address_mapping.scope_global", "All stores (default)", "admin.address_mapping", "en"],
+["admin.address_mapping.scope_global", "Mọi cửa hàng (mặc định)", "admin.address_mapping", "vi"],
+["admin.address_mapping.scope_global", "全ストア（既定）", "admin.address_mapping", "ja"],
+["admin.address_mapping.data_version", "Data version: :version", "admin.address_mapping", "en"],
+["admin.address_mapping.data_version", "Phiên bản dữ liệu: :version", "admin.address_mapping", "vi"],
+["admin.address_mapping.data_version", "データ版: :version", "admin.address_mapping", "ja"],
+["admin.address_mapping.no_customer_tab", "The Customer tab of the shop settings is not available yet: switch the fields on in the configuration.", "admin.address_mapping", "en"],
+["admin.address_mapping.no_customer_tab", "Tab Khách hàng của cấu hình cửa hàng chưa có: hãy bật các trường trong cấu hình.", "admin.address_mapping", "vi"],
+["admin.address_mapping.no_customer_tab", "ショップ設定の顧客タブはまだありません。設定で項目を有効にしてください。", "admin.address_mapping", "ja"],
+["admin.address_mapping.not_saved", "The mapping could not be saved. Please try again.", "admin.address_mapping", "en"],
+["admin.address_mapping.not_saved", "Không lưu được bảng gán. Vui lòng thử lại.", "admin.address_mapping", "vi"],
+["admin.address_mapping.not_saved", "対応表を保存できませんでした。もう一度お試しください。", "admin.address_mapping", "ja"],
+["customer.address_unmatched", "Not matched with the list yet: pick it again.", "customer", "en"],
+["customer.address_unmatched", "Chưa khớp danh mục: hãy chọn lại.", "customer", "vi"],
+["customer.address_unmatched", "一覧と未照合です。選び直してください。", "customer", "ja"],
+["admin.address_mapping.fix_customer_tab", "Switch the fields on in Shop settings › Customer.", "admin.address_mapping", "en"],
+["admin.address_mapping.fix_customer_tab", "Bật các trường ở Cấu hình cửa hàng › Khách hàng.", "admin.address_mapping", "vi"],
+["admin.address_mapping.fix_customer_tab", "ショップ設定 › 顧客 で項目を有効にしてください。", "admin.address_mapping", "ja"]
+]

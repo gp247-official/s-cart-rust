@@ -1,0 +1,7 @@
+{#- Frame of every message of a store: its own name, logo and address instead of the application's. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block header %}{{ mail.header(sender.name, sender.url, logo=sender.logo_url or none) }}{% endblock %}
+
+{% block footer %}{% call mail.footer() %}<a href="{{ sender.url }}">{{ sender.name }}</a>{% if sender.email %} · {{ sender.email }}{% endif %}{% endcall %}{% endblock %}

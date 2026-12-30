@@ -1,0 +1,15 @@
+[package]
+name = "gp247-mcp"
+version.workspace = true
+edition = "2024"
+rust-version = "1.99"
+description = "GP247 MCP: Model Context Protocol server for GP247 sites."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_mcp"
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database"] }
+gp247-core.workspace = true

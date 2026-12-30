@@ -1,0 +1,20 @@
+{#- Links of the visitor: their account or the sign-in page, the cart, and the wish and comparison lists the shop
+    switches on, each with its count. Shown only when the shop publishes them (`features.customers`). The message area
+    tells what a list button did when `storefront.js` sent it. -#}
+{%- if features.customers is defined and features.customers %}
+<ul class="gp247-visitor" data-testid="storefront-visitor">
+  {%- if is_logged_in %}
+  <li><a href="{{ route('customer.index') }}" data-testid="storefront-visitor-account">{{ customer.name or t('front.account') }}</a></li>
+  {%- else %}
+  <li><a href="{{ route('customer.login') }}" data-testid="storefront-visitor-login">{{ t('front.login') }}</a></li>
+  {%- endif %}
+  {%- if wishlist_summary is defined and features.wishlist is defined and features.wishlist %}
+  <li><a href="{{ route('cart.wishlist') }}" data-testid="storefront-visitor-wishlist">{{ t('front.wishlist') }} (<span data-gp247-wishlist-count>{{ wishlist_summary.count }}</span>)</a></li>
+  {%- endif %}
+  {%- if compare_summary is defined and features.compare is defined and features.compare %}
+  <li><a href="{{ route('cart.compare') }}" data-testid="storefront-visitor-compare">{{ t('front.compare') }} (<span data-gp247-compare-count>{{ compare_summary.count }}</span>)</a></li>
+  {%- endif %}
+  <li><a href="{{ route('cart') }}" data-testid="storefront-visitor-cart">{{ t('front.cart') }}{% if cart_summary is defined %} (<span data-gp247-cart-count>{{ cart_summary.count }}</span>){% endif %}</a></li>
+</ul>
+<p class="gp247-list-message" data-gp247-list-message aria-live="polite" data-testid="storefront-list-message"></p>
+{%- endif %}

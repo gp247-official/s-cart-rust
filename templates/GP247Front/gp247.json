@@ -1,0 +1,23 @@
+{
+    "manifestVersion": 1,
+    "platforms": ["rust"],
+    "tier": "template",
+    "configGroup": "Templates",
+    "configKey": "GP247Front",
+    "configCode": "GP247Front",
+    "name": "GP247Front",
+    "version": "1.1.0",
+    "auth": "GP247",
+    "link": "https://gp247.net",
+    "permissions": ["storefront.scripts"],
+    "jinja": {
+        "dataMap": "1",
+        "screens": ["screen/home", "screen/shop_product_list", "screen/shop_product_detail", "screen/shop_search", "screen/shop_cart"],
+        "blocks": ["banner_image", "welcome"],
+        "options": [
+            { "key": "primary_color", "type": "color", "label": "theme.primary_color", "default": "#9e0b0f" },
+            { "key": "accent_color", "type": "color", "label": "theme.accent_color", "default": "#ffd43b" },
+            { "key": "show_breadcrumb", "type": "boolean", "label": "theme.show_breadcrumb", "default": true }
+        ]
+    }
+}

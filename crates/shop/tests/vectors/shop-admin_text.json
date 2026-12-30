@@ -1,0 +1,486 @@
+{
+    "rule": "Text rules of the catalog admin: URL slug (gp247_word_format_url), generated alias (slug cut to 100 display columns), tag alias (slug, dashes trimmed, cut to 120), variant slug (\"_\" folded to \"-\" first) and the \"-copy-N\" suffix of a duplicated sku/alias",
+    "trace": [
+        "US-SADM-001",
+        "US-SADM-002",
+        "US-SADM-product-tag-input",
+        "US-SADM-product-attribute-slug",
+        "US-SADM-product-duplicate"
+    ],
+    "php_source": "vendor/gp247/core/src/Library/Helpers/other.php gp247_word_format_url; Illuminate Str::limit; vendor/gp247/shop/src/{Models/ShopProductTag.php normalizeAlias, Services/Catalog/ProductWriter.php variants, Services/Catalog/CatalogWriter.php alias, Services/Catalog/ProductDuplicator.php suffixed}",
+    "php_commit": "core@dcc2b35 shop@61131c3",
+    "cases": [
+        {
+            "name": "word_format_url \"Áo thun nam\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "Áo thun nam"
+            },
+            "expected": "ao-thun-nam"
+        },
+        {
+            "name": "word_format_url \"Điện thoại Đẹp\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "Điện thoại Đẹp"
+            },
+            "expected": "dien-thoai-dep"
+        },
+        {
+            "name": "word_format_url \"Hello World\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "Hello World"
+            },
+            "expected": "hello-world"
+        },
+        {
+            "name": "word_format_url \"  spaced  out  \"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "  spaced  out  "
+            },
+            "expected": "-spaced-out-"
+        },
+        {
+            "name": "word_format_url \"a\\/b\\\\c?d(e)f~g.h[i]j%k*l#m@n$o^p&q!r's\\\"t`u;v:w\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "a/b\\c?d(e)f~g.h[i]j%k*l#m@n$o^p&q!r's\"t`u;v:w"
+            },
+            "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w"
+        },
+        {
+            "name": "word_format_url \"---already-dashed---\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "---already-dashed---"
+            },
+            "expected": "-already-dashed-"
+        },
+        {
+            "name": "word_format_url \"MiXeD CaSe\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "MiXeD CaSe"
+            },
+            "expected": "mixed-case"
+        },
+        {
+            "name": "word_format_url \"under_score\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "under_score"
+            },
+            "expected": "under_score"
+        },
+        {
+            "name": "word_format_url \"plus+equals=comma,\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "plus+equals=comma,"
+            },
+            "expected": "plus+equals=comma,"
+        },
+        {
+            "name": "word_format_url \"Ếch Ộp Ự\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "Ếch Ộp Ự"
+            },
+            "expected": "ech-op-u"
+        },
+        {
+            "name": "word_format_url \"NGƯỜI VIỆT\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "NGƯỜI VIỆT"
+            },
+            "expected": "nguoi-viet"
+        },
+        {
+            "name": "word_format_url \"café crème\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "café crème"
+            },
+            "expected": "cafe-creme"
+        },
+        {
+            "name": "word_format_url \"中文 商品\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "中文 商品"
+            },
+            "expected": "中文-商品"
+        },
+        {
+            "name": "word_format_url \"商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一"
+            },
+            "expected": "商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一"
+        },
+        {
+            "name": "word_format_url \"tab\\there\\nnewline\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "tab\there\nnewline"
+            },
+            "expected": "tab-here-newline"
+        },
+        {
+            "name": "word_format_url \"###\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "###"
+            },
+            "expected": "-"
+        },
+        {
+            "name": "word_format_url \"\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": ""
+            },
+            "expected": ""
+        },
+        {
+            "name": "word_format_url \"long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word \"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word "
+            },
+            "expected": "long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-"
+        },
+        {
+            "name": "word_format_url \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+            "name": "word_format_url \"ÂU Á\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "ÂU Á"
+            },
+            "expected": "au-a"
+        },
+        {
+            "name": "word_format_url \"Tết 2026!\"",
+            "input": {
+                "fn": "word_format_url",
+                "text": "Tết 2026!"
+            },
+            "expected": "tet-2026-"
+        },
+        {
+            "name": "tag_alias \"Áo thun nam\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "Áo thun nam"
+            },
+            "expected": "ao-thun-nam"
+        },
+        {
+            "name": "tag_alias \"Điện thoại Đẹp\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "Điện thoại Đẹp"
+            },
+            "expected": "dien-thoai-dep"
+        },
+        {
+            "name": "tag_alias \"Hello World\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "Hello World"
+            },
+            "expected": "hello-world"
+        },
+        {
+            "name": "tag_alias \"  spaced  out  \"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "  spaced  out  "
+            },
+            "expected": "spaced-out"
+        },
+        {
+            "name": "tag_alias \"a\\/b\\\\c?d(e)f~g.h[i]j%k*l#m@n$o^p&q!r's\\\"t`u;v:w\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "a/b\\c?d(e)f~g.h[i]j%k*l#m@n$o^p&q!r's\"t`u;v:w"
+            },
+            "expected": "a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w"
+        },
+        {
+            "name": "tag_alias \"---already-dashed---\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "---already-dashed---"
+            },
+            "expected": "already-dashed"
+        },
+        {
+            "name": "tag_alias \"MiXeD CaSe\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "MiXeD CaSe"
+            },
+            "expected": "mixed-case"
+        },
+        {
+            "name": "tag_alias \"under_score\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "under_score"
+            },
+            "expected": "under_score"
+        },
+        {
+            "name": "tag_alias \"plus+equals=comma,\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "plus+equals=comma,"
+            },
+            "expected": "plus+equals=comma,"
+        },
+        {
+            "name": "tag_alias \"Ếch Ộp Ự\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "Ếch Ộp Ự"
+            },
+            "expected": "ech-op-u"
+        },
+        {
+            "name": "tag_alias \"NGƯỜI VIỆT\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "NGƯỜI VIỆT"
+            },
+            "expected": "nguoi-viet"
+        },
+        {
+            "name": "tag_alias \"café crème\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "café crème"
+            },
+            "expected": "cafe-creme"
+        },
+        {
+            "name": "tag_alias \"中文 商品\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "中文 商品"
+            },
+            "expected": "中文-商品"
+        },
+        {
+            "name": "tag_alias \"商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一"
+            },
+            "expected": "商品名称非常长的中文产品标题用于测试宽度限制的情况一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五"
+        },
+        {
+            "name": "tag_alias \"tab\\there\\nnewline\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "tab\there\nnewline"
+            },
+            "expected": "tab-here-newline"
+        },
+        {
+            "name": "tag_alias \"###\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "###"
+            },
+            "expected": ""
+        },
+        {
+            "name": "tag_alias \"\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": ""
+            },
+            "expected": ""
+        },
+        {
+            "name": "tag_alias \"long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word \"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word long-word "
+            },
+            "expected": "long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-long-word-"
+        },
+        {
+            "name": "tag_alias \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+            "name": "tag_alias \"ÂU Á\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "ÂU Á"
+            },
+            "expected": "au-a"
+        },
+        {
+            "name": "tag_alias \"Tết 2026!\"",
+            "input": {
+                "fn": "tag_alias",
+                "text": "Tết 2026!"
+            },
+            "expected": "tet-2026"
+        },
+        {
+            "name": "variant_slug \"\"",
+            "input": {
+                "fn": "variant_slug",
+                "text": ""
+            },
+            "expected": ""
+        },
+        {
+            "name": "variant_slug \"red_large\"",
+            "input": {
+                "fn": "variant_slug",
+                "text": "red_large"
+            },
+            "expected": "red-large"
+        },
+        {
+            "name": "variant_slug \" Đỏ __ lớn \"",
+            "input": {
+                "fn": "variant_slug",
+                "text": " Đỏ __ lớn "
+            },
+            "expected": "do-lon"
+        },
+        {
+            "name": "variant_slug \"size:XL\"",
+            "input": {
+                "fn": "variant_slug",
+                "text": "size:XL"
+            },
+            "expected": "size-xl"
+        },
+        {
+            "name": "variant_slug \"a__b\"",
+            "input": {
+                "fn": "variant_slug",
+                "text": "a__b"
+            },
+            "expected": "a-b"
+        },
+        {
+            "name": "catalog_alias [\"\",\"Áo thun nam\"]",
+            "input": {
+                "fn": "catalog_alias",
+                "alias": "",
+                "fallback": "Áo thun nam"
+            },
+            "expected": "ao-thun-nam"
+        },
+        {
+            "name": "catalog_alias [\"My Alias\",\"ignored\"]",
+            "input": {
+                "fn": "catalog_alias",
+                "alias": "My Alias",
+                "fallback": "ignored"
+            },
+            "expected": "my-alias"
+        },
+        {
+            "name": "catalog_alias [\"\",\"Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm \"]",
+            "input": {
+                "fn": "catalog_alias",
+                "alias": "",
+                "fallback": "Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm Sản phẩm "
+            },
+            "expected": "san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-san-pham-s"
+        },
+        {
+            "name": "catalog_alias [\"\",\"中文 商品\"]",
+            "input": {
+                "fn": "catalog_alias",
+                "alias": "",
+                "fallback": "中文 商品"
+            },
+            "expected": "中文-商品"
+        },
+        {
+            "name": "copy_suffix SKU-1 #1 max 50",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "SKU-1",
+                "n": 1,
+                "max": 50
+            },
+            "expected": "SKU-1-copy"
+        },
+        {
+            "name": "copy_suffix SKU-1 #2 max 50",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "SKU-1",
+                "n": 2,
+                "max": 50
+            },
+            "expected": "SKU-1-copy-2"
+        },
+        {
+            "name": "copy_suffix aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa #1 max 50",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "n": 1,
+                "max": 50
+            },
+            "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-copy"
+        },
+        {
+            "name": "copy_suffix aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-----x #3 max 50",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-----x",
+                "n": 3,
+                "max": 50
+            },
+            "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-copy-3"
+        },
+        {
+            "name": "copy_suffix abc #12 max 5",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "abc",
+                "n": 12,
+                "max": 5
+            },
+            "expected": "-copy-12"
+        },
+        {
+            "name": "copy_suffix bánh-mì #1 max 100",
+            "input": {
+                "fn": "copy_suffix",
+                "base": "bánh-mì",
+                "n": 1,
+                "max": 100
+            },
+            "expected": "bánh-mì-copy"
+        }
+    ]
+}

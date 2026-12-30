@@ -1,0 +1,23 @@
+{
+    "manifestVersion": 1,
+    "platforms": ["rust"],
+    "tier": "template",
+    "configGroup": "Templates",
+    "configKey": "Shop",
+    "configCode": "Shop",
+    "name": "Shop",
+    "version": "1.0",
+    "auth": "Test",
+    "jinja": {
+        "dataMap": "1",
+        "screens": ["screen/home", "screen/notfound"],
+        "options": [
+            {
+                "key": "primary_color",
+                "type": "color",
+                "label": "theme.primary_color",
+                "default": "#2563eb"
+            }
+        ]
+    }
+}

@@ -1,0 +1,116 @@
+[package]
+name = "s-cart"
+version.workspace = true
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Keep `app` as the library name when renaming the package.
+[lib]
+name = "app"
+
+[workspace]
+members = [".", "crates/*", "extensions/*"]
+resolver = "3"
+
+# The number of the product, shared by the app and the GP247 crates while it is a beta: `X.Y.Z-beta.N`, or `X.Y.Z`. Plugins in
+# `extensions/` have numbers of their own.
+[workspace.package]
+version = "1.0.0-beta.1"
+
+# Versions shared by the app and the GP247 crates. The framework is pinned exactly while it is in beta;
+# upgrading it is a dedicated change of its own.
+[workspace.dependencies]
+laravel-rust = { version = "=0.7.0", default-features = false }
+# Same version `laravel-rust` pulls in, named only for `MigrationsInternals` (pending-migration count of
+# `gp247:doctor` / `gp247:info`), which `laravel` no longer exposes since 0.3.0 (still hidden in 0.7.0). Bump together
+# with `laravel-rust`.
+laravel_database = { package = "laravel-rust-database", version = "=0.7.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+tracing = "0.1"
+# Same version the framework re-exports (`laravel::view::minijinja`); `fuel` bounds template rendering in gp247-front.
+minijinja = { version = "=2.24.0", features = ["fuel"] }
+# Size and thumbnails of pictures in the media library; only the four formats it takes.
+image = { version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+# Extension packages (ADR-plugin-manager-zip-intake-hardening, -package-signature-checksum): read-only zip with
+# deflate only, Ed25519 signatures, SHA-256 checksums. `sha2` is the version the framework already locks.
+zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
+sha2 = "0.11"
+# SHA-1 only as the key of logged 404 paths (`gp247_front_not_found_log.path_hash`, same meaning as S-Cart PHP); the
+# version the framework already locks (ADR-seo-redirect-and-not-found).
+sha1 = "=0.11.0"
+# Signatures of external service calls (ADR-plugin-manager-external-service-client): the version the framework
+# already locks; verification goes through `verify_slice` (constant time).
+hmac = "0.13"
+# `zip`'s `deflate-flate2` selects no backend; pick the pure-Rust miniz_oxide one already in the lock.
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+# Storefront (ADR-storefront-rich-content-output): catalog HTML cleaned before templates print `*_html` fields.
+ammonia = "=4.2.7"
+# Storefront search tokenizer (ADR-storefront-product-search-index): Unicode classes `\p{L}\p{N}\p{Mn}`; the version the
+# framework already locks.
+regex = "=1.13.2"
+# SMTP mail (ADR-compat-foundation-smtp-transport): the framework has no SMTP transport; only lettre's SMTP session is
+# used (the framework builds the MIME), over rustls + ring like the framework's HTTP client, with the system's CA store.
+lettre = { version = "=0.11.26", default-features = false, features = [
+    "smtp-transport",
+    "tokio1-rustls",
+    "ring",
+    "rustls-native-certs",
+] }
+# Version the framework already locks; rebuilds the `From:` header when a store's SMTP account has its own sender.
+mail-builder = { version = "=2.0.1", default-features = false }
+# Limits of the sandbox processes that render installed templates (ADR-frontend-template-dev-render-process-isolation):
+# the versions the framework already locks.
+rustix = { version = "1.1", features = ["fs", "param", "process", "time"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+gp247-core = { path = "crates/core" }
+gp247-front = { path = "crates/front" }
+gp247-shop = { path = "crates/shop" }
+gp247-mcp = { path = "crates/mcp" }
+gp247-address-vn = { path = "extensions/address-vn" }
+gp247-cash-payment = { path = "extensions/cash-payment" }
+gp247-google-captcha = { path = "extensions/google-captcha" }
+gp247-product-rating = { path = "extensions/product-rating" }
+gp247-shipping-standard = { path = "extensions/shipping-standard" }
+
+[features]
+# Test helpers (`app::testing`, the test-database guard). Enabled only for this package's own tests through the
+# dev-dependency below, so release binaries never contain them.
+testing = ["gp247-core/testing"]
+
+[dependencies]
+laravel-rust = { workspace = true, default-features = true, features = ["database-postgres", "redis", "sqs"] }
+gp247-core.workspace = true
+gp247-front.workspace = true
+gp247-shop.workspace = true
+gp247-mcp.workspace = true
+gp247-address-vn.workspace = true
+gp247-cash-payment.workspace = true
+gp247-google-captcha.workspace = true
+gp247-product-rating.workspace = true
+gp247-shipping-standard.workspace = true
+mimalloc = "0.1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+s-cart = { path = ".", features = ["testing"] }
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

@@ -1,0 +1,23 @@
+{#- S03 product search of GP247Front: the words are typed in the header, so the page starts with what was found; never
+    indexed by search engines. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-listing" data-gp247-region="listing" data-testid="storefront-search">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {%- if products.items %}
+  {% include "components/shop_filter_bar.html" %}
+  <div class="gp247-grid">
+    {%- for product in products.items %}{% include "components/shop_product_card.html" %}{% endfor %}
+  </div>
+  {% include "common/pagination.html" %}
+  {%- else %}
+  <div class="gp247-empty">
+    <p data-testid="storefront-search-empty">{{ t('front.no_item') }}</p>
+    <a class="gp247-button" href="{{ route('front.home') }}">{{ t('cart.back_to_shop') }}</a>
+  </div>
+  {%- endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,64 @@
+{
+    "rule": "New ids are UPPER(prefix) + \"-\" + ULID (at most 36 characters); PHP falls back to a plain ordered UUID for an empty or over-long prefix",
+    "trace": [
+        "US-CMP-prefixed-id-collision-safe",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/core/src/Library/Helpers/system.php gp247_generate_id",
+    "php_commit": "core@dcc2b35",
+    "cases": [
+        {
+            "name": "lowercase prefix is upper-cased",
+            "input": {
+                "prefix": "prd"
+            },
+            "expected": {
+                "shape": "prefixed-ulid",
+                "prefix": "PRD",
+                "length": 30
+            }
+        },
+        {
+            "name": "short prefix",
+            "input": {
+                "prefix": "O"
+            },
+            "expected": {
+                "shape": "prefixed-ulid",
+                "prefix": "O",
+                "length": 28
+            }
+        },
+        {
+            "name": "nine characters is the longest prefix",
+            "input": {
+                "prefix": "ABCDEFGHI"
+            },
+            "expected": {
+                "shape": "prefixed-ulid",
+                "prefix": "ABCDEFGHI",
+                "length": 36
+            }
+        },
+        {
+            "name": "ten characters falls back to a plain id in PHP (Rust rejects, Q-B1b-6)",
+            "input": {
+                "prefix": "ABCDEFGHIJ"
+            },
+            "expected": {
+                "shape": "plain-uuid",
+                "length": 36
+            }
+        },
+        {
+            "name": "empty prefix falls back to a plain id in PHP (Rust rejects, Q-B1b-6)",
+            "input": {
+                "prefix": ""
+            },
+            "expected": {
+                "shape": "plain-uuid",
+                "length": 36
+            }
+        }
+    ]
+}

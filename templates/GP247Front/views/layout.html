@@ -1,0 +1,58 @@
+{#- GP247Front layout. Screens this template does not provide render from the platform base screens inside this
+    layout; its stylesheet styles both its own `gpf-*` classes and the base screens' `gp247-*` classes. -#}
+<!doctype html>
+<html lang="{{ store.locale }}"{% if is_rtl %} dir="rtl"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{%- block meta_head %}
+{%- if seo is defined and seo %}{% include "common/meta_head.html" %}
+{%- else %}
+<title>{% block title %}{% if title is defined and title %}{{ title }} | {% endif %}{{ store.title }}{% endblock %}</title>
+{%- if description is defined and description %}
+<meta name="description" content="{{ description }}">
+{%- endif %}
+{%- endif %}
+{%- endblock %}
+{%- if store.icon_url %}
+<link rel="icon" href="{{ store.icon_url }}">
+{%- endif %}
+<link rel="stylesheet" href="{{ asset('css/gp247front.css') }}">
+<style>:root{--gp247-color-primary:{{ theme.options.primary_color }};--gp247-color-accent:{{ theme.options.accent_color }}}</style>
+{%- if commerce_events is defined and commerce_events %}
+<script type="application/json" id="gp247-commerce-events">{{ commerce_events|tojson }}</script>
+{%- endif %}
+<script src="{{ asset('gp247-menus.js') }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body class="gp247-body gpf-body">
+<a class="gpf-skip" href="#gpf-main">{{ t('front.skip_to_content') }}</a>
+{{ blocks.header }}
+{% include "common/icons.html" %}
+{% include "common/header.html" %}
+{{ blocks.top }}
+<main class="gp247-main gpf-main" id="gpf-main">
+  <div class="gp247-container">
+    {% include "common/notice.html" %}
+    {% if theme.options.show_breadcrumb and breadcrumbs is defined %}{% include "common/breadcrumb.html" %}{% endif %}
+    <div class="gp247-columns">
+      {%- set left = blocks.left %}{% set right = blocks.right %}
+      {%- if left %}
+      <aside class="gp247-column gp247-column--left">{{ left }}</aside>
+      {%- endif %}
+      <div class="gp247-column gp247-column--center">
+        {{ blocks.center }}
+        {% block main %}{% endblock %}
+      </div>
+      {%- if right %}
+      <aside class="gp247-column gp247-column--right">{{ right }}</aside>
+      {%- endif %}
+    </div>
+  </div>
+</main>
+{{ blocks.bottom }}
+{% block after_blocks %}{% endblock %}
+{% include "common/footer.html" %}
+{{ blocks.footer }}
+</body>
+</html>

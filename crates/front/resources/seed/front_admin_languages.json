@@ -1,0 +1,920 @@
+[
+ [
+  "admin.front_admin.rule.required",
+  "This field is required.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.too_long",
+  "At most :max characters.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.not_sort_order",
+  "Enter a whole number from 0.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.not_allowed",
+  "Choose one of the offered values.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.taken",
+  "This code is already used.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.other_store",
+  "Choose a record of the same store.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.not_media_path",
+  "Enter a path in the media folder, such as /data/banner/picture.jpg (no web address).",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.other_store_file",
+  "This file is not in the folder of this store.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.administrators_only",
+  "Only administrators may write raw HTML: it runs in every visitor's browser. Use a page or a template view instead.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.own_password_needed",
+  "Type your own password to save raw HTML.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.own_password_wrong",
+  "Your own password is not right.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.layout_block.password_hint",
+  "Asked again because raw HTML runs in every visitor's browser, yours included. It is the password you sign in with.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.image_hint",
+  "Path of an image in :folder.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.html_preview",
+  "Preview",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.html_preview_title",
+  "Preview (scripts do not run)",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.choose_store",
+  "Store of the new record",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.none",
+  "—",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.page.language_missing",
+  "Enter the title in every language.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.layout_block.template",
+  "Template",
+  "admin.layout_block",
+  "en"
+ ],
+ [
+  "admin.front_admin.layout_block.custom_page_hint",
+  "Tick the page types the block shows on, or add a page type a template or plugin uses (lower-case letters, digits, _).",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.layout_block.other_template",
+  "not shown with the current theme",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.theme.none_installed",
+  "No theme is installed; the store uses the base screens.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.theme.use",
+  "Use for this store",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.theme.use_confirm",
+  "Switch this store to the theme \":name\" now? Visitors see it at once; layout blocks of the current theme stop showing.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.theme.default",
+  "Theme default: :value",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.theme.use_default",
+  "— theme default —",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.required",
+  "Trường này bắt buộc.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.too_long",
+  "Tối đa :max ký tự.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.not_sort_order",
+  "Nhập số nguyên từ 0.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.not_allowed",
+  "Chọn một giá trị trong danh sách.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.taken",
+  "Mã này đã được dùng.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.other_store",
+  "Chọn bản ghi thuộc cùng cửa hàng.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.not_media_path",
+  "Nhập đường dẫn trong thư mục media, ví dụ /data/banner/anh.jpg (không dùng địa chỉ web).",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.other_store_file",
+  "Tệp này không thuộc thư mục của cửa hàng.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.administrators_only",
+  "Chỉ administrator được viết HTML thô, vì mã này chạy trong trình duyệt của mọi khách. Hãy dùng trang nội dung hoặc khối của template.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.own_password_needed",
+  "Nhập mật khẩu của chính bạn để lưu HTML thô.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.own_password_wrong",
+  "Mật khẩu của bạn không đúng.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.layout_block.password_hint",
+  "Hỏi lại vì HTML thô chạy trong trình duyệt của mọi khách và của cả bạn. Đây là mật khẩu bạn dùng để đăng nhập.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.image_hint",
+  "Đường dẫn ảnh trong :folder.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.html_preview",
+  "Xem trước",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.html_preview_title",
+  "Xem trước (không chạy script)",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.choose_store",
+  "Cửa hàng của bản ghi mới",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.none",
+  "—",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.page.language_missing",
+  "Nhập tiêu đề cho mọi ngôn ngữ.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.layout_block.template",
+  "Giao diện",
+  "admin.layout_block",
+  "vi"
+ ],
+ [
+  "admin.front_admin.layout_block.custom_page_hint",
+  "Chọn loại trang khối hiển thị, hoặc thêm loại trang mà template / plugin dùng (chữ thường, số, _).",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.layout_block.other_template",
+  "không hiển thị với giao diện hiện tại",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.theme.none_installed",
+  "Chưa cài giao diện nào; cửa hàng đang dùng màn hình nền.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.theme.use",
+  "Dùng cho cửa hàng này",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.theme.use_confirm",
+  "Đổi giao diện của cửa hàng sang \":name\" ngay? Khách thấy ngay; khối layout của giao diện hiện tại sẽ không hiển thị nữa.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.theme.default",
+  "Mặc định của giao diện: :value",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.theme.use_default",
+  "— mặc định của giao diện —",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.required",
+  "この項目は必須です。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.too_long",
+  ":max 文字以内で入力してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.not_sort_order",
+  "0 以上の整数を入力してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.not_allowed",
+  "一覧から選択してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.taken",
+  "このコードは既に使われています。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.other_store",
+  "同じストアのレコードを選択してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.not_media_path",
+  "メディアフォルダー内のパス（例: /data/banner/picture.jpg）を入力してください（Web アドレスは不可）。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.other_store_file",
+  "このファイルはこのストアのフォルダーにありません。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.administrators_only",
+  "生のHTMLを書けるのは管理者だけです。このコードはすべての訪問者のブラウザーで実行されます。代わりにページまたはテンプレートのブロックを使用してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.own_password_needed",
+  "生のHTMLを保存するには、ご自身のパスワードを入力してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.own_password_wrong",
+  "ご自身のパスワードが正しくありません。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.layout_block.password_hint",
+  "生のHTMLはすべての訪問者とご自身のブラウザーで実行されるため、再度確認します。ご自身がログインに使うパスワードです。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.image_hint",
+  ":folder 内の画像のパス。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.html_preview",
+  "プレビュー",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.html_preview_title",
+  "プレビュー（スクリプトは実行されません）",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.choose_store",
+  "新しいレコードのストア",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.none",
+  "—",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.page.language_missing",
+  "すべての言語でタイトルを入力してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.layout_block.template",
+  "テンプレート",
+  "admin.layout_block",
+  "ja"
+ ],
+ [
+  "admin.front_admin.layout_block.custom_page_hint",
+  "ブロックを表示するページ種別を選ぶか、テンプレート / プラグインが使うページ種別を追加します（小文字・数字・_）。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.layout_block.other_template",
+  "現在のテーマでは表示されません",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.theme.none_installed",
+  "テーマがインストールされていません。基本画面を使用しています。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.theme.use",
+  "このストアで使用",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.theme.use_confirm",
+  "このストアのテーマを「:name」に今すぐ切り替えますか？すぐに反映され、現在のテーマのレイアウトブロックは表示されなくなります。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.theme.default",
+  "テーマの既定値: :value",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.theme.use_default",
+  "— テーマの既定値 —",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.front_admin.rule.not_web_url",
+  "Enter an address starting with http:// or https://.",
+  "admin.front_admin",
+  "en"
+ ],
+ [
+  "admin.seo.og_image_help",
+  "Path or address of the image shown when this content is shared. Leave empty to use the content's own image.",
+  "admin.seo",
+  "en"
+ ],
+ [
+  "admin.seo.sitemap_include_pages",
+  "Include content pages in sitemap",
+  "admin.seo",
+  "en"
+ ],
+ [
+  "admin.seo.sitemap_include_brands",
+  "Include brands in sitemap",
+  "admin.seo",
+  "en"
+ ],
+ [
+  "admin.seo.sitemap_sources",
+  "What the sitemap lists",
+  "admin.seo",
+  "en"
+ ],
+ [
+  "admin.seo_audit.running",
+  "Checking…",
+  "admin.seo_audit",
+  "en"
+ ],
+ [
+  "admin.seo_audit.started",
+  "The check has started. Reload this screen in a moment to see the result.",
+  "admin.seo_audit",
+  "en"
+ ],
+ [
+  "admin.seo_not_found.clear_confirm",
+  "Delete every row of the 404 log?",
+  "admin.seo_not_found",
+  "en"
+ ],
+ [
+  "admin.seo_not_found.search_hint",
+  "Searches the address.",
+  "admin.seo_not_found",
+  "en"
+ ],
+ [
+  "admin.seo_not_found.sort_hits",
+  "Most hits first",
+  "admin.seo_not_found",
+  "en"
+ ],
+ [
+  "admin.seo_not_found.sort_last",
+  "Most recent first",
+  "admin.seo_not_found",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.active",
+  "Active",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.empty",
+  "No redirect yet.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.from_help",
+  "A path of this site starting with \"/\", for example /old-page.html.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.to_help",
+  "A path of this site starting with \"/\", or a full address starting with http:// or https://.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.search_hint",
+  "Searches the old and the new address.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.source",
+  "Source",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.rule.from_local",
+  "Enter a path of this site starting with \"/\".",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.rule.to_target",
+  "Enter a path starting with \"/\" or an address starting with http:// or https://.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.rule.from_taken",
+  "This address already has a redirect.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.rule.same",
+  "The new address must differ from the old one.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.seo_redirect.rule.code",
+  "Choose 301 or 302.",
+  "admin.seo_redirect",
+  "en"
+ ],
+ [
+  "admin.front_admin.rule.not_web_url",
+  "Nhập địa chỉ bắt đầu bằng http:// hoặc https://.",
+  "admin.front_admin",
+  "vi"
+ ],
+ [
+  "admin.seo.og_image_help",
+  "Đường dẫn hoặc địa chỉ ảnh hiển thị khi chia sẻ nội dung này. Để trống để dùng ảnh của chính nội dung.",
+  "admin.seo",
+  "vi"
+ ],
+ [
+  "admin.seo.sitemap_include_pages",
+  "Đưa trang nội dung vào sitemap",
+  "admin.seo",
+  "vi"
+ ],
+ [
+  "admin.seo.sitemap_include_brands",
+  "Đưa thương hiệu vào sitemap",
+  "admin.seo",
+  "vi"
+ ],
+ [
+  "admin.seo.sitemap_sources",
+  "Nội dung liệt kê trong sitemap",
+  "admin.seo",
+  "vi"
+ ],
+ [
+  "admin.seo_audit.running",
+  "Đang kiểm tra…",
+  "admin.seo_audit",
+  "vi"
+ ],
+ [
+  "admin.seo_audit.started",
+  "Đã bắt đầu kiểm tra. Tải lại màn hình này sau giây lát để xem kết quả.",
+  "admin.seo_audit",
+  "vi"
+ ],
+ [
+  "admin.seo_not_found.clear_confirm",
+  "Xoá toàn bộ nhật ký 404?",
+  "admin.seo_not_found",
+  "vi"
+ ],
+ [
+  "admin.seo_not_found.search_hint",
+  "Tìm theo địa chỉ.",
+  "admin.seo_not_found",
+  "vi"
+ ],
+ [
+  "admin.seo_not_found.sort_hits",
+  "Nhiều lượt nhất trước",
+  "admin.seo_not_found",
+  "vi"
+ ],
+ [
+  "admin.seo_not_found.sort_last",
+  "Mới nhất trước",
+  "admin.seo_not_found",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.active",
+  "Đang bật",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.empty",
+  "Chưa có chuyển hướng nào.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.from_help",
+  "Đường dẫn của site này bắt đầu bằng \"/\", ví dụ /trang-cu.html.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.to_help",
+  "Đường dẫn của site này bắt đầu bằng \"/\", hoặc địa chỉ đầy đủ bắt đầu bằng http:// hay https://.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.search_hint",
+  "Tìm theo địa chỉ cũ và địa chỉ mới.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.source",
+  "Nguồn",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.rule.from_local",
+  "Nhập đường dẫn của site này bắt đầu bằng \"/\".",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.rule.to_target",
+  "Nhập đường dẫn bắt đầu bằng \"/\" hoặc địa chỉ bắt đầu bằng http:// hay https://.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.rule.from_taken",
+  "Địa chỉ này đã có chuyển hướng.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.rule.same",
+  "Địa chỉ mới phải khác địa chỉ cũ.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.seo_redirect.rule.code",
+  "Chọn 301 hoặc 302.",
+  "admin.seo_redirect",
+  "vi"
+ ],
+ [
+  "admin.front_admin.rule.not_web_url",
+  "http:// または https:// で始まるアドレスを入力してください。",
+  "admin.front_admin",
+  "ja"
+ ],
+ [
+  "admin.seo.og_image_help",
+  "このコンテンツを共有したときに表示される画像のパスまたはアドレス。空欄の場合はコンテンツ自身の画像を使います。",
+  "admin.seo",
+  "ja"
+ ],
+ [
+  "admin.seo.sitemap_include_pages",
+  "コンテンツページをサイトマップに含める",
+  "admin.seo",
+  "ja"
+ ],
+ [
+  "admin.seo.sitemap_include_brands",
+  "ブランドをサイトマップに含める",
+  "admin.seo",
+  "ja"
+ ],
+ [
+  "admin.seo.sitemap_sources",
+  "サイトマップに載せる内容",
+  "admin.seo",
+  "ja"
+ ],
+ [
+  "admin.seo_audit.running",
+  "チェック中…",
+  "admin.seo_audit",
+  "ja"
+ ],
+ [
+  "admin.seo_audit.started",
+  "チェックを開始しました。しばらくしてからこの画面を再読み込みすると結果が表示されます。",
+  "admin.seo_audit",
+  "ja"
+ ],
+ [
+  "admin.seo_not_found.clear_confirm",
+  "404 ログをすべて削除しますか？",
+  "admin.seo_not_found",
+  "ja"
+ ],
+ [
+  "admin.seo_not_found.search_hint",
+  "アドレスで検索します。",
+  "admin.seo_not_found",
+  "ja"
+ ],
+ [
+  "admin.seo_not_found.sort_hits",
+  "回数の多い順",
+  "admin.seo_not_found",
+  "ja"
+ ],
+ [
+  "admin.seo_not_found.sort_last",
+  "新しい順",
+  "admin.seo_not_found",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.active",
+  "有効",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.empty",
+  "リダイレクトはまだありません。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.from_help",
+  "「/」で始まるこのサイト内のパス。例: /old-page.html",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.to_help",
+  "「/」で始まるこのサイト内のパス、または http:// か https:// で始まる完全なアドレス。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.search_hint",
+  "旧アドレスと新アドレスで検索します。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.source",
+  "作成元",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.rule.from_local",
+  "「/」で始まるこのサイト内のパスを入力してください。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.rule.to_target",
+  "「/」で始まるパス、または http:// か https:// で始まるアドレスを入力してください。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.rule.from_taken",
+  "このアドレスにはすでにリダイレクトがあります。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.rule.same",
+  "新しいアドレスは旧アドレスと異なる必要があります。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "admin.seo_redirect.rule.code",
+  "301 または 302 を選択してください。",
+  "admin.seo_redirect",
+  "ja"
+ ],
+ [
+  "theme.primary_color",
+  "Primary color",
+  "theme",
+  "en"
+ ],
+ [
+  "theme.primary_color",
+  "Màu chính",
+  "theme",
+  "vi"
+ ],
+ [
+  "theme.primary_color",
+  "メインカラー",
+  "theme",
+  "ja"
+ ],
+ [
+  "theme.accent_color",
+  "Accent color",
+  "theme",
+  "en"
+ ],
+ [
+  "theme.accent_color",
+  "Màu nhấn",
+  "theme",
+  "vi"
+ ],
+ [
+  "theme.accent_color",
+  "アクセントカラー",
+  "theme",
+  "ja"
+ ],
+ [
+  "theme.show_breadcrumb",
+  "Show the path of the page",
+  "theme",
+  "en"
+ ],
+ [
+  "theme.show_breadcrumb",
+  "Hiện đường dẫn của trang",
+  "theme",
+  "vi"
+ ],
+ [
+  "theme.show_breadcrumb",
+  "パンくずリストを表示",
+  "theme",
+  "ja"
+ ]
+]

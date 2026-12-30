@@ -1,0 +1,675 @@
+{
+    "source": "vendor/gp247/shop/src/Search/SearchDocument.php sha1=f002f1f64fff2eb77f377bc48e0387a0bb9fc6d7; vendor/gp247/shop/src/Search/Tokenizer.php sha1=9348aa9f0b52736b9ca8e4b733cb2c0adf2d9ae8; generated 2026-12-09 by calling the real SearchDocument::postings() on hand-built documents (no DB)",
+    "weights": {
+        "name": 10,
+        "sku": 8,
+        "alias": 8,
+        "keyword": 6,
+        "brand": 4,
+        "category": 3,
+        "description": 1
+    },
+    "description_word_limit": 64,
+    "neutral_lang": "",
+    "notes": [
+        "Neutral fields = sku, alias, brand name. common = terms(sku)@8, then compact(sku)@8 when not empty, then terms(alias)@8, then terms(brand)@4; merging always keeps the larger weight (strictly greater replaces; equal keeps the first).",
+        "For each language that has a description row (in row order): start from a copy of common, then merge terms(name)@10, terms(keyword)@6, terms(implode(\" \", categories[lang]))@3, then description@1.",
+        "Description: strip_tags(description) (PHP strip_tags: tags removed with NO space inserted, so <p>a</p><p>b</p> -> \"ab\"; HTML entities are NOT decoded, so &amp; yields the term \"amp\"), normalize, words, keep the first 64 words (duplicates count), implode with a space, then terms(). The long `content` field is never indexed; neither are cost price, custom fields or customer data.",
+        "Category names are only used for a language that has a description row; categories of other languages are dropped (case \"language with categories but no text\").",
+        "The neutral row (lang key \"\") is added AFTER the language rows and only when common is non-empty. A product with no description rows still gets the neutral row; a product with nothing at all yields {}.",
+        "Term order inside a map = first insertion order (as the PHP array); weight of a term never decreases. JSON maps here are objects even when every key is digit-only (PHP turns \"123\" into an int array key; keys are strings in the index).",
+        "GROUP-kind exclusion, status / approve / stock (`sellable`) and promotion price are document fields, not postings — out of scope here.",
+        "The `categories_without_text` input field (case \"language with categories but no text\") lists category names of a language without a description row."
+    ],
+    "cases": [
+        {
+            "name": "basic vi + en with brand and categories",
+            "product": {
+                "sku": "ZZ-BYSKU-001",
+                "alias": "ao-so-mi-nu",
+                "brand_name": "Việt Tiến",
+                "descriptions": {
+                    "vi": {
+                        "name": "Áo sơ mi nữ",
+                        "keyword": "áo, sơ mi",
+                        "description": "<p>Áo sơ mi <b>cotton</b> mềm mại</p>",
+                        "categories": [
+                            "Thời trang",
+                            "Áo"
+                        ]
+                    },
+                    "en": {
+                        "name": "Women shirt",
+                        "keyword": "shirt",
+                        "description": "<p>Soft cotton shirt</p>",
+                        "categories": [
+                            "Fashion"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "vi": {
+                    "zz": 8,
+                    "bysku": 8,
+                    "001": 8,
+                    "zzbysku001": 8,
+                    "ao": 10,
+                    "so": 10,
+                    "mi": 10,
+                    "nu": 10,
+                    "viet": 4,
+                    "tien": 4,
+                    "thoi": 3,
+                    "trang": 3,
+                    "cotton": 1,
+                    "mem": 1,
+                    "mai": 1
+                },
+                "en": {
+                    "zz": 8,
+                    "bysku": 8,
+                    "001": 8,
+                    "zzbysku001": 8,
+                    "ao": 8,
+                    "so": 8,
+                    "mi": 8,
+                    "nu": 8,
+                    "viet": 4,
+                    "tien": 4,
+                    "women": 10,
+                    "shirt": 10,
+                    "fashion": 3,
+                    "soft": 1,
+                    "cotton": 1
+                },
+                "": {
+                    "zz": 8,
+                    "bysku": 8,
+                    "001": 8,
+                    "zzbysku001": 8,
+                    "ao": 8,
+                    "so": 8,
+                    "mi": 8,
+                    "nu": 8,
+                    "viet": 4,
+                    "tien": 4
+                }
+            }
+        },
+        {
+            "name": "empty brand, no categories",
+            "product": {
+                "sku": "P001",
+                "alias": "p001",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Plain mug",
+                        "keyword": "",
+                        "description": "",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "p001": 8,
+                    "plain": 10,
+                    "mug": 10
+                },
+                "": {
+                    "p001": 8
+                }
+            }
+        },
+        {
+            "name": "term in name and description keeps MAX weight (10), sku term vs name term",
+            "product": {
+                "sku": "MUG-01",
+                "alias": "mug",
+                "brand_name": "Mug Co",
+                "descriptions": {
+                    "en": {
+                        "name": "Mug ceramic",
+                        "keyword": "ceramic mug",
+                        "description": "A ceramic mug for coffee",
+                        "categories": [
+                            "Mug",
+                            "Kitchen"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "mug": 10,
+                    "01": 8,
+                    "mug01": 8,
+                    "co": 4,
+                    "ceramic": 10,
+                    "kitchen": 3,
+                    "a": 1,
+                    "for": 1,
+                    "coffee": 1
+                },
+                "": {
+                    "mug": 8,
+                    "01": 8,
+                    "mug01": 8,
+                    "co": 4
+                }
+            }
+        },
+        {
+            "name": "description longer than 64 words: only the first 64 words are indexed",
+            "product": {
+                "sku": "LONG-1",
+                "alias": "long-1",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Long",
+                        "keyword": "",
+                        "description": "<div>w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70</div>",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "long": 10,
+                    "1": 8,
+                    "long1": 8,
+                    "w1": 1,
+                    "w2": 1,
+                    "w3": 1,
+                    "w4": 1,
+                    "w5": 1,
+                    "w6": 1,
+                    "w7": 1,
+                    "w8": 1,
+                    "w9": 1,
+                    "w10": 1,
+                    "w11": 1,
+                    "w12": 1,
+                    "w13": 1,
+                    "w14": 1,
+                    "w15": 1,
+                    "w16": 1,
+                    "w17": 1,
+                    "w18": 1,
+                    "w19": 1,
+                    "w20": 1,
+                    "w21": 1,
+                    "w22": 1,
+                    "w23": 1,
+                    "w24": 1,
+                    "w25": 1,
+                    "w26": 1,
+                    "w27": 1,
+                    "w28": 1,
+                    "w29": 1,
+                    "w30": 1,
+                    "w31": 1,
+                    "w32": 1,
+                    "w33": 1,
+                    "w34": 1,
+                    "w35": 1,
+                    "w36": 1,
+                    "w37": 1,
+                    "w38": 1,
+                    "w39": 1,
+                    "w40": 1,
+                    "w41": 1,
+                    "w42": 1,
+                    "w43": 1,
+                    "w44": 1,
+                    "w45": 1,
+                    "w46": 1,
+                    "w47": 1,
+                    "w48": 1,
+                    "w49": 1,
+                    "w50": 1,
+                    "w51": 1,
+                    "w52": 1,
+                    "w53": 1,
+                    "w54": 1,
+                    "w55": 1,
+                    "w56": 1,
+                    "w57": 1,
+                    "w58": 1,
+                    "w59": 1,
+                    "w60": 1,
+                    "w61": 1,
+                    "w62": 1,
+                    "w63": 1,
+                    "w64": 1
+                },
+                "": {
+                    "long": 8,
+                    "1": 8,
+                    "long1": 8
+                }
+            }
+        },
+        {
+            "name": "description words counted after normalisation (punctuation and tags are not words)",
+            "product": {
+                "sku": "W-2",
+                "alias": "w-2",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Words",
+                        "keyword": "",
+                        "description": "<p>a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, a-b, over limit</p>",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "w": 8,
+                    "2": 8,
+                    "w2": 8,
+                    "words": 10,
+                    "a": 1,
+                    "b": 1
+                },
+                "": {
+                    "w": 8,
+                    "2": 8,
+                    "w2": 8
+                }
+            }
+        },
+        {
+            "name": "Japanese: CJK bigrams + single characters, half-width kana folded",
+            "product": {
+                "sku": "JP-100",
+                "alias": "tokyo-coffee",
+                "brand_name": "ｺｰﾋｰ堂",
+                "descriptions": {
+                    "ja": {
+                        "name": "東京コーヒー豆",
+                        "keyword": "こーひー",
+                        "description": "<p>深煎りの豆です。</p>",
+                        "categories": [
+                            "食品",
+                            "飲料"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "ja": {
+                    "jp": 8,
+                    "100": 8,
+                    "jp100": 8,
+                    "tokyo": 8,
+                    "coffee": 8,
+                    "コー": 10,
+                    "ーヒ": 10,
+                    "ヒー": 10,
+                    "ー堂": 4,
+                    "コ": 10,
+                    "ー": 10,
+                    "ヒ": 10,
+                    "堂": 4,
+                    "東京": 10,
+                    "京コ": 10,
+                    "ー豆": 10,
+                    "東": 10,
+                    "京": 10,
+                    "豆": 10,
+                    "食品": 3,
+                    "食": 3,
+                    "品": 3,
+                    "飲料": 3,
+                    "飲": 3,
+                    "料": 3,
+                    "深煎": 1,
+                    "煎リ": 1,
+                    "リノ": 1,
+                    "ノ豆": 1,
+                    "豆デ": 1,
+                    "デス": 1,
+                    "深": 1,
+                    "煎": 1,
+                    "リ": 1,
+                    "ノ": 1,
+                    "デ": 1,
+                    "ス": 1
+                },
+                "": {
+                    "jp": 8,
+                    "100": 8,
+                    "jp100": 8,
+                    "tokyo": 8,
+                    "coffee": 8,
+                    "コー": 4,
+                    "ーヒ": 4,
+                    "ヒー": 4,
+                    "ー堂": 4,
+                    "コ": 4,
+                    "ー": 4,
+                    "ヒ": 4,
+                    "堂": 4
+                }
+            }
+        },
+        {
+            "name": "strip_tags joins adjacent block elements without a space",
+            "product": {
+                "sku": "TAG-1",
+                "alias": "tag-1",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Tags",
+                        "keyword": "",
+                        "description": "<p>alpha</p><p>beta</p><br>gamma<br/>delta",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "tag": 8,
+                    "1": 8,
+                    "tag1": 8,
+                    "tags": 10,
+                    "alphabetagammadelta": 1
+                },
+                "": {
+                    "tag": 8,
+                    "1": 8,
+                    "tag1": 8
+                }
+            }
+        },
+        {
+            "name": "HTML entities are not decoded (amp / nbsp become terms)",
+            "product": {
+                "sku": "ENT-1",
+                "alias": "ent-1",
+                "brand_name": "Tom &amp; Jerry",
+                "descriptions": {
+                    "en": {
+                        "name": "Salt &amp; pepper",
+                        "keyword": "",
+                        "description": "<p>salt&nbsp;and&nbsp;pepper &lt;b&gt;</p>",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "ent": 8,
+                    "1": 8,
+                    "ent1": 8,
+                    "tom": 4,
+                    "amp": 10,
+                    "jerry": 4,
+                    "salt": 10,
+                    "pepper": 10,
+                    "nbsp": 1,
+                    "and": 1,
+                    "lt": 1,
+                    "b": 1,
+                    "gt": 1
+                },
+                "": {
+                    "ent": 8,
+                    "1": 8,
+                    "ent1": 8,
+                    "tom": 4,
+                    "amp": 4,
+                    "jerry": 4
+                }
+            }
+        },
+        {
+            "name": "language with categories but no text is ignored; categories only of the text language",
+            "product": {
+                "sku": "CAT-1",
+                "alias": "cat-1",
+                "brand_name": "",
+                "descriptions": {
+                    "vi": {
+                        "name": "Giày",
+                        "keyword": "",
+                        "description": "",
+                        "categories": [
+                            "Giày dép"
+                        ]
+                    }
+                },
+                "categories_without_text": {
+                    "en": [
+                        "Shoes"
+                    ]
+                }
+            },
+            "expected": {
+                "vi": {
+                    "cat": 8,
+                    "1": 8,
+                    "cat1": 8,
+                    "giay": 10,
+                    "dep": 3
+                },
+                "": {
+                    "cat": 8,
+                    "1": 8,
+                    "cat1": 8
+                }
+            }
+        },
+        {
+            "name": "brand term equal to name term: name weight wins in the language row, brand weight in the neutral row",
+            "product": {
+                "sku": "BR-1",
+                "alias": "sony-tv",
+                "brand_name": "Sony",
+                "descriptions": {
+                    "en": {
+                        "name": "Sony TV",
+                        "keyword": "sony",
+                        "description": "Sony television",
+                        "categories": [
+                            "TV"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "br": 8,
+                    "1": 8,
+                    "br1": 8,
+                    "sony": 10,
+                    "tv": 10,
+                    "television": 1
+                },
+                "": {
+                    "br": 8,
+                    "1": 8,
+                    "br1": 8,
+                    "sony": 8,
+                    "tv": 8
+                }
+            }
+        },
+        {
+            "name": "no descriptions at all: only the neutral row",
+            "product": {
+                "sku": "NODESC-9",
+                "alias": "nodesc-9",
+                "brand_name": "Acme",
+                "descriptions": []
+            },
+            "expected": {
+                "": {
+                    "nodesc": 8,
+                    "9": 8,
+                    "nodesc9": 8,
+                    "acme": 4
+                }
+            }
+        },
+        {
+            "name": "empty sku, alias and brand with no descriptions: no rows at all",
+            "product": {
+                "sku": "",
+                "alias": "",
+                "brand_name": "",
+                "descriptions": []
+            },
+            "expected": {}
+        },
+        {
+            "name": "empty neutral fields but a text: no neutral row",
+            "product": {
+                "sku": "--",
+                "alias": "",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Thing",
+                        "keyword": "",
+                        "description": "",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "thing": 10
+                }
+            }
+        },
+        {
+            "name": "sku compact form added when different; long alias cut to 64",
+            "product": {
+                "sku": "AB 12/x",
+                "alias": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+                "brand_name": "",
+                "descriptions": {
+                    "en": {
+                        "name": "Ab",
+                        "keyword": "",
+                        "description": "",
+                        "categories": []
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "ab": 10,
+                    "12": 8,
+                    "x": 8,
+                    "ab12x": 8,
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 8,
+                    "b": 8
+                },
+                "": {
+                    "ab": 8,
+                    "12": 8,
+                    "x": 8,
+                    "ab12x": 8,
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 8,
+                    "b": 8
+                }
+            }
+        },
+        {
+            "name": "numeric terms stay strings (PHP int-like array keys)",
+            "product": {
+                "sku": "12345",
+                "alias": "2024",
+                "brand_name": "3M",
+                "descriptions": {
+                    "en": {
+                        "name": "100 pack 0",
+                        "keyword": "1 2 3",
+                        "description": "7",
+                        "categories": [
+                            "10"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "en": {
+                    "12345": 8,
+                    "2024": 8,
+                    "3m": 4,
+                    "100": 10,
+                    "pack": 10,
+                    "0": 10,
+                    "1": 6,
+                    "2": 6,
+                    "3": 6,
+                    "10": 3,
+                    "7": 1
+                },
+                "": {
+                    "12345": 8,
+                    "2024": 8,
+                    "3m": 4
+                }
+            }
+        },
+        {
+            "name": "Vietnamese with diacritics in every field",
+            "product": {
+                "sku": "ĐT-ÂM-01",
+                "alias": "dien-thoai",
+                "brand_name": "Điện Quang",
+                "descriptions": {
+                    "vi": {
+                        "name": "Điện thoại di động",
+                        "keyword": "điện thoại, smartphone",
+                        "description": "<p>Điện thoại <em>chính hãng</em>, bảo hành 12 tháng.</p>",
+                        "categories": [
+                            "Điện tử",
+                            "Điện thoại"
+                        ]
+                    }
+                }
+            },
+            "expected": {
+                "vi": {
+                    "dt": 8,
+                    "am": 8,
+                    "01": 8,
+                    "dtam01": 8,
+                    "dien": 10,
+                    "thoai": 10,
+                    "quang": 4,
+                    "di": 10,
+                    "dong": 10,
+                    "smartphone": 6,
+                    "tu": 3,
+                    "chinh": 1,
+                    "hang": 1,
+                    "bao": 1,
+                    "hanh": 1,
+                    "12": 1,
+                    "thang": 1
+                },
+                "": {
+                    "dt": 8,
+                    "am": 8,
+                    "01": 8,
+                    "dtam01": 8,
+                    "dien": 8,
+                    "thoai": 8,
+                    "quang": 4
+                }
+            }
+        }
+    ]
+}

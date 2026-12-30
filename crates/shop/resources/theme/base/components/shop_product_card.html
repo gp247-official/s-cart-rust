@@ -1,0 +1,27 @@
+{#- Product card. `product` = a card of the data map (prices already in the display currency). A product with options
+    links to its page instead of adding from the card. -#}
+<article class="gp247-card" data-testid="storefront-product-card">
+  <a class="gp247-card__image" href="{{ product.url }}">
+    {%- if product.thumb_url %}<img src="{{ product.thumb_url }}" alt="{{ product.name }}" loading="lazy">{% endif -%}
+  </a>
+  <h3 class="gp247-card__name"><a href="{{ product.url }}" data-testid="storefront-product-card-link">{{ product.name }}</a></h3>
+  {%- if product.brand %}<div class="gp247-card__brand"><a href="{{ product.brand.url }}">{{ product.brand.name }}</a></div>{% endif %}
+  <div class="gp247-price">
+    <span class="gp247-price__final" data-testid="storefront-product-card-price">{{ product.price_final|money }}</span>
+    {%- if product.price_old %}<del class="gp247-price__old">{{ product.price_old|money }}</del>{% endif %}
+    {%- if product.percent_discount > 0 %}<span class="gp247-price__badge">-{{ product.percent_discount }}%</span>{% endif %}
+  </div>
+  {% include "components/shop_product_lists.html" %}
+  {%- if product.allow_sale %}
+  {%- if product.has_options %}
+  <a class="gp247-button" href="{{ product.url }}" data-testid="storefront-product-card-choose">{{ t('action.detail') }}</a>
+  {%- else %}
+  <form method="post" action="{{ route('cart.add') }}" data-gp247-ajax data-testid="storefront-product-card-add-form">
+    {{ csrf_field() }}
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <input type="hidden" name="qty" value="1">
+    <button type="submit" class="gp247-button" data-testid="storefront-product-card-add">{{ t('action.add_to_cart') }}</button>
+  </form>
+  {%- endif %}
+  {%- endif %}
+</article>

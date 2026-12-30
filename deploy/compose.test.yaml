@@ -1,0 +1,45 @@
+# Disposable PostgreSQL used only by automated tests (ADR-compat-foundation-test-database-guard).
+#
+# - Data lives in tmpfs: stopping the container discards every test database.
+# - Bound to 127.0.0.1 only; the credentials below are for this throwaway local instance, not a secret.
+# - The superuser can CREATE DATABASE, which `refresh_database()` needs for its per-test copies; each
+#   crate has its own (scart_test_core_1, scart_test_shop_1, scart_test_app_1, ...).
+# - max_locks_per_transaction is raised because parallel tests rebuild their copies at the same time,
+#   each dropping and migrating every table in one transaction.
+# - The data lives in memory (tmpfs: half of the memory Docker has), so the write-ahead log is kept small and the copies
+#   are removed after a full run: `cargo test-all`. `cargo test-databases` lists what is left.
+#
+# Start:  docker compose -f deploy/compose.test.yaml up -d --wait
+# Stop:   docker compose -f deploy/compose.test.yaml down
+name: scart-test
+
+services:
+    pg-test:
+        image: postgres:17-alpine
+        container_name: scart-pg-test
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: scart_test
+            POSTGRES_PASSWORD: scart_test
+            POSTGRES_DB: scart_test
+        command:
+            - postgres
+            - -c
+            - fsync=off
+            - -c
+            - synchronous_commit=off
+            - -c
+            - full_page_writes=off
+            - -c
+            - max_locks_per_transaction=256
+            - -c
+            - max_wal_size=256MB
+        ports:
+            - '127.0.0.1:45433:5432'
+        tmpfs:
+            - /var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U scart_test -d scart_test']
+            interval: 2s
+            timeout: 3s
+            retries: 30

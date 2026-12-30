@@ -1,0 +1,3622 @@
+{
+ "version": 1,
+ "common": [
+  {
+   "name": "store",
+   "tag": "C",
+   "type": "object",
+   "description": "Current store: id, name, title, description, logo_url, icon_url, email, phone, address, locale"
+  },
+  {
+   "name": "config",
+   "tag": "C",
+   "type": "map",
+   "description": "Public configuration values (allowlisted keys)"
+  },
+  {
+   "name": "languages",
+   "php": "gp247_languages",
+   "tag": "C",
+   "type": "list",
+   "description": "Active languages: code, name, icon_url, url, is_current"
+  },
+  {
+   "name": "currency",
+   "tag": "C",
+   "type": "object",
+   "description": "Display currency: code, name, symbol, url"
+  },
+  {
+   "name": "currencies",
+   "tag": "C",
+   "type": "list",
+   "description": "Active currencies: code, name, symbol, url"
+  },
+  {
+   "name": "links",
+   "tag": "C",
+   "type": "list",
+   "description": "Menu and footer links: title, url, target, group"
+  },
+  {
+   "name": "pages",
+   "tag": "C",
+   "type": "list",
+   "description": "Published pages: title, url"
+  },
+  {
+   "name": "banners",
+   "tag": "C",
+   "type": "list",
+   "description": "Banners: title, image_url, url, target, kind"
+  },
+  {
+   "name": "features",
+   "tag": "C",
+   "type": "map",
+   "description": "Feature switches (name -> bool)"
+  },
+  {
+   "name": "is_logged_in",
+   "tag": "C",
+   "type": "bool",
+   "description": "Whether a customer is signed in"
+  },
+  {
+   "name": "flash_messages",
+   "tag": "C",
+   "type": "list",
+   "description": "Messages of the previous request: kind, text"
+  },
+  {
+   "name": "form",
+   "tag": "C",
+   "type": "object",
+   "description": "Refused form of the previous request: errors{field: [text]}, old{field: value}; never a password"
+  },
+  {
+   "name": "is_rtl",
+   "tag": "C",
+   "type": "bool",
+   "description": "Whether the current language is right to left"
+  },
+  {
+   "name": "customer",
+   "tag": "D",
+   "type": "object",
+   "condition": "logged_in",
+   "description": "Signed-in customer: name, email"
+  },
+  {
+   "name": "categories_tree",
+   "tag": "D",
+   "type": "list",
+   "condition": "shop",
+   "description": "Category tree: name, url, children"
+  },
+  {
+   "name": "brands",
+   "tag": "D",
+   "type": "list",
+   "condition": "shop",
+   "description": "Brands: name, url, image_url"
+  },
+  {
+   "name": "cart_summary",
+   "tag": "D",
+   "type": "object",
+   "condition": "shop",
+   "description": "Cart: count, total"
+  },
+  {
+   "name": "wishlist_summary",
+   "tag": "D",
+   "type": "object",
+   "condition": "shop",
+   "description": "Wish list: count (products of this store)"
+  },
+  {
+   "name": "compare_summary",
+   "tag": "D",
+   "type": "object",
+   "condition": "shop",
+   "description": "Comparison list: count (products of this store)"
+  },
+  {
+   "name": "commerce_events",
+   "tag": "D",
+   "type": "list",
+   "description": "Commerce events of the page (view_item, add_to_cart...): allowlisted fields, no personal data; never sent by the platform"
+  },
+  {
+   "name": "seo",
+   "tag": "D",
+   "type": "object",
+   "condition": "seo",
+   "description": "Head decided by the platform: title, description, keywords, robots, canonical, og{type,title,description,url,image}, twitter{card,title,description,image}, alternates[{hreflang,href}], verification{google,bing}, jsonld[] (print each with tojson)"
+  }
+ ],
+ "common_fixture": {
+  "store": {
+   "id": "1",
+   "name": "Demo Store",
+   "title": "Demo Store",
+   "description": "A demo store",
+   "logo_url": "/images/logo.png",
+   "icon_url": "/images/icon.png",
+   "email": "shop@example.test",
+   "phone": "0123456789",
+   "address": "1 Main St",
+   "locale": "en"
+  },
+  "config": {
+   "product_display_out_of_stock": true
+  },
+  "languages": [
+   {
+    "code": "en",
+    "name": "English",
+    "icon_url": "",
+    "url": "/locale/en",
+    "is_current": true
+   },
+   {
+    "code": "vi",
+    "name": "Tiếng Việt",
+    "icon_url": "",
+    "url": "/locale/vi",
+    "is_current": false
+   }
+  ],
+  "currency": {
+   "code": "USD",
+   "name": "US Dollar",
+   "symbol": "$",
+   "url": ""
+  },
+  "currencies": [
+   {
+    "code": "USD",
+    "name": "US Dollar",
+    "symbol": "$",
+    "url": "/currency/USD"
+   }
+  ],
+  "links": [
+   {
+    "title": "Contact",
+    "url": "/contact",
+    "target": "_self",
+    "group": "menu"
+   }
+  ],
+  "pages": [
+   {
+    "title": "About us",
+    "url": "/about"
+   }
+  ],
+  "banners": [
+   {
+    "title": "Sale",
+    "image_url": "/images/banner.jpg",
+    "url": "/sale",
+    "target": "_self",
+    "kind": "banner"
+   }
+  ],
+  "features": {
+   "wishlist": true,
+   "compare": true
+  },
+  "is_logged_in": false,
+  "flash_messages": [],
+  "form": {
+   "errors": {},
+   "old": {}
+  },
+  "is_rtl": false,
+  "commerce_events": [],
+  "wishlist_summary": {
+   "count": 1
+  },
+  "compare_summary": {
+   "count": 1
+  }
+ },
+ "screens": [
+  {
+   "id": "F01",
+   "layout_page": "front_home",
+   "view": "screen/home.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "keyword",
+     "php": "keyword",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta keywords"
+    },
+    {
+     "name": "description",
+     "php": "description",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta description"
+    },
+    {
+     "name": "storeId",
+     "php": "storeId",
+     "tag": "S",
+     "type": "string",
+     "description": "Current store id"
+    },
+    {
+     "name": "contentHome",
+     "php": "contentHome",
+     "tag": "S",
+     "type": "object|null",
+     "description": "Home page record (title, content_html, SEO fields)"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "block_data",
+     "php": "modelProduct (blocks/*)",
+     "tag": "S",
+     "type": "object",
+     "description": "Data of the blocks other crates contribute (block_data.<block>, e.g. shop_product_home.products)"
+    }
+   ],
+   "fixture": {
+    "title": "Demo Store",
+    "keyword": "",
+    "description": "",
+    "storeId": "1",
+    "contentHome": null,
+    "layout_page": "front_home",
+    "block_data": {}
+   }
+  },
+  {
+   "id": "F02",
+   "layout_page": "front_page_detail",
+   "view": "screen/page_detail.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "description",
+     "php": "description",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta description"
+    },
+    {
+     "name": "keyword",
+     "php": "keyword",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta keywords"
+    },
+    {
+     "name": "page",
+     "php": "page",
+     "tag": "S",
+     "type": "object",
+     "description": "Page: title, alias, url, image_url, description, keyword, content_html"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "og_image",
+     "php": "og_image",
+     "tag": "D",
+     "type": "string|null",
+     "condition": "image",
+     "description": "Open Graph image URL"
+    }
+   ],
+   "fixture": {
+    "title": "About us",
+    "description": "",
+    "keyword": "",
+    "page": {
+     "title": "About us",
+     "alias": "about",
+     "url": "/about",
+     "image_url": "",
+     "description": "About the store",
+     "keyword": "about",
+     "content_html": "<p>We sell good things.</p>"
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "About us",
+      "url": ""
+     }
+    ],
+    "layout_page": "front_page_detail"
+   }
+  },
+  {
+   "id": "F03",
+   "layout_page": "front_search",
+   "view": "screen/front_search.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "itemsList",
+     "php": "itemsList",
+     "tag": "S",
+     "type": "paginator",
+     "description": "Results (pages and products), paginated"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "filter_sort",
+     "php": "filter_sort",
+     "tag": "S",
+     "type": "object",
+     "description": "Current sort: sort, order, per_page"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    }
+   ],
+   "fixture": {
+    "title": "Search: shirt",
+    "itemsList": {
+     "items": [
+      {
+       "title": "About us",
+       "url": "/about",
+       "description": ""
+      }
+     ],
+     "total": 1,
+     "per_page": 12,
+     "current_page": 1,
+     "last_page": 1,
+     "prev_url": "",
+     "next_url": ""
+    },
+    "filter_sort": {
+     "sort": "id",
+     "order": "desc",
+     "per_page": 12,
+     "price_min": "",
+     "price_max": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Search",
+      "url": ""
+     }
+    ],
+    "layout_page": "front_search"
+   }
+  },
+  {
+   "id": "F04",
+   "layout_page": null,
+   "view": "screen/notfound.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "msg",
+     "php": "msg",
+     "tag": "D",
+     "type": "string|null",
+     "condition": "message",
+     "description": "Specific message"
+    }
+   ],
+   "fixture": {
+    "title": "Page not found"
+   }
+  },
+  {
+   "id": "S01",
+   "layout_page": "shop_product_list",
+   "view": "screen/shop_product_list.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "keyword",
+     "php": "keyword",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta keywords"
+    },
+    {
+     "name": "description",
+     "php": "description",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta description"
+    },
+    {
+     "name": "products",
+     "php": "products",
+     "tag": "S",
+     "type": "paginator",
+     "description": "Products, paginated"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "filter_sort",
+     "php": "filter_sort",
+     "tag": "S",
+     "type": "object",
+     "description": "Current filter and sort: sort choice `value`, `sort`, `order`, `per_page`, `price` (the range as `min__max`), `price_min`, `price_max`, `brand`"
+    },
+    {
+     "name": "category",
+     "php": "category",
+     "tag": "D",
+     "type": "object|null",
+     "condition": "category",
+     "description": "Category when filtered by category"
+    },
+    {
+     "name": "brand",
+     "php": "brand",
+     "tag": "D",
+     "type": "object|null",
+     "condition": "brand",
+     "description": "Brand when filtered by brand"
+    },
+    {
+     "name": "shop_script_url",
+     "php": "",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens (Rust appendix B12a)"
+    },
+    {
+     "name": "sort_choices",
+     "php": "",
+     "tag": "S",
+     "type": "list",
+     "description": "Sort options of the filter bar: value, label, selected (Rust appendix B12a)"
+    },
+    {
+     "name": "filter_brands",
+     "php": "",
+     "tag": "S",
+     "type": "list",
+     "description": "Brands to filter by: name, url, selected (Rust appendix B12a)"
+    }
+   ],
+   "fixture": {
+    "title": "All products",
+    "keyword": "",
+    "description": "",
+    "products": {
+     "items": [
+      {
+       "id": "p1",
+       "name": "Classic <b>T-shirt</b>",
+       "alias": "classic-t-shirt",
+       "url": "/product/classic-t-shirt",
+       "image_url": "/images/p1.jpg",
+       "thumb_url": "/images/p1-thumb.jpg",
+       "sku": "TS-001",
+       "price": "20.00",
+       "price_final": "15.00",
+       "price_old": "20.00",
+       "percent_discount": 25,
+       "allow_sale": true,
+       "description": "Soft cotton",
+       "content_html": "<p>Soft cotton tee.</p>",
+       "tags": [
+        {
+         "name": "Summer",
+         "url": "/tag/summer"
+        }
+       ],
+       "images": [
+        "/images/p1.jpg"
+       ],
+       "attribute_groups": [
+        {
+         "name": "Size",
+         "values": [
+          "S",
+          "M"
+         ],
+         "id": "1",
+         "options": [
+          {
+           "id": "1",
+           "name": "S"
+          },
+          {
+           "id": "1",
+           "name": "M"
+          }
+         ]
+        }
+       ],
+       "brand": {
+        "name": "Acme",
+        "url": "/brand/acme"
+       },
+       "categories": [
+        {
+         "name": "Clothes",
+         "url": "/category/clothes"
+        }
+       ],
+       "stock": 10,
+       "in_wishlist": false,
+       "in_compare": false
+      }
+     ],
+     "total": 1,
+     "per_page": 12,
+     "current_page": 1,
+     "last_page": 1,
+     "prev_url": "",
+     "next_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "All products",
+      "url": ""
+     }
+    ],
+    "filter_sort": {
+     "value": "",
+     "sort": "id",
+     "order": "desc",
+     "per_page": 12,
+     "price": "",
+     "price_min": "",
+     "price_max": "",
+     "brand": ""
+    },
+    "layout_page": "shop_product_list",
+    "shop_script_url": "/vendor/shop/storefront.js",
+    "sort_choices": [
+     {
+      "value": "price_asc",
+      "label": "Price ascending",
+      "selected": false
+     }
+    ],
+    "filter_brands": []
+   }
+  },
+  {
+   "id": "S02",
+   "layout_page": "shop_product_detail",
+   "view": "screen/shop_product_detail.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "description",
+     "php": "description",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta description"
+    },
+    {
+     "name": "keyword",
+     "php": "keyword",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta keywords"
+    },
+    {
+     "name": "productId",
+     "php": "productId",
+     "tag": "S",
+     "type": "string",
+     "description": "Product id"
+    },
+    {
+     "name": "product",
+     "php": "product",
+     "tag": "S",
+     "type": "object",
+     "description": "Product with prepared fields (url, image_url, price_final, allow_sale, attribute_groups...); tags: name, url (Rust appendix B16c)"
+    },
+    {
+     "name": "productRelation",
+     "php": "productRelation",
+     "tag": "S",
+     "type": "list",
+     "description": "Related products"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "og_image",
+     "php": "og_image",
+     "tag": "D",
+     "type": "string|null",
+     "condition": "image",
+     "description": "Open Graph image URL"
+    },
+    {
+     "name": "shop_script_url",
+     "php": "",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens (Rust appendix B12a)"
+    },
+    {
+     "name": "cart_add_url",
+     "php": "",
+     "tag": "S",
+     "type": "string",
+     "description": "Action of the add-to-cart form, POST with CSRF (Rust appendix B12a)"
+    }
+   ],
+   "fixture": {
+    "title": "Classic T-shirt",
+    "description": "",
+    "keyword": "",
+    "productId": "p1",
+    "product": {
+     "id": "p1",
+     "name": "Classic <b>T-shirt</b>",
+     "alias": "classic-t-shirt",
+     "url": "/product/classic-t-shirt",
+     "image_url": "/images/p1.jpg",
+     "thumb_url": "/images/p1-thumb.jpg",
+     "sku": "TS-001",
+     "price": "20.00",
+     "price_final": "15.00",
+     "price_old": "20.00",
+     "percent_discount": 25,
+     "allow_sale": true,
+     "description": "Soft cotton",
+     "content_html": "<p>Soft cotton tee.</p>",
+     "tags": [
+      {
+       "name": "Summer",
+       "url": "/tag/summer"
+      }
+     ],
+     "images": [
+      "/images/p1.jpg"
+     ],
+     "attribute_groups": [
+      {
+       "name": "Size",
+       "values": [
+        "S",
+        "M"
+       ],
+       "id": "1",
+       "options": [
+        {
+         "id": "1",
+         "name": "S"
+        },
+        {
+         "id": "1",
+         "name": "M"
+        }
+       ]
+      }
+     ],
+     "brand": {
+      "name": "Acme",
+      "url": "/brand/acme"
+     },
+     "categories": [
+      {
+       "name": "Clothes",
+       "url": "/category/clothes"
+      }
+     ],
+     "stock": 10,
+     "in_wishlist": false,
+     "in_compare": false
+    },
+    "productRelation": [
+     {
+      "id": "p1",
+      "name": "Classic <b>T-shirt</b>",
+      "alias": "classic-t-shirt",
+      "url": "/product/classic-t-shirt",
+      "image_url": "/images/p1.jpg",
+      "thumb_url": "/images/p1-thumb.jpg",
+      "sku": "TS-001",
+      "price": "20.00",
+      "price_final": "15.00",
+      "price_old": "20.00",
+      "percent_discount": 25,
+      "allow_sale": true,
+      "description": "Soft cotton",
+      "content_html": "<p>Soft cotton tee.</p>",
+      "tags": [
+       {
+        "name": "Summer",
+        "url": "/tag/summer"
+       }
+      ],
+      "images": [
+       "/images/p1.jpg"
+      ],
+      "attribute_groups": [
+       {
+        "name": "Size",
+        "values": [
+         "S",
+         "M"
+        ],
+        "id": "1",
+        "options": [
+         {
+          "id": "1",
+          "name": "S"
+         },
+         {
+          "id": "1",
+          "name": "M"
+         }
+        ]
+       }
+      ],
+      "brand": {
+       "name": "Acme",
+       "url": "/brand/acme"
+      },
+      "categories": [
+       {
+        "name": "Clothes",
+        "url": "/category/clothes"
+       }
+      ],
+      "stock": 10,
+      "in_wishlist": false,
+      "in_compare": false
+     }
+    ],
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Classic T-shirt",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_product_detail",
+    "shop_script_url": "/vendor/shop/storefront.js",
+    "cart_add_url": "/cart_add"
+   }
+  },
+  {
+   "id": "S03",
+   "layout_page": "shop_search",
+   "view": "screen/shop_search.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "products",
+     "php": "products",
+     "tag": "S",
+     "type": "paginator",
+     "description": "Products found"
+    },
+    {
+     "name": "filter_sort",
+     "php": "filter_sort",
+     "tag": "S",
+     "type": "object",
+     "description": "Current filter and sort: sort choice `value`, `sort`, `order`, `per_page`, `price` (the range as `min__max`), `price_min`, `price_max`, `brand`"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "shop_script_url",
+     "php": "",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens (Rust appendix B12a)"
+    },
+    {
+     "name": "sort_choices",
+     "php": "",
+     "tag": "S",
+     "type": "list",
+     "description": "Sort options of the filter bar: value, label, selected (Rust appendix B12a)"
+    },
+    {
+     "name": "search_keyword",
+     "php": "",
+     "tag": "D",
+     "type": "string",
+     "description": "Normalized search keyword, when the visitor searched (Rust appendix B12a)",
+     "condition": "keyword"
+    }
+   ],
+   "fixture": {
+    "title": "Search: shirt",
+    "products": {
+     "items": [
+      {
+       "id": "p1",
+       "name": "Classic <b>T-shirt</b>",
+       "alias": "classic-t-shirt",
+       "url": "/product/classic-t-shirt",
+       "image_url": "/images/p1.jpg",
+       "thumb_url": "/images/p1-thumb.jpg",
+       "sku": "TS-001",
+       "price": "20.00",
+       "price_final": "15.00",
+       "price_old": "20.00",
+       "percent_discount": 25,
+       "allow_sale": true,
+       "description": "Soft cotton",
+       "content_html": "<p>Soft cotton tee.</p>",
+       "tags": [
+        {
+         "name": "Summer",
+         "url": "/tag/summer"
+        }
+       ],
+       "images": [
+        "/images/p1.jpg"
+       ],
+       "attribute_groups": [
+        {
+         "name": "Size",
+         "values": [
+          "S",
+          "M"
+         ],
+         "id": "1",
+         "options": [
+          {
+           "id": "1",
+           "name": "S"
+          },
+          {
+           "id": "1",
+           "name": "M"
+          }
+         ]
+        }
+       ],
+       "brand": {
+        "name": "Acme",
+        "url": "/brand/acme"
+       },
+       "categories": [
+        {
+         "name": "Clothes",
+         "url": "/category/clothes"
+        }
+       ],
+       "stock": 10,
+       "in_wishlist": false,
+       "in_compare": false
+      }
+     ],
+     "total": 1,
+     "per_page": 12,
+     "current_page": 1,
+     "last_page": 1,
+     "prev_url": "",
+     "next_url": ""
+    },
+    "filter_sort": {
+     "value": "",
+     "sort": "id",
+     "order": "desc",
+     "per_page": 12,
+     "price": "",
+     "price_min": "",
+     "price_max": "",
+     "brand": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Search",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_search",
+    "shop_script_url": "/vendor/shop/storefront.js",
+    "sort_choices": [],
+    "search_keyword": "shirt"
+   }
+  },
+  {
+   "id": "S04",
+   "layout_page": "shop_cart",
+   "view": "screen/shop_cart.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "cart",
+     "php": "cart",
+     "tag": "S",
+     "type": "object",
+     "description": "Cart: items (id, name, url, image_url, qty, price, subtotal, options), count, subtotal, total"
+    },
+    {
+     "name": "attributesGroup",
+     "php": "attributesGroup",
+     "tag": "S",
+     "type": "list",
+     "description": "Attribute groups used to show chosen options"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "items_by_store",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Lines by store, each ordered on its own: store {id, name}, items, subtotal"
+    },
+    {
+     "name": "shop_script_url",
+     "php": "",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens (Rust appendix B12a)"
+    },
+    {
+     "name": "cart_urls",
+     "php": "",
+     "tag": "S",
+     "type": "object",
+     "description": "Cart form actions: add, update, remove, clear — POST with CSRF (Rust appendix B12a)"
+    }
+   ],
+   "fixture": {
+    "title": "Cart",
+    "cart": {
+     "items": [
+      {
+       "id": "p1",
+       "key": "p1",
+       "sku": "TS-1",
+       "name": "Classic T-shirt",
+       "url": "/product/classic-t-shirt",
+       "image_url": "/images/p1-thumb.jpg",
+       "qty": "2",
+       "price": "15.00",
+       "subtotal": "30.00",
+       "options": [
+        {
+         "group": "Size",
+         "value": "M",
+         "add_price": "0.00",
+         "slug": "ts-m"
+        }
+       ]
+      }
+     ],
+     "count": 2,
+     "subtotal": "30.00",
+     "total": "30.00"
+    },
+    "attributesGroup": [],
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Cart",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_cart",
+    "items_by_store": [
+     {
+      "store": {
+       "id": "1",
+       "name": "Demo store"
+      },
+      "items": [
+       {
+        "id": "p1",
+        "key": "p1",
+        "sku": "TS-1",
+        "name": "Classic T-shirt",
+        "url": "/product/classic-t-shirt",
+        "image_url": "/images/p1-thumb.jpg",
+        "qty": "2",
+        "price": "15.00",
+        "subtotal": "30.00",
+        "options": [
+         {
+          "group": "Size",
+          "value": "M",
+          "add_price": "0.00",
+          "slug": "ts-m"
+         }
+        ]
+       }
+      ],
+      "subtotal": "30.00"
+     }
+    ],
+    "shop_script_url": "/vendor/shop/storefront.js",
+    "cart_urls": {
+     "add": "/cart_add",
+     "update": "/cart_update",
+     "remove": "/cart_remove",
+     "clear": "/cart_clear"
+    }
+   }
+  },
+  {
+   "id": "S05",
+   "layout_page": "shop_checkout",
+   "view": "screen/shop_checkout.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "cartItem",
+     "php": "cartItem",
+     "tag": "S",
+     "type": "list",
+     "description": "Lines: id, sku, name, url, image_url, qty, price, subtotal, options {group, value, add_price, slug}"
+    },
+    {
+     "name": "storeCheckout",
+     "php": "storeCheckout",
+     "tag": "S",
+     "type": "object",
+     "description": "Checkout session data"
+    },
+    {
+     "name": "shippingMethod",
+     "php": "shippingMethod",
+     "tag": "S",
+     "type": "list",
+     "description": "Deliveries offered (shipping step): key, title, value, text, eta, selected"
+    },
+    {
+     "name": "paymentMethod",
+     "php": "paymentMethod",
+     "tag": "S",
+     "type": "list",
+     "description": "Ways to pay (payment step): key, title, note (plain text), image, selected"
+    },
+    {
+     "name": "totalMethod",
+     "php": "totalMethod",
+     "tag": "S",
+     "type": "list",
+     "description": "Total modules (tax, discount...)"
+    },
+    {
+     "name": "dataTotal",
+     "php": "dataTotal",
+     "tag": "S",
+     "type": "list",
+     "description": "Figures so far: code (subtotal, tax, shipping, discount, other_fee, total), title, value, text"
+    },
+    {
+     "name": "shippingAddress",
+     "php": "shippingAddress",
+     "tag": "S",
+     "type": "object",
+     "description": "Address answered so far: name, text and each column"
+    },
+    {
+     "name": "countries",
+     "php": "countries",
+     "tag": "S",
+     "type": "list",
+     "description": "Countries: code, name"
+    },
+    {
+     "name": "attributesGroup",
+     "php": "attributesGroup",
+     "tag": "S",
+     "type": "list",
+     "description": "Attribute groups used to show chosen options"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "addressList",
+     "php": "addressList",
+     "tag": "D",
+     "type": "list",
+     "condition": "logged_in",
+     "description": "Saved addresses (address step): id, name, text, is_default, selected, use_url"
+    },
+    {
+     "name": "captcha_html",
+     "php": "viewCaptcha",
+     "tag": "D",
+     "type": "html",
+     "condition": "captcha",
+     "description": "Captcha markup (sanitized)"
+    },
+    {
+     "name": "step",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Open step: address, shipping, payment, confirm"
+    },
+    {
+     "name": "steps",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Steps of this order: code, title, url, done, current"
+    },
+    {
+     "name": "comment",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Comment of the shopper"
+    },
+    {
+     "name": "checkout_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Form targets and links: process, place, cart"
+    },
+    {
+     "name": "fields",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Fields about the person (address step): name, label, type, required, value, options"
+    },
+    {
+     "name": "address_block",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Address block (address step), printed by common/shop_address_fields.html"
+    },
+    {
+     "name": "address_from",
+     "php": null,
+     "tag": "S",
+     "type": "string|null",
+     "description": "Saved address the form was filled from"
+    },
+    {
+     "name": "can_save_address",
+     "php": null,
+     "tag": "S",
+     "type": "boolean",
+     "description": "Whether the address can be saved in the address book"
+    }
+   ],
+   "fixture": {
+    "title": "Checkout",
+    "cartItem": [
+     {
+      "id": "p1",
+      "key": "p1",
+      "sku": "TS-1",
+      "name": "Classic T-shirt",
+      "url": "/product/classic-t-shirt",
+      "image_url": "/images/p1-thumb.jpg",
+      "qty": "2",
+      "price": "15.00",
+      "subtotal": "30.00",
+      "options": [
+       {
+        "group": "Size",
+        "value": "M",
+        "add_price": "0.00",
+        "slug": "ts-m"
+       }
+      ]
+     }
+    ],
+    "storeCheckout": {
+     "id": "1"
+    },
+    "shippingMethod": [
+     {
+      "key": "rate-1",
+      "title": "Standard",
+      "value": "5.00",
+      "text": "$5.00",
+      "eta": "Estimated 2–4 days",
+      "selected": true
+     }
+    ],
+    "paymentMethod": [
+     {
+      "key": "CashPayment",
+      "title": "Cash on delivery",
+      "note": "Please prepare the exact amount.",
+      "image": "",
+      "selected": true
+     }
+    ],
+    "totalMethod": [],
+    "dataTotal": [
+     {
+      "code": "subtotal",
+      "title": "Subtotal",
+      "value": "30.00",
+      "text": "$30.00"
+     },
+     {
+      "code": "tax",
+      "title": "Tax",
+      "value": "3.00",
+      "text": "$3.00"
+     },
+     {
+      "code": "shipping",
+      "title": "Shipping",
+      "value": "5.00",
+      "text": "$5.00"
+     },
+     {
+      "code": "total",
+      "title": "Total",
+      "value": "38.00",
+      "text": "$38.00"
+     }
+    ],
+    "shippingAddress": {
+     "name": "Lan Nguyen",
+     "text": "1 Main St, 70000, VN",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "address1": "1 Main St",
+     "country": "VN"
+    },
+    "countries": [
+     {
+      "code": "VN",
+      "name": "Viet Nam"
+     },
+     {
+      "code": "JP",
+      "name": "Japan"
+     }
+    ],
+    "attributesGroup": {},
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Checkout",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_checkout",
+    "step": "payment",
+    "steps": [
+     {
+      "code": "address",
+      "title": "Address",
+      "url": "/checkout?step=address",
+      "done": true,
+      "current": false
+     },
+     {
+      "code": "shipping",
+      "title": "Delivery",
+      "url": "/checkout?step=shipping",
+      "done": true,
+      "current": false
+     },
+     {
+      "code": "payment",
+      "title": "Payment",
+      "url": "/checkout?step=payment",
+      "done": false,
+      "current": true
+     },
+     {
+      "code": "confirm",
+      "title": "Confirm the order",
+      "url": "/checkout-confirm",
+      "done": false,
+      "current": false
+     }
+    ],
+    "comment": "",
+    "checkout_urls": {
+     "process": "/checkout-process",
+     "place": "/order-add",
+     "cart": "/cart"
+    },
+    "fields": [
+     {
+      "name": "first_name",
+      "label": "First name",
+      "type": "text",
+      "required": true,
+      "value": "Lan",
+      "options": []
+     }
+    ],
+    "address_block": {
+     "area": "storefront-checkout",
+     "config": {},
+     "script": "/vendor/shop/address.js",
+     "countries": [
+      {
+       "code": "VN",
+       "name": "Viet Nam"
+      },
+      {
+       "code": "JP",
+       "name": "Japan"
+      }
+     ],
+     "fields": [
+      {
+       "name": "address1",
+       "label": "Address",
+       "input": "text",
+       "required": true,
+       "editable": true,
+       "component": null,
+       "parent_field": null
+      }
+     ],
+     "values": {
+      "address1": "1 Main St"
+     },
+     "codes": {},
+     "errors": {},
+     "root_options": {},
+     "texts": {
+      "lookup": "Look up",
+      "unmatched": "Please choose from the list"
+     }
+    },
+    "address_from": null,
+    "can_save_address": true,
+    "addressList": []
+   }
+  },
+  {
+   "id": "S06",
+   "layout_page": "shop_checkout_confirm",
+   "view": "screen/shop_checkout_confirm.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "cartItem",
+     "php": "cartItem",
+     "tag": "S",
+     "type": "list",
+     "description": "Lines: id, sku, name, url, image_url, qty, price, subtotal, options {group, value, add_price, slug}"
+    },
+    {
+     "name": "dataTotal",
+     "php": "dataTotal",
+     "tag": "S",
+     "type": "list",
+     "description": "Figures: code (subtotal, tax, shipping, discount, other_fee, total), title, value, text"
+    },
+    {
+     "name": "paymentMethodData",
+     "php": "paymentMethodData",
+     "tag": "S",
+     "type": "object|null",
+     "description": "Chosen way to pay: key, title, note, image"
+    },
+    {
+     "name": "shippingMethodData",
+     "php": "shippingMethodData",
+     "tag": "S",
+     "type": "object|null",
+     "description": "Chosen delivery: key, title, value, text, eta"
+    },
+    {
+     "name": "shippingAddress",
+     "php": "shippingAddress",
+     "tag": "S",
+     "type": "object",
+     "description": "Address of the order: name, text and each column"
+    },
+    {
+     "name": "attributesGroup",
+     "php": "attributesGroup",
+     "tag": "S",
+     "type": "list",
+     "description": "Attribute groups used to show chosen options"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "step",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Open step: address, shipping, payment, confirm"
+    },
+    {
+     "name": "steps",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Steps of this order: code, title, url, done, current"
+    },
+    {
+     "name": "comment",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Comment of the shopper"
+    },
+    {
+     "name": "checkout_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Form targets and links: process, place, cart"
+    },
+    {
+     "name": "checkout_token",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Send back with the order form as `checkout_token`"
+    },
+    {
+     "name": "quote_mark",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Send back with the order form as `quote_mark`"
+    },
+    {
+     "name": "captcha_html",
+     "php": null,
+     "tag": "S",
+     "type": "html|null",
+     "description": "Captcha markup when the store guards this form"
+    }
+   ],
+   "fixture": {
+    "title": "Confirm order",
+    "cartItem": [
+     {
+      "id": "p1",
+      "key": "p1",
+      "sku": "TS-1",
+      "name": "Classic T-shirt",
+      "url": "/product/classic-t-shirt",
+      "image_url": "/images/p1-thumb.jpg",
+      "qty": "2",
+      "price": "15.00",
+      "subtotal": "30.00",
+      "options": [
+       {
+        "group": "Size",
+        "value": "M",
+        "add_price": "0.00",
+        "slug": "ts-m"
+       }
+      ]
+     }
+    ],
+    "dataTotal": [
+     {
+      "code": "subtotal",
+      "title": "Subtotal",
+      "value": "30.00",
+      "text": "$30.00"
+     },
+     {
+      "code": "tax",
+      "title": "Tax",
+      "value": "3.00",
+      "text": "$3.00"
+     },
+     {
+      "code": "shipping",
+      "title": "Shipping",
+      "value": "5.00",
+      "text": "$5.00"
+     },
+     {
+      "code": "total",
+      "title": "Total",
+      "value": "38.00",
+      "text": "$38.00"
+     }
+    ],
+    "paymentMethodData": {
+     "key": "CashPayment",
+     "title": "Cash on delivery",
+     "note": "Please prepare the exact amount.",
+     "image": "",
+     "selected": true
+    },
+    "shippingMethodData": {
+     "key": "rate-1",
+     "title": "Standard",
+     "value": "5.00",
+     "text": "$5.00",
+     "eta": "Estimated 2–4 days",
+     "selected": true
+    },
+    "shippingAddress": {
+     "name": "Lan Nguyen",
+     "text": "1 Main St, 70000, VN",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "address1": "1 Main St",
+     "country": "VN"
+    },
+    "attributesGroup": {},
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Confirm order",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_checkout_confirm",
+    "step": "confirm",
+    "steps": [
+     {
+      "code": "address",
+      "title": "Address",
+      "url": "/checkout?step=address",
+      "done": true,
+      "current": false
+     },
+     {
+      "code": "shipping",
+      "title": "Delivery",
+      "url": "/checkout?step=shipping",
+      "done": true,
+      "current": false
+     },
+     {
+      "code": "payment",
+      "title": "Payment",
+      "url": "/checkout?step=payment",
+      "done": true,
+      "current": false
+     },
+     {
+      "code": "confirm",
+      "title": "Confirm the order",
+      "url": "/checkout-confirm",
+      "done": false,
+      "current": true
+     }
+    ],
+    "comment": "",
+    "checkout_urls": {
+     "process": "/checkout-process",
+     "place": "/order-add",
+     "cart": "/cart"
+    },
+    "checkout_token": "0000000000000000000000000000000000000000",
+    "quote_mark": "mark",
+    "captcha_html": null
+   }
+  },
+  {
+   "id": "S07",
+   "layout_page": "shop_order_success",
+   "view": "screen/shop_order_success.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "orderInfo",
+     "php": "orderInfo",
+     "tag": "S",
+     "type": "object",
+     "description": "Order: id, created_at, status {id, name}, payment_status {id, name}, shipping_status {id, name}, currency, items, totals, total, received, balance, address {name, phone, email, company, text}, payment_method, shipping_method, comment, tracking [{code, url}], can_pay, awaiting, pay_url. Amounts are printed in the currency of the order"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    }
+   ],
+   "fixture": {
+    "title": "Order placed",
+    "orderInfo": {
+     "id": "O-1001",
+     "created_at": "2026-12-06 10:00",
+     "status": {
+      "id": 1,
+      "name": "New"
+     },
+     "payment_status": {
+      "id": 1,
+      "name": "Unpaid"
+     },
+     "shipping_status": {
+      "id": 1,
+      "name": "Not sent"
+     },
+     "currency": "USD",
+     "items": [
+      {
+       "id": "p1",
+       "sku": "TS-1",
+       "name": "Classic T-shirt",
+       "qty": "2",
+       "price": "$15.00",
+       "unit_price": "15",
+       "subtotal": "$30.00",
+       "options": [
+        {
+         "group": "Size",
+         "value": "M",
+         "add_price": null,
+         "slug": null
+        }
+       ]
+      }
+     ],
+     "totals": [
+      {
+       "code": "subtotal",
+       "title": "Subtotal",
+       "value": "30.00",
+       "text": "$30.00"
+      },
+      {
+       "code": "tax",
+       "title": "Tax",
+       "value": "3.00",
+       "text": "$3.00"
+      },
+      {
+       "code": "shipping",
+       "title": "Shipping",
+       "value": "5.00",
+       "text": "$5.00"
+      },
+      {
+       "code": "total",
+       "title": "Total",
+       "value": "38.00",
+       "text": "$38.00"
+      }
+     ],
+     "total": "$38.00",
+     "received": "$0.00",
+     "balance": "$38.00",
+     "address": {
+      "name": "Lan Nguyen",
+      "phone": "0900000000",
+      "email": "lan@example.test",
+      "company": "",
+      "text": "1 Main St, 70000, VN"
+     },
+     "payment_method": "Card",
+     "shipping_method": "Standard",
+     "comment": "",
+     "tracking": [
+      {
+       "code": "VN123",
+       "url": "https://carrier.example/VN123"
+      }
+     ],
+     "can_pay": true,
+     "awaiting": false,
+     "pay_url": "/order-pay"
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Order placed",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_order_success"
+   }
+  },
+  {
+   "id": "S08",
+   "layout_page": "shop_wishlist",
+   "view": "screen/shop_wishlist.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "wishlist",
+     "php": "wishlist",
+     "tag": "S",
+     "type": "object",
+     "description": "Wish list: items (product cards, in the order added), count"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "shop_script_url",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens"
+    }
+   ],
+   "fixture": {
+    "title": "Wishlist",
+    "wishlist": {
+     "items": [
+      {
+       "id": "p1",
+       "name": "Classic T-shirt",
+       "alias": "classic-t-shirt",
+       "url": "/product/classic-t-shirt",
+       "image_url": "/images/p1.jpg",
+       "thumb_url": "/images/p1-thumb.jpg",
+       "sku": "TS-001",
+       "price": "20.00",
+       "price_final": "15.00",
+       "price_old": "20.00",
+       "percent_discount": 25,
+       "allow_sale": true,
+       "description": "Soft cotton",
+       "stock": "10",
+       "has_options": false,
+       "brand": {
+        "name": "Acme",
+        "url": "/brand/acme"
+       },
+       "in_wishlist": true,
+       "in_compare": true
+      }
+     ],
+     "count": 1
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Wishlist",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_wishlist",
+    "shop_script_url": "/vendor/shop/storefront.js"
+   }
+  },
+  {
+   "id": "S09",
+   "layout_page": "shop_compare",
+   "view": "screen/shop_compare.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "compare",
+     "php": "compare",
+     "tag": "S",
+     "type": "object",
+     "description": "Comparison list: items (product cards, in the order added), count, max"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "shop_script_url",
+     "tag": "S",
+     "type": "string",
+     "description": "storefront.js of the base screens"
+    }
+   ],
+   "fixture": {
+    "title": "Compare",
+    "compare": {
+     "items": [
+      {
+       "id": "p1",
+       "name": "Classic T-shirt",
+       "alias": "classic-t-shirt",
+       "url": "/product/classic-t-shirt",
+       "image_url": "/images/p1.jpg",
+       "thumb_url": "/images/p1-thumb.jpg",
+       "sku": "TS-001",
+       "price": "20.00",
+       "price_final": "15.00",
+       "price_old": "20.00",
+       "percent_discount": 25,
+       "allow_sale": true,
+       "description": "Soft cotton",
+       "stock": "10",
+       "has_options": false,
+       "brand": {
+        "name": "Acme",
+        "url": "/brand/acme"
+       },
+       "in_wishlist": true,
+       "in_compare": true
+      }
+     ],
+     "count": 1,
+     "max": 4
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Compare",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_compare",
+    "shop_script_url": "/vendor/shop/storefront.js"
+   }
+  },
+  {
+   "id": "S10",
+   "layout_page": "shop_item_list",
+   "view": "screen/shop_item_list.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "itemsList",
+     "php": "itemsList",
+     "tag": "S",
+     "type": "list",
+     "description": "Categories or brands: name, url, image_url"
+    },
+    {
+     "name": "keyword",
+     "php": "keyword",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta keywords"
+    },
+    {
+     "name": "description",
+     "php": "description",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Meta description"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    }
+   ],
+   "fixture": {
+    "title": "All categories",
+    "itemsList": [
+     {
+      "name": "Clothes",
+      "url": "/category/clothes",
+      "image_url": ""
+     }
+    ],
+    "keyword": "",
+    "description": "",
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "All categories",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_item_list"
+   }
+  },
+  {
+   "id": "S11",
+   "layout_page": null,
+   "view": "screen/shop_payment_request.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "payee",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Store that is paid"
+    },
+    {
+     "name": "request",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "What is paid: description, party_name, amount (still owed), currency, expires_at"
+    },
+    {
+     "name": "state",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "payable, awaiting, settled, cancelled, expired, closed"
+    },
+    {
+     "name": "state_text",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "The state in words"
+    },
+    {
+     "name": "gateways",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Gateways the payer can choose while payable: key, title"
+    },
+    {
+     "name": "error",
+     "php": null,
+     "tag": "S",
+     "type": "string|null",
+     "description": "Why the last attempt failed"
+    },
+    {
+     "name": "pay_url",
+     "php": null,
+     "tag": "S",
+     "type": "string",
+     "description": "Form target; send `gateway`"
+    },
+    {
+     "name": "order_url",
+     "php": null,
+     "tag": "S",
+     "type": "string|null",
+     "description": "Page of the order, when this visitor may open it"
+    }
+   ],
+   "fixture": {
+    "title": "Payment",
+    "payee": "Demo store",
+    "request": {
+     "description": "Order #O-1001",
+     "party_name": "Lan Nguyen",
+     "amount": "38.00",
+     "currency": "USD",
+     "expires_at": null
+    },
+    "state": "payable",
+    "state_text": "Waiting for your payment",
+    "gateways": [
+     {
+      "key": "Card",
+      "title": "Card"
+     }
+    ],
+    "error": null,
+    "pay_url": "/pay/token",
+    "order_url": "/order-success?order=O-1001"
+   }
+  },
+  {
+   "id": "A01",
+   "layout_page": "shop_profile",
+   "view": "account/index.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer: id, name, first_name, last_name, email, phone, company"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    }
+   ],
+   "fixture": {
+    "title": "My account",
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "My account",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    }
+   }
+  },
+  {
+   "id": "A02",
+   "layout_page": "shop_profile",
+   "view": "account/order_list.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "orders",
+     "php": "orders",
+     "tag": "S",
+     "type": "paginator",
+     "description": "Orders of the customer, newest first: id, created_at, total, status {id, name}, payment_status {id, name}, url"
+    },
+    {
+     "name": "statusOrder",
+     "php": "statusOrder",
+     "tag": "S",
+     "type": "list",
+     "description": "Order statuses"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    },
+    {
+     "name": "pagination",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Pages of the list, for common/pagination.html: current, last, pages, previous_url, next_url"
+    }
+   ],
+   "fixture": {
+    "title": "Order history",
+    "orders": {
+     "items": [
+      {
+       "id": "O-1001",
+       "created_at": "2026-12-06 10:00",
+       "status": {
+        "id": 1,
+        "name": "New"
+       },
+       "payment_status": {
+        "id": 1,
+        "name": "Unpaid"
+       },
+       "total": "$38.00",
+       "url": "/customer/order-detail/O-1001"
+      }
+     ],
+     "total": 1,
+     "per_page": 12,
+     "current_page": 1,
+     "last_page": 1,
+     "prev_url": "",
+     "next_url": ""
+    },
+    "statusOrder": [
+     {
+      "id": 1,
+      "name": "New"
+     },
+     {
+      "id": 2,
+      "name": "Processing"
+     }
+    ],
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Order history",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    },
+    "pagination": {
+     "current": 1,
+     "last": 1,
+     "pages": [
+      {
+       "number": 1,
+       "url": "/customer/order-list"
+      }
+     ],
+     "previous_url": null,
+     "next_url": null
+    }
+   }
+  },
+  {
+   "id": "A03",
+   "layout_page": "shop_profile",
+   "view": "account/order_detail.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "order",
+     "php": "order",
+     "tag": "S",
+     "type": "object",
+     "description": "Order: id, created_at, status {id, name}, payment_status {id, name}, shipping_status {id, name}, currency, items, totals, total, received, balance, address {name, phone, email, company, text}, payment_method, shipping_method, comment, tracking [{code, url}], can_pay, awaiting, pay_url. Amounts are printed in the currency of the order"
+    },
+    {
+     "name": "statusOrder",
+     "php": "statusOrder",
+     "tag": "S",
+     "type": "list",
+     "description": "Order statuses"
+    },
+    {
+     "name": "statusShipping",
+     "php": "statusShipping",
+     "tag": "S",
+     "type": "list",
+     "description": "Shipping statuses"
+    },
+    {
+     "name": "countries",
+     "php": "countries",
+     "tag": "S",
+     "type": "list",
+     "description": "Countries"
+    },
+    {
+     "name": "attributesGroup",
+     "php": "attributesGroup",
+     "tag": "S",
+     "type": "list",
+     "description": "Attribute groups used to show chosen options"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    }
+   ],
+   "fixture": {
+    "title": "Order ORD-1001",
+    "order": {
+     "id": "O-1001",
+     "created_at": "2026-12-06 10:00",
+     "status": {
+      "id": 1,
+      "name": "New"
+     },
+     "payment_status": {
+      "id": 1,
+      "name": "Unpaid"
+     },
+     "shipping_status": {
+      "id": 1,
+      "name": "Not sent"
+     },
+     "currency": "USD",
+     "items": [
+      {
+       "id": "p1",
+       "sku": "TS-1",
+       "name": "Classic T-shirt",
+       "qty": "2",
+       "price": "$15.00",
+       "unit_price": "15",
+       "subtotal": "$30.00",
+       "options": [
+        {
+         "group": "Size",
+         "value": "M",
+         "add_price": null,
+         "slug": null
+        }
+       ]
+      }
+     ],
+     "totals": [
+      {
+       "code": "subtotal",
+       "title": "Subtotal",
+       "value": "30.00",
+       "text": "$30.00"
+      },
+      {
+       "code": "tax",
+       "title": "Tax",
+       "value": "3.00",
+       "text": "$3.00"
+      },
+      {
+       "code": "shipping",
+       "title": "Shipping",
+       "value": "5.00",
+       "text": "$5.00"
+      },
+      {
+       "code": "total",
+       "title": "Total",
+       "value": "38.00",
+       "text": "$38.00"
+      }
+     ],
+     "total": "$38.00",
+     "received": "$0.00",
+     "balance": "$38.00",
+     "address": {
+      "name": "Lan Nguyen",
+      "phone": "0900000000",
+      "email": "lan@example.test",
+      "company": "",
+      "text": "1 Main St, 70000, VN"
+     },
+     "payment_method": "Card",
+     "shipping_method": "Standard",
+     "comment": "",
+     "tracking": [
+      {
+       "code": "VN123",
+       "url": "https://carrier.example/VN123"
+      }
+     ],
+     "can_pay": true,
+     "awaiting": false,
+     "pay_url": "/order-pay"
+    },
+    "statusOrder": [
+     {
+      "id": 1,
+      "name": "New"
+     },
+     {
+      "id": 2,
+      "name": "Processing"
+     }
+    ],
+    "statusShipping": [
+     {
+      "id": 1,
+      "name": "New"
+     },
+     {
+      "id": 2,
+      "name": "Processing"
+     }
+    ],
+    "countries": [
+     {
+      "code": "VN",
+      "name": "Viet Nam"
+     },
+     {
+      "code": "JP",
+      "name": "Japan"
+     }
+    ],
+    "attributesGroup": [],
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Order ORD-1001",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    }
+   }
+  },
+  {
+   "id": "A04",
+   "layout_page": "shop_profile",
+   "view": "account/address_list.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "addresses",
+     "php": "addresses",
+     "tag": "S",
+     "type": "list",
+     "description": "Saved addresses: id, name, phone, text, is_default, edit_url"
+    },
+    {
+     "name": "countries",
+     "php": "countries",
+     "tag": "S",
+     "type": "list",
+     "description": "Countries"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    },
+    {
+     "name": "address_form",
+     "php": null,
+     "tag": "S",
+     "type": "object|null",
+     "description": "Set on the pages adding or changing an address: action, is_default, is_new"
+    },
+    {
+     "name": "fields",
+     "php": null,
+     "tag": "D",
+     "type": "list",
+     "condition": "address_form",
+     "description": "Fields the shop's settings show: name, label, type, required, value, options"
+    },
+    {
+     "name": "address_block",
+     "php": null,
+     "tag": "D",
+     "type": "object",
+     "condition": "address_form",
+     "description": "Address block, printed by common/shop_address_fields.html"
+    }
+   ],
+   "fixture": {
+    "title": "My addresses",
+    "addresses": [
+     {
+      "id": "a1",
+      "name": "Lan Nguyen",
+      "phone": "0900000000",
+      "text": "1 Main St, 70000, VN",
+      "is_default": true,
+      "edit_url": "/customer/update-address/a1"
+     }
+    ],
+    "countries": [
+     {
+      "code": "VN",
+      "name": "Viet Nam"
+     },
+     {
+      "code": "JP",
+      "name": "Japan"
+     }
+    ],
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "My addresses",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    },
+    "address_form": null
+   }
+  },
+  {
+   "id": "A05",
+   "layout_page": "shop_profile",
+   "view": "account/change_infomation.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer"
+    },
+    {
+     "name": "countries",
+     "php": "countries",
+     "tag": "S",
+     "type": "list",
+     "description": "Countries"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "customFields",
+     "php": "customFields",
+     "tag": "D",
+     "type": "list|null",
+     "condition": "custom_fields",
+     "description": "Custom fields configured for customers"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    },
+    {
+     "name": "fields",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Fields the shop's settings show: name, label, type, required, value, options"
+    },
+    {
+     "name": "address_block",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Address block, printed by common/shop_address_fields.html"
+    }
+   ],
+   "fixture": {
+    "title": "Update information",
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "countries": [
+     {
+      "code": "VN",
+      "name": "Viet Nam"
+     },
+     {
+      "code": "JP",
+      "name": "Japan"
+     }
+    ],
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Update information",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    },
+    "fields": [
+     {
+      "name": "first_name",
+      "label": "First name",
+      "type": "text",
+      "required": true,
+      "value": "Lan",
+      "options": []
+     },
+     {
+      "name": "sex",
+      "label": "Sex",
+      "type": "select",
+      "required": false,
+      "value": "0",
+      "options": [
+       {
+        "value": "1",
+        "label": "Male"
+       },
+       {
+        "value": "0",
+        "label": "Female"
+       }
+      ]
+     }
+    ],
+    "address_block": {
+     "area": "storefront-profile",
+     "config": {},
+     "script": "/vendor/shop/address.js",
+     "countries": [
+      {
+       "code": "VN",
+       "name": "Viet Nam"
+      },
+      {
+       "code": "JP",
+       "name": "Japan"
+      }
+     ],
+     "fields": [
+      {
+       "name": "address1",
+       "label": "Address",
+       "input": "text",
+       "required": true,
+       "editable": true,
+       "component": null,
+       "parent_field": null
+      }
+     ],
+     "values": {
+      "address1": "1 Main St"
+     },
+     "codes": {},
+     "errors": {},
+     "root_options": {},
+     "texts": {
+      "lookup": "Look up",
+      "unmatched": "Please choose from the list"
+     }
+    },
+    "customFields": [
+     {
+      "code": "source",
+      "name": "custom_fields[source]",
+      "label": "How did you find us?",
+      "option": "text",
+      "required": false,
+      "value": "",
+      "choices": [],
+      "errors": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "A06",
+   "layout_page": "shop_profile",
+   "view": "account/change_password.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Signed-in customer"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "account_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: index, profile, profile_post, password, password_post, orders, addresses, address_add, address_delete, logout"
+    }
+   ],
+   "fixture": {
+    "title": "Change password",
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Change password",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_profile",
+    "account_urls": {
+     "index": "/customer",
+     "profile": "/customer/change-infomation",
+     "profile_post": "/customer/change_infomation",
+     "password": "/customer/change-password",
+     "password_post": "/customer/change_password",
+     "orders": "/customer/order-list",
+     "addresses": "/customer/address-list",
+     "address_add": "/customer/add-address",
+     "address_delete": "/customer/delete-address",
+     "logout": "/customer/logout"
+    }
+   }
+  },
+  {
+   "id": "A07",
+   "layout_page": null,
+   "view": "account/verify.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "customer",
+     "php": "customer",
+     "tag": "S",
+     "type": "object",
+     "description": "Customer to verify"
+    },
+    {
+     "name": "auth_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: login, login_post, register, register_post, forgot, forgot_post, reset_post, verify_post, logout"
+    }
+   ],
+   "fixture": {
+    "title": "Verify email",
+    "customer": {
+     "id": "c1",
+     "first_name": "Lan",
+     "last_name": "Nguyen",
+     "name": "Lan Nguyen",
+     "email": "lan@example.test",
+     "phone": "0900000000",
+     "avatar_url": ""
+    },
+    "auth_urls": {
+     "login": "/customer/login",
+     "login_post": "/customer/login",
+     "register": "/customer/register",
+     "register_post": "/customer/register",
+     "forgot": "/customer/forgot",
+     "forgot_post": "/customer/password/email",
+     "reset_post": "/customer/password/reset",
+     "verify_post": "/customer/email/verify",
+     "logout": "/customer/logout"
+    }
+   }
+  },
+  {
+   "id": "U01",
+   "layout_page": "shop_auth",
+   "view": "auth/login.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "auth_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: login, login_post, register, register_post, forgot, forgot_post, reset_post, verify_post, logout"
+    }
+   ],
+   "fixture": {
+    "title": "Sign in",
+    "layout_page": "shop_auth",
+    "auth_urls": {
+     "login": "/customer/login",
+     "login_post": "/customer/login",
+     "register": "/customer/register",
+     "register_post": "/customer/register",
+     "forgot": "/customer/forgot",
+     "forgot_post": "/customer/password/email",
+     "reset_post": "/customer/password/reset",
+     "verify_post": "/customer/email/verify",
+     "logout": "/customer/logout"
+    }
+   }
+  },
+  {
+   "id": "U02",
+   "layout_page": "shop_auth",
+   "view": "auth/register.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "captcha_html",
+     "php": "viewCaptcha",
+     "tag": "D",
+     "type": "html",
+     "condition": "captcha",
+     "description": "Captcha markup (sanitized)"
+    },
+    {
+     "name": "auth_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: login, login_post, register, register_post, forgot, forgot_post, reset_post, verify_post, logout"
+    },
+    {
+     "name": "fields",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Fields the shop's settings show: name, label, type, required, value, options"
+    },
+    {
+     "name": "address_block",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Address block, printed by common/shop_address_fields.html"
+    },
+    {
+     "name": "customFields",
+     "php": null,
+     "tag": "S",
+     "type": "list",
+     "description": "Custom fields configured for customers: code, name, label, option, required, value, choices, errors"
+    }
+   ],
+   "fixture": {
+    "title": "Register",
+    "layout_page": "shop_auth",
+    "auth_urls": {
+     "login": "/customer/login",
+     "login_post": "/customer/login",
+     "register": "/customer/register",
+     "register_post": "/customer/register",
+     "forgot": "/customer/forgot",
+     "forgot_post": "/customer/password/email",
+     "reset_post": "/customer/password/reset",
+     "verify_post": "/customer/email/verify",
+     "logout": "/customer/logout"
+    },
+    "fields": [
+     {
+      "name": "first_name",
+      "label": "First name",
+      "type": "text",
+      "required": true,
+      "value": "Lan",
+      "options": []
+     },
+     {
+      "name": "sex",
+      "label": "Sex",
+      "type": "select",
+      "required": false,
+      "value": "0",
+      "options": [
+       {
+        "value": "1",
+        "label": "Male"
+       },
+       {
+        "value": "0",
+        "label": "Female"
+       }
+      ]
+     }
+    ],
+    "address_block": {
+     "area": "storefront-register",
+     "config": {},
+     "script": "/vendor/shop/address.js",
+     "countries": [
+      {
+       "code": "VN",
+       "name": "Viet Nam"
+      },
+      {
+       "code": "JP",
+       "name": "Japan"
+      }
+     ],
+     "fields": [
+      {
+       "name": "address1",
+       "label": "Address",
+       "input": "text",
+       "required": true,
+       "editable": true,
+       "component": null,
+       "parent_field": null
+      }
+     ],
+     "values": {
+      "address1": "1 Main St"
+     },
+     "codes": {},
+     "errors": {},
+     "root_options": {},
+     "texts": {
+      "lookup": "Look up",
+      "unmatched": "Please choose from the list"
+     }
+    },
+    "customFields": [
+     {
+      "code": "source",
+      "name": "custom_fields[source]",
+      "label": "How did you find us?",
+      "option": "text",
+      "required": false,
+      "value": "",
+      "choices": [],
+      "errors": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "U03",
+   "layout_page": "shop_auth",
+   "view": "auth/forgot.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "auth_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: login, login_post, register, register_post, forgot, forgot_post, reset_post, verify_post, logout"
+    },
+    {
+     "name": "mail_is_on",
+     "php": null,
+     "tag": "S",
+     "type": "boolean",
+     "description": "Whether the store sends messages"
+    },
+    {
+     "name": "captcha_html",
+     "php": null,
+     "tag": "D",
+     "type": "html",
+     "condition": "captcha",
+     "description": "Captcha markup (sanitized)"
+    }
+   ],
+   "fixture": {
+    "title": "Forgot password",
+    "layout_page": "shop_auth",
+    "auth_urls": {
+     "login": "/customer/login",
+     "login_post": "/customer/login",
+     "register": "/customer/register",
+     "register_post": "/customer/register",
+     "forgot": "/customer/forgot",
+     "forgot_post": "/customer/password/email",
+     "reset_post": "/customer/password/reset",
+     "verify_post": "/customer/email/verify",
+     "logout": "/customer/logout"
+    },
+    "mail_is_on": true
+   }
+  },
+  {
+   "id": "U04",
+   "layout_page": "shop_auth",
+   "view": "auth/shop_reset.html",
+   "vars": [
+    {
+     "name": "title",
+     "php": "title",
+     "tag": "S",
+     "type": "string",
+     "description": "Page title"
+    },
+    {
+     "name": "token",
+     "php": "token",
+     "tag": "S",
+     "type": "string|null",
+     "description": "Reset token from the URL (hidden field `token`)"
+    },
+    {
+     "name": "layout_page",
+     "php": "layout_page",
+     "tag": "S",
+     "type": "string",
+     "description": "Layout key"
+    },
+    {
+     "name": "breadcrumbs",
+     "php": "breadcrumbs",
+     "tag": "S",
+     "type": "list",
+     "description": "Navigation trail: title, url (last item has an empty url)"
+    },
+    {
+     "name": "auth_urls",
+     "php": null,
+     "tag": "S",
+     "type": "object",
+     "description": "Links and form targets: login, login_post, register, register_post, forgot, forgot_post, reset_post, verify_post, logout"
+    }
+   ],
+   "fixture": {
+    "title": "Reset password",
+    "token": "reset-token",
+    "breadcrumbs": [
+     {
+      "title": "Home",
+      "url": "/"
+     },
+     {
+      "title": "Reset password",
+      "url": ""
+     }
+    ],
+    "layout_page": "shop_auth",
+    "auth_urls": {
+     "login": "/customer/login",
+     "login_post": "/customer/login",
+     "register": "/customer/register",
+     "register_post": "/customer/register",
+     "forgot": "/customer/forgot",
+     "forgot_post": "/customer/password/email",
+     "reset_post": "/customer/password/reset",
+     "verify_post": "/customer/email/verify",
+     "logout": "/customer/logout"
+    }
+   }
+  }
+ ],
+ "appendix": [
+  {
+   "php": "GP247TemplatePath",
+   "kind": "not_applicable",
+   "rust": null,
+   "note": "Views resolve through the active package, then the platform base screens; include by name (`common/breadcrumb.html`)."
+  },
+  {
+   "php": "GP247TemplateFile",
+   "kind": "not_applicable",
+   "rust": null,
+   "note": "`asset(path)` finds files of the active package."
+  },
+  {
+   "php": "modelBanner",
+   "kind": "reshape",
+   "rust": "banners",
+   "note": "Prepared list instead of a model instance."
+  },
+  {
+   "php": "modelPage",
+   "kind": "reshape",
+   "rust": "pages",
+   "note": "Prepared list instead of a model instance."
+  },
+  {
+   "php": "modelLink",
+   "kind": "reshape",
+   "rust": "links",
+   "note": "Prepared list instead of a model instance."
+  },
+  {
+   "php": "modelProduct",
+   "kind": "reshape",
+   "rust": "screen fields, block_data.<block>",
+   "note": "Product data is prepared per screen and per block."
+  },
+  {
+   "php": "modelCategory",
+   "kind": "reshape",
+   "rust": "categories_tree",
+   "note": "Prepared tree, present when the shop is installed."
+  },
+  {
+   "php": "modelBrand",
+   "kind": "reshape",
+   "rust": "brands",
+   "note": "Prepared list, present when the shop is installed."
+  },
+  {
+   "php": "modelOrder",
+   "kind": "not_applicable",
+   "rust": null,
+   "note": "No storefront view uses it."
+  },
+  {
+   "php": "gp247_languages",
+   "kind": "reshape",
+   "rust": "languages",
+   "note": "Same data, shorter name, with switch URLs."
+  },
+  {
+   "php": "gp247_store_info()",
+   "kind": "reshape",
+   "rust": "store",
+   "note": "Prepared store fields."
+  },
+  {
+   "php": "gp247_get_config()",
+   "kind": "reshape",
+   "rust": "config",
+   "note": "Only public keys are passed."
+  },
+  {
+   "php": "gp247_language_render()",
+   "kind": "reshape",
+   "rust": "t(key, **params)",
+   "note": "Translation function of the sandbox."
+  },
+  {
+   "php": "gp247_clean()",
+   "kind": "reshape",
+   "rust": "*_html fields",
+   "note": "Handlers sanitize HTML; templates print `*_html` fields as they are."
+  },
+  {
+   "php": "gp247_get_image()",
+   "kind": "reshape",
+   "rust": "image_url, thumb_url",
+   "note": "Prepared absolute URLs with defaults."
+  },
+  {
+   "php": "gp247_currency_format()",
+   "kind": "reshape",
+   "rust": "|money",
+   "note": "Filter on amounts already converted to the display currency."
+  },
+  {
+   "php": "Auth::guard('shop')",
+   "kind": "reshape",
+   "rust": "is_logged_in, customer",
+   "note": "Prepared sign-in state."
+  },
+  {
+   "php": "session flash",
+   "kind": "reshape",
+   "rust": "flash_messages",
+   "note": "Prepared list of kind and text."
+  },
+  {
+   "php": "viewCaptcha",
+   "kind": "reshape",
+   "rust": "captcha_html",
+   "note": "Captcha markup, sanitized."
+  },
+  {
+   "php": "ShopProduct methods",
+   "kind": "reshape",
+   "rust": "allow_sale, url, image_url, thumb_url, price, price_final, price_old, percent_discount, attribute_groups",
+   "note": "Computed fields instead of method calls."
+  },
+  {
+   "php": "gp247_render_block()",
+   "kind": "reshape",
+   "rust": "blocks.<position>",
+   "note": "Blocks are rendered before the screen."
+  },
+  {
+   "php": "gp247_render_plugin_hook()",
+   "kind": "reshape",
+   "rust": "hooks.<name>",
+   "note": "Hook partials are rendered before the screen."
+  },
+  {
+   "php": "csrf_field()",
+   "kind": "keep",
+   "rust": "csrf_field()",
+   "note": "Same function name."
+  }
+ ]
+}

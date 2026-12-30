@@ -1,0 +1,28 @@
+{#- GP247Front product card. `product` = a card of the data map (prices already in the display currency). -#}
+<article class="gp247-card gpf-card" data-testid="storefront-product-card">
+  <a class="gp247-card__image gpf-card__image" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    {%- if product.thumb_url %}<img src="{{ product.thumb_url }}" alt="" loading="lazy">{% else %}<svg class="gpf-icon gpf-card__placeholder"><use href="#gpf-i-image"></use></svg>{% endif -%}
+  </a>
+  {%- if product.percent_discount > 0 %}<span class="gpf-badge">-{{ product.percent_discount }}%</span>{% endif %}
+  {%- if product.brand %}<a class="gp247-card__brand" href="{{ product.brand.url }}">{{ product.brand.name }}</a>{% endif %}
+  <h3 class="gp247-card__name gpf-card__name"><a href="{{ product.url }}" data-testid="storefront-product-card-link">{{ product.name }}</a></h3>
+  <div class="gpf-card__foot">
+    <div class="gp247-price">
+      <span class="gp247-price__final" data-testid="storefront-product-card-price">{{ product.price_final|money }}</span>
+      {%- if product.price_old %}<del class="gp247-price__old">{{ product.price_old|money }}</del>{% endif %}
+    </div>
+    {%- if product.allow_sale %}
+    {%- if product.has_options %}
+    <a class="gpf-card__add" href="{{ product.url }}" title="{{ t('action.detail') }}" data-testid="storefront-product-card-choose"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-right"></use></svg><span class="gp247-sr-only">{{ t('action.detail') }}: {{ product.name }}</span></a>
+    {%- else %}
+    <form method="post" action="{{ route('cart.add') }}" data-gp247-ajax data-testid="storefront-product-card-add-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <input type="hidden" name="qty" value="1">
+      <button type="submit" class="gpf-card__add" title="{{ t('action.add_to_cart') }}" data-testid="storefront-product-card-add"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-cart"></use></svg><span class="gp247-sr-only">{{ t('action.add_to_cart') }}: {{ product.name }}</span></button>
+    </form>
+    {%- endif %}
+    {%- endif %}
+  </div>
+  {% include "components/shop_product_lists.html" %}
+</article>

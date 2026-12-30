@@ -1,0 +1,17 @@
+[
+["admin.google_captcha.title", "Google reCAPTCHA", "admin.google_captcha", "en"],
+["admin.google_captcha.title", "Google reCAPTCHA", "admin.google_captcha", "vi"],
+["admin.google_captcha.title", "Google reCAPTCHA", "admin.google_captcha", "ja"],
+["admin.google_captcha.section_keys", "reCAPTCHA v2 keys", "admin.google_captcha", "en"],
+["admin.google_captcha.section_keys", "Khoá reCAPTCHA v2", "admin.google_captcha", "vi"],
+["admin.google_captcha.section_keys", "reCAPTCHA v2 のキー", "admin.google_captcha", "ja"],
+["admin.google_captcha.section_keys_hint", "Create a \"Challenge (v2) — I'm not a robot\" key pair for your domain in the Google reCAPTCHA admin console, then choose GoogleCaptcha in Shop settings → Captcha.", "admin.google_captcha", "en"],
+["admin.google_captcha.section_keys_hint", "Tạo cặp khoá loại \"Challenge (v2) — Tôi không phải người máy\" cho tên miền của bạn trong trang quản trị Google reCAPTCHA, rồi chọn GoogleCaptcha ở Cấu hình shop → Captcha.", "admin.google_captcha", "vi"],
+["admin.google_captcha.section_keys_hint", "Google reCAPTCHA 管理コンソールでドメイン用の「Challenge (v2) — 私はロボットではありません」キーを作成し、ショップ設定 → キャプチャで GoogleCaptcha を選択してください。", "admin.google_captcha", "ja"],
+["admin.google_captcha.site_key", "Site key", "admin.google_captcha", "en"],
+["admin.google_captcha.site_key", "Site key (khoá công khai)", "admin.google_captcha", "vi"],
+["admin.google_captcha.site_key", "サイトキー", "admin.google_captcha", "ja"],
+["admin.google_captcha.secret_key", "Secret key", "admin.google_captcha", "en"],
+["admin.google_captcha.secret_key", "Secret key (khoá bí mật)", "admin.google_captcha", "vi"],
+["admin.google_captcha.secret_key", "シークレットキー", "admin.google_captcha", "ja"]
+]

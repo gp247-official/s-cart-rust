@@ -1,0 +1,857 @@
+{
+    "rule": "AddressForm resolves the fields of an address form: switches customer_<field>[_required] (missing = PHP install seed), mapping honoured only on shown fields with mapped parents, country first when the store has a served country, postcode after it when a served country looks postcodes up; rules only for shown fields",
+    "trace": [
+        "US-shop-address-unified-field-rules",
+        "US-shop-address-free-text-fallback",
+        "US-shop-address-postcode-lookup",
+        "US-shop-address-server-normalize"
+    ],
+    "php_source": "vendor/gp247/shop/src/Address/AddressForm.php resolve, cleanCountry; seed defaults: Admin/Database/Seeders/DataShopInitializeSeeder.php",
+    "php_commit": "shop@61131c3",
+    "generated": "expected values derived by reading the PHP source (AddressForm needs the database, config and plugin registry, not runnable standalone) - not executed against PHP",
+    "fields_compared": "expected.fields lists only the fields a case is about; every other field must be free text (input text, no component, editable) with show/required from the switches",
+    "schemas": {
+        "VN": {
+            "country": "VN",
+            "data_version": "2026-11-24",
+            "components": [
+                {
+                    "key": "province",
+                    "label_key": "vn.province",
+                    "parent": null,
+                    "kind": "list"
+                },
+                {
+                    "key": "ward",
+                    "label_key": "vn.ward",
+                    "parent": "province",
+                    "kind": "list"
+                }
+            ],
+            "default_mapping": {
+                "city": "province",
+                "ward": "ward"
+            },
+            "default_editable": []
+        },
+        "JP": {
+            "country": "JP",
+            "data_version": "2026-11",
+            "components": [
+                {
+                    "key": "postcode",
+                    "label_key": "jp.postcode",
+                    "parent": null,
+                    "kind": "lookup"
+                },
+                {
+                    "key": "prefecture",
+                    "label_key": "jp.prefecture",
+                    "parent": null,
+                    "kind": "list"
+                },
+                {
+                    "key": "town",
+                    "label_key": "jp.town",
+                    "parent": null,
+                    "kind": "derived"
+                }
+            ],
+            "default_mapping": {
+                "postcode": "postcode",
+                "city": "prefecture",
+                "address2": "town"
+            },
+            "default_editable": [
+                "address2"
+            ]
+        }
+    },
+    "cases": [
+        {
+            "name": "no provider, nothing stored: PHP install seed, free text in the canonical order",
+            "input": {
+                "context": "checkout",
+                "country": null,
+                "switches": {},
+                "served": [],
+                "provider": null,
+                "postcode_first": false,
+                "country_codes": [
+                    "VN",
+                    "JP"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "country",
+                    "postcode"
+                ],
+                "fields": {
+                    "address1": {
+                        "show": true,
+                        "required": true,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "address2": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "city": {
+                        "show": false,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "country": {
+                        "show": false,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ]
+                },
+                "provider": null,
+                "strict": false
+            }
+        },
+        {
+            "name": "address book always shows and requires the main line",
+            "input": {
+                "context": "address_book",
+                "country": null,
+                "switches": {
+                    "customer_address1": "0",
+                    "customer_address1_required": "0"
+                },
+                "served": [],
+                "provider": null,
+                "postcode_first": false,
+                "country_codes": [
+                    "VN"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "country",
+                    "postcode"
+                ],
+                "fields": {
+                    "address1": {
+                        "show": true,
+                        "required": true,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ]
+                },
+                "provider": null,
+                "strict": false
+            }
+        },
+        {
+            "name": "admin customer shows the main line, required as configured",
+            "input": {
+                "context": "admin_customer",
+                "country": null,
+                "switches": {
+                    "customer_address1": "0",
+                    "customer_address1_required": "0"
+                },
+                "served": [],
+                "provider": null,
+                "postcode_first": false,
+                "country_codes": [
+                    "VN"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "country",
+                    "postcode"
+                ],
+                "fields": {
+                    "address1": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        false,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ]
+                },
+                "provider": null,
+                "strict": false
+            }
+        },
+        {
+            "name": "served country without provider for this address: country first, all text",
+            "input": {
+                "context": "checkout",
+                "country": "US",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_country_required": "1",
+                    "customer_city": "1"
+                },
+                "served": [
+                    "VN"
+                ],
+                "provider": null,
+                "postcode_first": false,
+                "country_codes": [
+                    "VN",
+                    "US"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "postcode"
+                ],
+                "fields": {
+                    "country": {
+                        "show": true,
+                        "required": true,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "city": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "city": [
+                        false,
+                        "text"
+                    ],
+                    "country": [
+                        true,
+                        "country"
+                    ]
+                },
+                "provider": null,
+                "strict": false
+            }
+        },
+        {
+            "name": "VN provider: dependent selects city then ward, country first",
+            "input": {
+                "context": "checkout",
+                "country": "VN",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_city": "1",
+                    "customer_city_required": "1",
+                    "customer_ward": "1",
+                    "customer_ward_required": "1"
+                },
+                "served": [
+                    "VN"
+                ],
+                "provider": {
+                    "id": "AddressVN",
+                    "schema": "VN",
+                    "lists": true,
+                    "lookups": false,
+                    "mapping": {
+                        "city": [
+                            "province",
+                            false
+                        ],
+                        "ward": [
+                            "ward",
+                            false
+                        ]
+                    },
+                    "strict": true
+                },
+                "postcode_first": false,
+                "country_codes": [
+                    "VN"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "postcode"
+                ],
+                "fields": {
+                    "city": {
+                        "show": true,
+                        "required": true,
+                        "input": "select",
+                        "component": "province",
+                        "parent_field": null,
+                        "editable": false
+                    },
+                    "ward": {
+                        "show": true,
+                        "required": true,
+                        "input": "select",
+                        "component": "ward",
+                        "parent_field": "city",
+                        "editable": false
+                    },
+                    "country": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "city": [
+                        true,
+                        "text"
+                    ],
+                    "ward": [
+                        true,
+                        "text"
+                    ],
+                    "country": [
+                        false,
+                        "country"
+                    ]
+                },
+                "provider": "AddressVN",
+                "strict": true
+            }
+        },
+        {
+            "name": "provider that cannot list: mapped list fields stay text and not editable",
+            "input": {
+                "context": "checkout",
+                "country": "VN",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_city": "1",
+                    "customer_city_required": "1",
+                    "customer_ward": "1",
+                    "customer_ward_required": "1"
+                },
+                "served": [
+                    "VN"
+                ],
+                "provider": {
+                    "id": "AddressVN",
+                    "schema": "VN",
+                    "lists": false,
+                    "lookups": false,
+                    "mapping": {
+                        "city": [
+                            "province",
+                            false
+                        ],
+                        "ward": [
+                            "ward",
+                            false
+                        ]
+                    },
+                    "strict": false
+                },
+                "postcode_first": false,
+                "country_codes": [
+                    "VN"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "postcode"
+                ],
+                "fields": {
+                    "city": {
+                        "show": true,
+                        "required": true,
+                        "input": "text",
+                        "component": "province",
+                        "parent_field": null,
+                        "editable": false
+                    },
+                    "ward": {
+                        "show": true,
+                        "required": true,
+                        "input": "text",
+                        "component": "ward",
+                        "parent_field": "city",
+                        "editable": false
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "city": [
+                        true,
+                        "text"
+                    ],
+                    "ward": [
+                        true,
+                        "text"
+                    ],
+                    "country": [
+                        false,
+                        "country"
+                    ]
+                },
+                "provider": "AddressVN",
+                "strict": false
+            }
+        },
+        {
+            "name": "child mapped while the parent field is off: the child falls back to text",
+            "input": {
+                "context": "checkout",
+                "country": "VN",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_ward": "1"
+                },
+                "served": [
+                    "VN"
+                ],
+                "provider": {
+                    "id": "AddressVN",
+                    "schema": "VN",
+                    "lists": true,
+                    "lookups": false,
+                    "mapping": {
+                        "city": [
+                            "province",
+                            false
+                        ],
+                        "ward": [
+                            "ward",
+                            false
+                        ]
+                    },
+                    "strict": true
+                },
+                "postcode_first": false,
+                "country_codes": [
+                    "VN"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3",
+                    "postcode"
+                ],
+                "fields": {
+                    "ward": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "city": {
+                        "show": false,
+                        "required": false,
+                        "input": "text",
+                        "component": null,
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "ward": [
+                        false,
+                        "text"
+                    ],
+                    "country": [
+                        false,
+                        "country"
+                    ]
+                },
+                "provider": "AddressVN",
+                "strict": true
+            }
+        },
+        {
+            "name": "JP provider with postcode lookup: postcode right after country, typable; derived line editable",
+            "input": {
+                "context": "checkout",
+                "country": "JP",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_postcode": "1",
+                    "customer_postcode_required": "1",
+                    "customer_city": "1"
+                },
+                "served": [
+                    "JP"
+                ],
+                "provider": {
+                    "id": "AddressJP",
+                    "schema": "JP",
+                    "lists": true,
+                    "lookups": true,
+                    "mapping": {
+                        "postcode": [
+                            "postcode",
+                            false
+                        ],
+                        "city": [
+                            "prefecture",
+                            false
+                        ],
+                        "address2": [
+                            "town",
+                            true
+                        ]
+                    },
+                    "strict": true
+                },
+                "postcode_first": true,
+                "country_codes": [
+                    "JP"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "postcode",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3"
+                ],
+                "fields": {
+                    "postcode": {
+                        "show": true,
+                        "required": true,
+                        "input": "lookup",
+                        "component": "postcode",
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "city": {
+                        "show": true,
+                        "required": false,
+                        "input": "select",
+                        "component": "prefecture",
+                        "parent_field": null,
+                        "editable": false
+                    },
+                    "address2": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": "town",
+                        "parent_field": null,
+                        "editable": true
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "city": [
+                        false,
+                        "text"
+                    ],
+                    "country": [
+                        false,
+                        "country"
+                    ],
+                    "postcode": [
+                        true,
+                        "postcode"
+                    ]
+                },
+                "provider": "AddressJP",
+                "strict": true
+            }
+        },
+        {
+            "name": "derived line not editable when the mapping says so",
+            "input": {
+                "context": "checkout",
+                "country": "JP",
+                "switches": {
+                    "customer_country": "1",
+                    "customer_postcode": "1",
+                    "customer_postcode_required": "1",
+                    "customer_city": "1"
+                },
+                "served": [
+                    "JP"
+                ],
+                "provider": {
+                    "id": "AddressJP",
+                    "schema": "JP",
+                    "lists": true,
+                    "lookups": true,
+                    "mapping": {
+                        "postcode": [
+                            "postcode",
+                            false
+                        ],
+                        "city": [
+                            "prefecture",
+                            false
+                        ],
+                        "address2": [
+                            "town",
+                            false
+                        ]
+                    },
+                    "strict": true
+                },
+                "postcode_first": true,
+                "country_codes": [
+                    "JP"
+                ]
+            },
+            "expected": {
+                "order": [
+                    "country",
+                    "postcode",
+                    "city",
+                    "district",
+                    "ward",
+                    "address1",
+                    "address2",
+                    "address3"
+                ],
+                "fields": {
+                    "postcode": {
+                        "show": true,
+                        "required": true,
+                        "input": "lookup",
+                        "component": "postcode",
+                        "parent_field": null,
+                        "editable": true
+                    },
+                    "city": {
+                        "show": true,
+                        "required": false,
+                        "input": "select",
+                        "component": "prefecture",
+                        "parent_field": null,
+                        "editable": false
+                    },
+                    "address2": {
+                        "show": true,
+                        "required": false,
+                        "input": "text",
+                        "component": "town",
+                        "parent_field": null,
+                        "editable": false
+                    }
+                },
+                "rules": {
+                    "address1": [
+                        true,
+                        "text"
+                    ],
+                    "address2": [
+                        false,
+                        "text"
+                    ],
+                    "city": [
+                        false,
+                        "text"
+                    ],
+                    "country": [
+                        false,
+                        "country"
+                    ],
+                    "postcode": [
+                        true,
+                        "postcode"
+                    ]
+                },
+                "provider": "AddressJP",
+                "strict": true
+            }
+        }
+    ],
+    "country_cases": [
+        {
+            "name": "shown country is cleaned",
+            "input": {
+                "requested": " jp ",
+                "shown": true,
+                "served": [
+                    "VN"
+                ]
+            },
+            "expected": "JP"
+        },
+        {
+            "name": "hidden country uses the only served one",
+            "input": {
+                "requested": "JP",
+                "shown": false,
+                "served": [
+                    "VN"
+                ]
+            },
+            "expected": "VN"
+        },
+        {
+            "name": "hidden country with two served is unknown",
+            "input": {
+                "requested": "JP",
+                "shown": false,
+                "served": [
+                    "VN",
+                    "JP"
+                ]
+            },
+            "expected": null
+        },
+        {
+            "name": "hidden country without served is unknown",
+            "input": {
+                "requested": "JP",
+                "shown": false,
+                "served": []
+            },
+            "expected": null
+        },
+        {
+            "name": "empty shown country is unknown",
+            "input": {
+                "requested": "",
+                "shown": true,
+                "served": [
+                    "VN"
+                ]
+            },
+            "expected": null
+        }
+    ]
+}

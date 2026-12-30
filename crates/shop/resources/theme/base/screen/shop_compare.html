@@ -1,0 +1,92 @@
+{#- S09 comparison: one column per product, in the order they were added (at most `compare.max`). Every change is a
+    POST form with the CSRF field, so the page works without JavaScript. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-compare" data-gp247-region="compare" data-testid="storefront-compare">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {%- if compare.items %}
+  <div class="gp247-compare__scroll">
+    <table class="gp247-compare__table">
+      <caption class="gp247-compare__caption">{{ title }}</caption>
+      <tbody>
+        <tr>
+          <th scope="row"></th>
+          {%- for product in compare.items %}
+          <td data-testid="storefront-compare-product">
+            <a class="gp247-card__image" href="{{ product.url }}">
+              {%- if product.thumb_url %}<img src="{{ product.thumb_url }}" alt="{{ product.name }}" loading="lazy">{% endif -%}
+            </a>
+            <h2 class="gp247-card__name"><a href="{{ product.url }}" data-testid="storefront-compare-product-link">{{ product.name }}</a></h2>
+          </td>
+          {%- endfor %}
+        </tr>
+        <tr>
+          <th scope="row">{{ t('product.sku') }}</th>
+          {%- for product in compare.items %}<td><span data-testid="storefront-compare-sku">{{ product.sku }}</span></td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">{{ t('product.brand') }}</th>
+          {%- for product in compare.items %}<td>{% if product.brand %}<a href="{{ product.brand.url }}">{{ product.brand.name }}</a>{% endif %}</td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">{{ t('product.price') }}</th>
+          {%- for product in compare.items %}
+          <td>
+            <div class="gp247-price">
+              <span class="gp247-price__final" data-testid="storefront-compare-price">{{ product.price_final|money }}</span>
+              {%- if product.price_old %} <del class="gp247-price__old">{{ product.price_old|money }}</del>{% endif %}
+            </div>
+          </td>
+          {%- endfor %}
+        </tr>
+        <tr>
+          <th scope="row">{{ t('product.stock_status') }}</th>
+          {%- for product in compare.items %}
+          <td data-testid="storefront-compare-availability">{% if product.allow_sale %}{{ t('product.in_stock') }}{% else %}{{ t('product.dont_allow_sale') }}{% endif %}</td>
+          {%- endfor %}
+        </tr>
+        <tr>
+          <th scope="row">{{ t('product.description') }}</th>
+          {%- for product in compare.items %}<td class="gp247-compare__description">{{ product.description }}</td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row"></th>
+          {%- for product in compare.items %}
+          <td>
+            {%- if product.allow_sale %}
+            {%- if product.has_options %}
+            <a class="gp247-button" href="{{ product.url }}">{{ t('action.detail') }}</a>
+            {%- else %}
+            <form method="post" action="{{ route('cart.add') }}" data-gp247-ajax>
+              {{ csrf_field() }}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="hidden" name="qty" value="1">
+              <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-compare-add-to-cart">{{ t('action.add_to_cart') }}</button>
+            </form>
+            {%- endif %}
+            {%- endif %}
+            <form method="post" action="{{ route('cart.compare_remove') }}" data-gp247-ajax>
+              {{ csrf_field() }}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="hidden" name="region" value="compare">
+              <button type="submit" class="gp247-button" data-testid="storefront-compare-remove">{{ t('action.remove') }}</button>
+            </form>
+          </td>
+          {%- endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="{{ route('cart.compare_clear') }}" data-gp247-ajax>
+    {{ csrf_field() }}
+    <input type="hidden" name="region" value="compare">
+    <button type="submit" class="gp247-button gp247-button--danger" data-testid="storefront-compare-clear">{{ t('cart.list_clear') }}</button>
+  </form>
+  {%- else %}
+  <p class="gp247-empty" data-testid="storefront-compare-empty">{{ t('front.no_item') }}</p>
+  {%- endif %}
+</section>
+{% endblock %}

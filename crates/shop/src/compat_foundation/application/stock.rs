@@ -1,0 +1,207 @@
+//! Stock movements as atomic, conditional updates (PHP `ShopProduct::updateStock`, `applyStockDelta`).
+//!
+//! Deviations from PHP, approved as Q-B1b-5: a build product and its components move in one transaction
+//! (one short component leaves nothing moved); the enforcement settings are read for the store passed in,
+//! not from the request; returning stock never takes `sold` below zero. Like PHP, a build row whose
+//! component product no longer exists is skipped. `stock`, `sold` and `kind` are nullable in the shared
+//! schema, so a NULL counts as zero (a single product for `kind`).
+//!
+//! Rows are locked in product-id order over everything an order moves, components included ([`take_stock_of`]), so two
+//! orders never wait on each other's rows. A caller that moves several products moves them in one call.
+// @aidlc-unit compat-foundation
+// @aidlc-story US-CMP-atomic-stock-movement
+// @aidlc-story US-CMP-stock-zero-not-for-sale
+// @aidlc-adr ADR-compat-foundation-framework-first
+
+use std::collections::BTreeMap;
+
+use gp247_core::kernel::StoreId;
+use laravel::db::{self, Transaction};
+use laravel::numeric::Decimal;
+
+use super::settings::effective;
+use crate::compat_foundation::domain::stock_policy::{ProductKind, SaleSettings, check_quantity};
+
+/// Store settings keys of the sale and stock rules (same keys as S-Cart PHP).
+const SHOW_PRICE: &str = "product_price";
+const PREORDER: &str = "product_preorder";
+const SELL_OUT_OF_STOCK: &str = "product_buy_out_of_stock";
+const MANAGE_STOCK: &str = "product_stock";
+
+/// Sale and stock settings in force for a store (its own value, else the one shared by every store); a missing
+/// setting is off, as in PHP.
+///
+/// Errors: the configuration cannot be read.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+pub async fn sale_settings(store: &StoreId) -> laravel::Result<SaleSettings> {
+    let values = effective(store).await?;
+    let on = |key: &str| values.get(key).is_some_and(|v| v.trim() == "1");
+    Ok(SaleSettings {
+        show_price: on(SHOW_PRICE),
+        preorder: on(PREORDER),
+        sell_out_of_stock: on(SELL_OUT_OF_STOCK),
+        manage_stock: on(MANAGE_STOCK),
+    })
+}
+
+/// Takes `qty` units of a product (and, for a build product, `qty × quantity` of each component) out of
+/// stock and adds them to `sold`. When the settings enforce stock, every row must hold enough; otherwise
+/// nothing moves and the result is `false`.
+///
+/// Errors: [`gp247_core::kernel::DomainError`] when `qty` is not positive or has more than two decimals;
+/// database errors.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+pub async fn take_stock(product_id: &str, qty: &Decimal, settings: &SaleSettings) -> laravel::Result<bool> {
+    let line = [(product_id.to_string(), qty.clone())];
+    Ok(take_stock_of(&line, settings).await?.is_ok())
+}
+
+/// The first line of a movement that could not take its stock (its place in the list given).
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShortLine(pub usize);
+
+/// Takes the stock of every line `(product id, quantity)` of an order at once, all or nothing. The lines are broken
+/// down to the products that hold stock, what is needed of each is summed, and those rows are then updated in id
+/// order: whatever the lines of two orders and whichever bundles share a component, the orders never wait on each
+/// other's rows in a circle, and one component is checked against everything the order needs of it.
+///
+/// Errors: outer — a quantity that is not positive or has more than two decimals, database errors; inner — the line
+/// that is short (nothing moved).
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+pub async fn take_stock_of(
+    lines: &[(String, Decimal)],
+    settings: &SaleSettings,
+) -> laravel::Result<Result<(), ShortLine>> {
+    let mut tx = db::begin().await?;
+    let moved = movements(&mut tx, lines).await?;
+    if let Some(index) = moved.missing {
+        tx.rollback().await?;
+        return Ok(Err(ShortLine(index)));
+    }
+    for (id, (amount, index)) in &moved.rows {
+        if !take_row(&mut tx, id, amount, settings.enforces_stock(amount)).await? {
+            tx.rollback().await?;
+            return Ok(Err(ShortLine(*index)));
+        }
+    }
+    tx.commit().await?;
+    Ok(Ok(()))
+}
+
+/// Puts `qty` units of a product (and of its components) back into stock, never taking `sold` below zero.
+/// Returns `false` when the product does not exist.
+///
+/// Errors: [`gp247_core::kernel::DomainError`] when `qty` is not positive or has more than two decimals;
+/// database errors.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+pub async fn return_stock(product_id: &str, qty: &Decimal) -> laravel::Result<bool> {
+    let line = [(product_id.to_string(), qty.clone())];
+    Ok(return_stock_of(&line).await? > 0)
+}
+
+/// Puts the stock of every line `(product id, quantity)` of an order back, in the same order of rows as
+/// [`take_stock_of`]. A product deleted since then has no stock to give back: its line is skipped, as in PHP. Returns
+/// how many products were given back.
+///
+/// Errors: a quantity that is not positive or has more than two decimals; database errors.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-atomic-stock-movement
+pub async fn return_stock_of(lines: &[(String, Decimal)]) -> laravel::Result<usize> {
+    let mut tx = db::begin().await?;
+    let moved = movements(&mut tx, lines).await?;
+    for (id, (amount, _)) in &moved.rows {
+        db::query!(
+            tx,
+            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) + {amount}, sold = GREATEST(COALESCE(sold, 0) - {amount}, 0) WHERE id = {id}"
+        )
+        .update()
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(moved.rows.len())
+}
+
+/// Rows a movement touches.
+struct Moved {
+    /// Product id → quantity over every line, and the first line needing it; in id order.
+    rows: BTreeMap<String, (Decimal, usize)>,
+    /// First line whose product does not exist.
+    missing: Option<usize>,
+}
+
+/// The products `lines` take their stock from — each product itself, then each existing component of a build product —
+/// with the quantities summed.
+async fn movements(tx: &mut Transaction<'_>, lines: &[(String, Decimal)]) -> laravel::Result<Moved> {
+    for (_, qty) in lines {
+        check_quantity(qty)?;
+    }
+    let mut moved = Moved {
+        rows: BTreeMap::new(),
+        missing: None,
+    };
+    let ids: Vec<String> = lines.iter().map(|(id, _)| id.clone()).collect();
+    if ids.is_empty() {
+        return Ok(moved);
+    }
+    let kinds: BTreeMap<String, i16> = db::query!(
+        tx,
+        "SELECT id, COALESCE(kind, 0) FROM gp247_shop_product WHERE id IN ({...ids})"
+    )
+    .select_as::<(String, i16)>()
+    .await?
+    .into_iter()
+    .collect();
+    let components: Vec<(String, String, Decimal)> = db::query!(
+        tx,
+        "SELECT b.build_id, b.product_id, b.quantity FROM gp247_shop_product_build b
+         JOIN gp247_shop_product p ON p.id = b.product_id WHERE b.build_id IN ({...ids}) ORDER BY b.build_id, b.product_id"
+    )
+    .select_as()
+    .await?;
+    for (index, (id, qty)) in lines.iter().enumerate() {
+        let Some(kind) = kinds.get(id) else {
+            moved.missing = moved.missing.or(Some(index));
+            continue;
+        };
+        let mut need = |id: &str, amount: Decimal| {
+            moved
+                .rows
+                .entry(id.to_string())
+                .and_modify(|(sum, _)| *sum += &amount)
+                .or_insert((amount, index));
+        };
+        need(id, qty.clone());
+        if ProductKind::from_stored(*kind) == ProductKind::Build {
+            for (_, part, per_unit) in components.iter().filter(|(build, _, _)| build == id) {
+                need(part, qty * per_unit);
+            }
+        }
+    }
+    Ok(moved)
+}
+
+/// Moves one row; with `enforce`, only when it holds at least `amount`.
+async fn take_row(tx: &mut Transaction<'_>, id: &str, amount: &Decimal, enforce: bool) -> laravel::Result<bool> {
+    let affected = if enforce {
+        db::query!(
+            tx,
+            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) - {amount}, sold = COALESCE(sold, 0) + {amount} WHERE id = {id} AND COALESCE(stock, 0) >= {amount}"
+        )
+        .update()
+        .await?
+    } else {
+        db::query!(
+            tx,
+            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) - {amount}, sold = COALESCE(sold, 0) + {amount} WHERE id = {id}"
+        )
+        .update()
+        .await?
+    };
+    Ok(affected > 0)
+}

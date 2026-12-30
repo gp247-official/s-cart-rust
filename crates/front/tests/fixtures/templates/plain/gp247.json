@@ -1,0 +1,15 @@
+{
+    "manifestVersion": 1,
+    "platforms": ["rust"],
+    "tier": "template",
+    "configGroup": "Templates",
+    "configKey": "Plain",
+    "configCode": "Plain",
+    "name": "Plain",
+    "version": "1.0",
+    "auth": "Test",
+    "jinja": {
+        "dataMap": "1",
+        "screens": ["screen/notfound"]
+    }
+}

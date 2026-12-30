@@ -1,0 +1,45 @@
+{#- An order as its customer reads it (data map S07 `orderInfo`, A03 `order`). Prices are in the currency of the order,
+    already with their symbol. -#}
+{% macro shop_order_body(order, area) -%}
+<dl class="gp247-facts">
+  <div><dt>{{ t("order.date") }}</dt><dd>{{ order.created_at }}</dd></div>
+  <div><dt>{{ t("order.order_status") }}</dt><dd data-testid="{{ area }}-status">{{ order.status.name }}</dd></div>
+  <div><dt>{{ t("order.payment_status") }}</dt><dd data-testid="{{ area }}-payment-status">{{ order.payment_status.name }}</dd></div>
+  <div><dt>{{ t("order.shipping_status") }}</dt><dd>{{ order.shipping_status.name }}</dd></div>
+  {%- if order.payment_method %}
+  <div><dt>{{ t("order.payment_method") }}</dt><dd>{{ order.payment_method }}</dd></div>
+  {%- endif %}
+  {%- if order.shipping_method %}
+  <div><dt>{{ t("order.shipping_method") }}</dt><dd>{{ order.shipping_method }}</dd></div>
+  {%- endif %}
+  <div><dt>{{ t("order.shipping_address") }}</dt><dd>{{ order.address.name }}{% if order.address.phone %} · {{ order.address.phone }}{% endif %}<br>{{ order.address.text }}</dd></div>
+  {%- if order.comment %}
+  <div><dt>{{ t("order.order_note") }}</dt><dd>{{ order.comment }}</dd></div>
+  {%- endif %}
+  {%- for parcel in order.tracking or [] %}
+  <div><dt>{{ t("checkout.tracking") }}</dt><dd>{% if parcel.url %}<a href="{{ parcel.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ parcel.code }}</a>{% else %}{{ parcel.code }}{% endif %}</dd></div>
+  {%- endfor %}
+</dl>
+<ul class="gp247-summary__items">
+  {%- for item in order.items %}
+  <li data-testid="{{ area }}-item">
+    <span>{{ item.name }} × {{ item.qty }}
+      {%- for option in item.options %}<br><small>{{ option.group }}: {{ option.value }}{% if option.add_price %} (+{{ option.add_price }}){% endif %}{% if option.slug %} · <span data-testid="{{ area }}-option-slug">{{ option.slug }}</span>{% endif %}</small>{% endfor %}</span>
+    <span>{{ item.subtotal }}</span>
+  </li>
+  {%- endfor %}
+</ul>
+<dl class="gp247-totals">
+  {%- for row in order.totals %}
+  <div class="gp247-totals__row gp247-totals__row--{{ row.code }}"><dt>{{ row.title }}</dt><dd data-testid="{{ area }}-total-{{ row.code }}">{{ row.text }}</dd></div>
+  {%- endfor %}
+</dl>
+{% if order.can_pay %}
+<form method="post" action="{{ order.pay_url }}" class="gp247-form">
+  {{ csrf_field() }}
+  <input type="hidden" name="order" value="{{ order.id }}">
+  <p>{% if order.awaiting %}{{ t("checkout.awaiting_payment") }}{% else %}{{ t("checkout.not_paid") }}{% endif %} {{ t("order.totals.balance") }}: <strong data-testid="{{ area }}-balance">{{ order.balance }}</strong></p>
+  <button type="submit" class="gp247-button gp247-button--primary" data-testid="{{ area }}-pay">{{ t("checkout.pay_now") }}</button>
+</form>
+{% endif %}
+{%- endmacro %}

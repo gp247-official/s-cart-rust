@@ -1,0 +1,77 @@
+{#- S11 paying a payment request by its link (Unit payment-request, ADR-payment-request-admin-and-pay-page): a page of its
+    own, with its styles inside, so it looks right whatever the store's template is. Shows only what a payer needs: who is
+    paid, what for, the amount still owed, the payer, the due time, the state and the gateways. A template replaces it with
+    its own `screen/shop_payment_request.html`. -#}
+<!DOCTYPE html>
+<html lang="{{ store.locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ title }} — {{ payee }}</title>
+  <style>
+    :root { --pr-bg: #f5f5f6; --pr-card: #ffffff; --pr-text: #1b1b1c; --pr-muted: #5d5d62; --pr-accent: #1b1b1c;
+            --pr-on-accent: #ffffff; --pr-border: #e1e1e4; --pr-error: #b42318; --pr-ok: #067647; }
+    @media (prefers-color-scheme: dark) {
+      :root { --pr-bg: #141416; --pr-card: #1f1f21; --pr-text: #ececee; --pr-muted: #a9a9b0; --pr-accent: #ececee;
+              --pr-on-accent: #141416; --pr-border: #38383c; --pr-error: #f97066; --pr-ok: #47cd89; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--pr-bg);
+           color: var(--pr-text); line-height: 1.5; }
+    main { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
+    .pr-card { background: var(--pr-card); border: 1px solid var(--pr-border); border-radius: 4px; padding: 1.5rem; }
+    h1 { font-size: 1.25rem; margin: 0 0 1rem; }
+    dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; }
+    dt { color: var(--pr-muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .pr-amount { font-size: 1.5rem; font-weight: 600; }
+    .pr-state { margin: 1.25rem 0 0; padding: 0.75rem 1rem; border-radius: 4px; border: 1px solid var(--pr-border); }
+    .pr-state[data-state="settled"] { color: var(--pr-ok); }
+    .pr-error { color: var(--pr-error); margin: 1rem 0 0; }
+    fieldset { border: 0; padding: 0; margin: 1.25rem 0 0; }
+    legend { font-weight: 600; margin-bottom: 0.5rem; }
+    label { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; }
+    input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--pr-accent); }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--pr-text); outline-offset: 2px; }
+    button { margin-top: 1rem; width: 100%; min-height: 3rem; border: 0; border-radius: 4px; font-weight: 600; background: var(--pr-accent);
+             color: var(--pr-on-accent); font-size: 1rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="pr-card" data-testid="payment-request-pay-summary">
+    <h1>{{ title }}</h1>
+    <dl>
+      <dt>{{ t("front.payment_request.pay_to") }}</dt><dd>{{ payee }}</dd>
+      {% if request.description %}<dt>{{ t("front.payment_request.for_what") }}</dt><dd>{{ request.description }}</dd>{% endif %}
+      {% if request.party_name %}<dt>{{ t("front.payment_request.payer") }}</dt><dd>{{ request.party_name }}</dd>{% endif %}
+      <dt>{{ t("front.payment_request.amount_due") }}</dt><dd class="pr-amount">{{ request.amount }} {{ request.currency }}</dd>
+      {% if request.expires_at %}<dt>{{ t("front.payment_request.due") }}</dt><dd>{{ request.expires_at }}</dd>{% endif %}
+    </dl>
+    <p class="pr-state" data-state="{{ state }}" data-testid="payment-request-pay-state">{{ state_text }}</p>
+    {% if error %}<p class="pr-error" role="alert" data-testid="payment-request-pay-error">{{ error }}</p>{% endif %}
+    {% if state == "payable" %}
+      {% if gateways %}
+      <form method="post" action="{{ pay_url }}">
+        {{ csrf_field() }}
+        <fieldset>
+          <legend>{{ t("front.payment_request.choose_gateway") }}</legend>
+          {% for gateway in gateways %}
+          <label><input type="radio" name="gateway" value="{{ gateway.key }}" required {% if loop.first %}checked{% endif %}
+            data-testid="payment-request-pay-gateway">{{ gateway.title }}</label>
+          {% endfor %}
+        </fieldset>
+        <button type="submit" data-testid="payment-request-pay-submit">{{ t("front.payment_request.submit") }}</button>
+      </form>
+      {% else %}
+      <p data-testid="payment-request-pay-contact">{{ t("front.payment_request.contact_store") }}</p>
+      {% endif %}
+    {% endif %}
+    {% if order_url %}<p><a href="{{ order_url }}" data-testid="payment-request-pay-order">{{ t("email.order_placed.button") }}</a></p>{% endif %}
+  </section>
+</main>
+</body>
+</html>

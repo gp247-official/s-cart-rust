@@ -1,0 +1,13 @@
+{
+    "manifestVersion": 1,
+    "name": "Product Rating & Review",
+    "auth": "GP247",
+    "link": "https://gp247.net",
+    "configGroup": "Plugins",
+    "configCode": "Marketing",
+    "configKey": "ProductRating",
+    "version": "1.0.0",
+    "tier": "bundled",
+    "platforms": ["rust"],
+    "storeScope": "store"
+}

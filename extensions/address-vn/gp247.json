@@ -1,0 +1,14 @@
+{
+    "manifestVersion": 1,
+    "name": "Vietnam Address",
+    "auth": "GP247",
+    "link": "https://gp247.net",
+    "configGroup": "Plugins",
+    "configCode": "Other",
+    "configKey": "AddressVN",
+    "version": "1.0.0",
+    "tier": "bundled",
+    "platforms": ["rust"],
+    "storeScope": "store",
+    "capabilities": [{ "name": "address", "version": 1, "features": ["options"] }]
+}

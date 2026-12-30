@@ -1,0 +1,1319 @@
+{
+    "rule": "The shared gp247.json manifest as S-Cart Rust reads it: common keys, manifestVersion N/N-1, platforms, tier, permissions, capabilities, admin, jinja (logical design plugin-manager_manifest-contract)",
+    "trace": [
+        "US-plugin-manager-manifest-contract",
+        "US-PLG-001",
+        "ADR-plugin-manager-shared-manifest-contract"
+    ],
+    "php_source": null,
+    "php_commit": null,
+    "note": "Written from the spec, not generated from PHP (S-Cart Rust bolt B5a): PHP ignores the new keys today; when PHP adopts the spec it runs the rows about common keys.",
+    "cases": [
+        {
+            "name": "a declarative plugin for rust is accepted",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "a template for rust is accepted",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    }
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "a package for both platforms is accepted",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "php",
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "a package without platforms is php only",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "platform_unsupported"
+            }
+        },
+        {
+            "name": "a php-only package is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "php"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "platform_unsupported"
+            }
+        },
+        {
+            "name": "a rust package must declare manifestVersion",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "a manifest version newer than N is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 2,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "manifest_version_unsupported"
+            }
+        },
+        {
+            "name": "a manifest version older than N-1 is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 0,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "manifest_version_unsupported"
+            }
+        },
+        {
+            "name": "a template tier in the plugins group is a type mismatch",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Plugins",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "type_mismatch"
+            }
+        },
+        {
+            "name": "a rust package must declare its tier",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "configKey must start with a letter",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "1Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "configKey must be a string",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": [
+                        "Banner"
+                    ],
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "configKey longer than 32 characters cannot be stored",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "version must be MAJOR.MINOR[.PATCH]",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "a permission outside the template tier is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    },
+                    "permissions": [
+                        "admin.menu"
+                    ]
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "permission_out_of_tier"
+            }
+        },
+        {
+            "name": "an unknown permission is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config",
+                        "filesystem.write"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "permission_out_of_tier"
+            }
+        },
+        {
+            "name": "an external origin must be https",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    },
+                    "permissions": [
+                        {
+                            "storefront.external_origins": [
+                                "http://cdn.example.com"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "an https external origin is accepted",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    },
+                    "permissions": [
+                        "storefront.scripts",
+                        {
+                            "storefront.external_origins": [
+                                "https://cdn.example.com"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "an unknown root key only warns",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "somethingNew": true
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "php-only keys are ignored",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "requireComposerPackages": [
+                        "vendor/package"
+                    ],
+                    "requireLivewire": true
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "an unknown key inside an admin menu item is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu",
+                                "url": "https://evil.example"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "a declarative plugin cannot declare capabilities",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "capabilities": [
+                        {
+                            "name": "payment",
+                            "version": 1
+                        }
+                    ]
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "a template cannot declare admin surfaces",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    },
+                    "admin": {
+                        "menu": []
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "child templates (extends) are not supported",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0",
+                    "jinja": {
+                        "dataMap": "1"
+                    },
+                    "extends": "GP247Front"
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "storeScope store is accepted",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "storeScope": "store"
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "storeScope must be global or store",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "storeScope": "site"
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "an empty minUpdateFrom means no floor",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "minUpdateFrom": ""
+                }
+            },
+            "expected": {
+                "result": "ok"
+            }
+        },
+        {
+            "name": "a template must carry its jinja section",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "template",
+                    "configGroup": "Templates",
+                    "configKey": "Light",
+                    "configCode": "Light",
+                    "name": "Light",
+                    "version": "1.0.0"
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "invalid_manifest"
+            }
+        },
+        {
+            "name": "the wasm tier is reserved for a newer S-Cart",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "wasm",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        "admin.menu",
+                        "admin.config"
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "tier_unsupported"
+            }
+        },
+        {
+            "name": "the reserved permission network.hosts is refused",
+            "input": {
+                "platform": "rust",
+                "manifest": {
+                    "manifestVersion": 1,
+                    "platforms": [
+                        "rust"
+                    ],
+                    "tier": "declarative",
+                    "configGroup": "Plugins",
+                    "configKey": "Banner",
+                    "configCode": "Other",
+                    "name": "Banner",
+                    "version": "1.0",
+                    "permissions": [
+                        {
+                            "network.hosts": [
+                                "https://api.example.com"
+                            ]
+                        }
+                    ],
+                    "admin": {
+                        "menu": [
+                            {
+                                "key": "settings",
+                                "label": "ext.Banner.menu"
+                            }
+                        ],
+                        "config": {
+                            "sections": [
+                                {
+                                    "id": "main",
+                                    "title": "ext.Banner.title",
+                                    "fields": [
+                                        {
+                                            "key": "text",
+                                            "label": "ext.Banner.text",
+                                            "type": "text"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "expected": {
+                "result": "error",
+                "code": "permission_out_of_tier"
+            }
+        }
+    ]
+}

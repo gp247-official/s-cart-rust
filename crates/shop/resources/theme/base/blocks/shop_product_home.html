@@ -1,0 +1,9 @@
+{#- Layout block: new products on the home page (`block_data.shop_product_home.products`). -#}
+{%- if block_data.shop_product_home is defined and block_data.shop_product_home.products %}
+<section class="gp247-home-products" data-testid="storefront-home-new-products">
+  <h2>{{ t('front.products_new') }}</h2>
+  <div class="gp247-grid">
+    {%- for product in block_data.shop_product_home.products %}{% include "components/shop_product_card.html" %}{% endfor %}
+  </div>
+</section>
+{%- endif %}

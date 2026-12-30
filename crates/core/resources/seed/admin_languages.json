@@ -1,0 +1,26 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "icon": "/GP247/Core/language/flag_uk.png",
+    "status": 1,
+    "rtl": 0,
+    "sort": 1
+  },
+  {
+    "code": "vi",
+    "name": "Tiếng Việt",
+    "icon": "/GP247/Core/language/flag_vn.png",
+    "status": 1,
+    "rtl": 0,
+    "sort": 2
+  },
+  {
+    "code": "ja",
+    "name": "日本語",
+    "icon": "/GP247/Core/language/flag_jp.png",
+    "status": 1,
+    "rtl": 0,
+    "sort": 3
+  }
+]

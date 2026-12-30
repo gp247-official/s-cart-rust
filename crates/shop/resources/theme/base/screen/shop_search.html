@@ -1,0 +1,23 @@
+{#- S03 product search: the same listing with the keyword box; never indexed by search engines. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-listing" data-gp247-region="listing" data-testid="storefront-search">
+  <form class="gp247-search" method="get" action="{{ route('front.search') }}">
+    <input type="search" name="keyword" value="{{ search_keyword if search_keyword is defined else '' }}" maxlength="100" data-testid="storefront-search-keyword">
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-search-submit">{{ t('front.search') }}</button>
+  </form>
+  <h1 class="gp247-title">{{ title }}</h1>
+  {% include "components/shop_filter_bar.html" %}
+  {%- if products.items %}
+  <div class="gp247-grid">
+    {%- for product in products.items %}{% include "components/shop_product_card.html" %}{% endfor %}
+  </div>
+  {% include "common/pagination.html" %}
+  {%- else %}
+  <p class="gp247-empty" data-testid="storefront-search-empty">{{ t('front.no_item') }}</p>
+  {%- endif %}
+</section>
+{% endblock %}

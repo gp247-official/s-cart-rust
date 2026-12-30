@@ -1,0 +1,23 @@
+[package]
+name = "gp247-address-vn"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Vietnamese addresses for S-Cart: provinces and wards (two-level administrative units), bundled into the binary."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_address_vn"
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database"] }
+gp247-core.workspace = true
+gp247-shop.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+gp247-core = { workspace = true, features = ["testing"] }
+laravel-rust = { workspace = true, features = ["database-postgres"] }

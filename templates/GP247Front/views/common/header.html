@@ -1,0 +1,127 @@
+{#- Header of GP247Front: contact line, language and currency; logo, search, visitor links; the category bar. Everything
+    opens without a script (`<details>`), so the shop works when none runs. -#}
+{%- set tree = categories_tree|default([]) or [] %}
+{%- set shop = features.customers is defined and features.customers %}
+<div class="gpf-topbar">
+  <div class="gp247-container gpf-topbar__inner">
+    <div class="gpf-topbar__contact">
+      {%- if store.phone %}<a href="tel:{{ store.phone }}">{{ store.phone }}</a>{% endif %}
+      {%- if store.email %}<a href="mailto:{{ store.email }}">{{ store.email }}</a>{% endif %}
+    </div>
+    {% include "common/switchers.html" %}
+  </div>
+</div>
+<header class="gpf-header">
+  <div class="gp247-container gpf-header__inner">
+    <details class="gpf-drawer">
+      <summary class="gpf-icon-button" data-testid="storefront-header-menu"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-menu"></use></svg><span class="gp247-sr-only">{{ t('front.menu') }}</span></summary>
+      <div class="gpf-drawer__panel">
+        {%- if tree %}
+        <p class="gpf-drawer__title">{{ t('front.all_categories') }}</p>
+        <ul class="gpf-drawer__list">
+          {%- for category in tree %}
+          <li><a href="{{ category.url }}">{{ category.name }}</a>
+            {%- if category.children %}
+            <ul class="gpf-drawer__sub">{% for child in category.children %}<li><a href="{{ child.url }}">{{ child.name }}</a></li>{% endfor %}</ul>
+            {%- endif %}
+          </li>
+          {%- endfor %}
+        </ul>
+        {%- endif %}
+        <ul class="gpf-drawer__list">
+          <li><a href="{{ route('front.home') }}">{{ t('front.home') }}</a></li>
+          {%- for link in links if link.group == "menu" %}
+          <li><a href="{{ link.url }}" target="{{ link.target }}"{% if link.target == "_blank" %} rel="noopener"{% endif %}>{{ link.title }}</a></li>
+          {%- endfor %}
+          {%- for page in pages %}
+          <li><a href="{{ page.url }}">{{ page.title }}</a></li>
+          {%- endfor %}
+          {%- if shop and features.wishlist is defined and features.wishlist %}
+          <li><a href="{{ route('cart.wishlist') }}">{{ t('front.wishlist') }}</a></li>
+          {%- endif %}
+          {%- if shop and features.compare is defined and features.compare %}
+          <li><a href="{{ route('cart.compare') }}">{{ t('front.compare') }}</a></li>
+          {%- endif %}
+        </ul>
+        {%- if languages|length > 1 %}
+        <p class="gpf-drawer__title">{{ t('front.language') }}</p>
+        <ul class="gpf-drawer__choices">{% for language in languages %}<li><a href="{{ language.url }}"{% if language.is_current %} aria-current="true"{% endif %}>{{ language.name }}</a></li>{% endfor %}</ul>
+        {%- endif %}
+        {%- if currencies|length > 1 %}
+        <p class="gpf-drawer__title">{{ t('front.currency') }}</p>
+        <ul class="gpf-drawer__choices">{% for item in currencies %}<li><a href="{{ item.url }}"{% if item.code == currency.code %} aria-current="true"{% endif %}>{{ item.code }}</a></li>{% endfor %}</ul>
+        {%- endif %}
+      </div>
+    </details>
+    <a class="gpf-brand" href="{{ route('front.home') }}" data-testid="gp247front-brand">
+      {%- if store.logo_url %}<img class="gpf-brand__logo" src="{{ store.logo_url }}" alt="{{ store.name }}">{% else %}{{ store.name }}{% endif -%}
+    </a>
+    {%- if shop %}
+    <form class="gpf-search" role="search" method="get" action="{{ route('front.search') }}">
+      <label class="gp247-sr-only" for="gpf-search">{{ t('front.search') }}</label>
+      <input id="gpf-search" type="search" name="keyword" value="{{ search_keyword if search_keyword is defined and search_keyword else '' }}" maxlength="100" placeholder="{{ t('front.search_placeholder') }}" data-testid="storefront-header-search">
+      <button type="submit" data-testid="storefront-header-search-submit"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-search"></use></svg><span class="gp247-sr-only">{{ t('front.search') }}</span></button>
+    </form>
+    <ul class="gpf-actions" data-testid="storefront-visitor">
+      {%- if compare_summary is defined and features.compare is defined and features.compare %}
+      <li class="gpf-actions__list"><a class="gpf-icon-button" href="{{ route('cart.compare') }}" title="{{ t('front.compare') }}" data-testid="storefront-visitor-compare"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-compare"></use></svg><span class="gp247-sr-only">{{ t('front.compare') }}</span> <span class="gpf-count" data-gp247-compare-count{% if compare_summary.count|int == 0 %} data-empty{% endif %}>{{ compare_summary.count }}</span></a></li>
+      {%- endif %}
+      {%- if wishlist_summary is defined and features.wishlist is defined and features.wishlist %}
+      <li class="gpf-actions__list"><a class="gpf-icon-button" href="{{ route('cart.wishlist') }}" title="{{ t('front.wishlist') }}" data-testid="storefront-visitor-wishlist"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-heart"></use></svg><span class="gp247-sr-only">{{ t('front.wishlist') }}</span> <span class="gpf-count" data-gp247-wishlist-count{% if wishlist_summary.count|int == 0 %} data-empty{% endif %}>{{ wishlist_summary.count }}</span></a></li>
+      {%- endif %}
+      {%- if is_logged_in %}
+      <li><a class="gpf-icon-button gpf-icon-button--on" href="{{ route('customer.index') }}" title="{{ customer.name or t('front.account') }}" data-testid="storefront-visitor-account"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-user"></use></svg><span class="gp247-sr-only">{{ customer.name or t('front.account') }}</span></a></li>
+      {%- else %}
+      <li><a class="gpf-icon-button" href="{{ route('customer.login') }}" title="{{ t('front.login') }}" data-testid="storefront-visitor-login"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-user"></use></svg><span class="gp247-sr-only">{{ t('front.login') }}</span></a></li>
+      {%- endif %}
+      <li><a class="gpf-icon-button" href="{{ route('cart') }}" title="{{ t('front.cart') }}" data-testid="storefront-visitor-cart"><svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-cart"></use></svg><span class="gp247-sr-only">{{ t('front.cart') }}</span>{% if cart_summary is defined and cart_summary %} <span class="gpf-count" data-gp247-cart-count{% if cart_summary.count|int == 0 %} data-empty{% endif %}>{{ cart_summary.count }}</span>{% endif %}</a></li>
+    </ul>
+    {%- endif %}
+  </div>
+</header>
+<nav class="gpf-nav" aria-label="{{ t('front.menu') }}">
+  <div class="gp247-container gpf-nav__inner">
+    {%- if tree %}
+    <ul class="gpf-nav__list" data-testid="storefront-header-categories">
+      {%- for category in tree[:7] %}
+      <li class="gpf-nav__item">
+        {#- A category with sub-categories opens them; a phone has them in its menu and shows the plain link here. #}
+        <a href="{{ category.url }}"{% if category.children %} class="gpf-nav__direct"{% endif %} data-testid="storefront-header-category">{{ category.name }}</a>
+        {%- if category.children %}
+        <details class="gpf-nav__menu" name="gpf-menu" data-gp247-menu>
+          <summary data-testid="gp247front-category-menu">{{ category.name }}<svg class="gpf-icon" aria-hidden="true"><use href="#gpf-i-down"></use></svg></summary>
+          <ul class="gpf-nav__sub">
+            <li><a class="gpf-nav__whole" href="{{ category.url }}">{{ category.name }}</a></li>
+            {%- for child in category.children %}
+            <li><a href="{{ child.url }}">{{ child.name }}</a>
+              {%- if child.children %}
+              <ul class="gpf-nav__deep">{% for deep in child.children %}<li><a href="{{ deep.url }}">{{ deep.name }}</a></li>{% endfor %}</ul>
+              {%- endif %}
+            </li>
+            {%- endfor %}
+          </ul>
+        </details>
+        {%- endif %}
+      </li>
+      {%- endfor %}
+      {%- if tree|length > 7 %}
+      <li class="gpf-nav__item"><a href="{{ route('category.all') }}" data-testid="storefront-header-all-categories">{{ t('front.all_categories') }}</a></li>
+      {%- endif %}
+    </ul>
+    {%- endif %}
+    <ul class="gpf-nav__list gpf-nav__list--links">
+      {%- if not tree %}
+      <li class="gpf-nav__item"><a href="{{ route('front.home') }}">{{ t('front.home') }}</a></li>
+      {%- endif %}
+      {%- for link in links if link.group == "menu" %}
+      <li class="gpf-nav__item"><a href="{{ link.url }}" target="{{ link.target }}"{% if link.target == "_blank" %} rel="noopener"{% endif %}>{{ link.title }}</a></li>
+      {%- endfor %}
+      {%- for page in pages %}
+      <li class="gpf-nav__item"><a href="{{ page.url }}">{{ page.title }}</a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</nav>
+{%- if shop %}
+<p class="gp247-list-message gpf-toast" data-gp247-list-message data-gp247-cart-message aria-live="polite" data-testid="storefront-list-message"></p>
+{%- endif %}

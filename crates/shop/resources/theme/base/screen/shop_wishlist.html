@@ -1,0 +1,24 @@
+{#- S08 wish list: the shopper's products as cards, in the order they were added. Every change is a POST form with the
+    CSRF field, so the page works without JavaScript. -#}
+{% extends "layout.html" %}
+{% block head %}
+{%- if shop_script_url is defined %}<script src="{{ shop_script_url }}" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<section class="gp247-listing gp247-wishlist" data-gp247-region="wishlist" data-testid="storefront-wishlist">
+  <h1 class="gp247-title">{{ title }}</h1>
+  {%- if wishlist.items %}
+  {%- set list_region = "wishlist" %}
+  <div class="gp247-grid">
+    {%- for product in wishlist.items %}{% include "components/shop_product_card.html" %}{% endfor %}
+  </div>
+  <form method="post" action="{{ route('cart.wishlist_clear') }}" data-gp247-ajax>
+    {{ csrf_field() }}
+    <input type="hidden" name="region" value="wishlist">
+    <button type="submit" class="gp247-button gp247-button--danger" data-testid="storefront-wishlist-clear">{{ t('cart.list_clear') }}</button>
+  </form>
+  {%- else %}
+  <p class="gp247-empty" data-testid="storefront-wishlist-empty">{{ t('front.no_item') }}</p>
+  {%- endif %}
+</section>
+{% endblock %}

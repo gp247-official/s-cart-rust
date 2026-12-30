@@ -1,0 +1,4 @@
+# cargo-nextest settings shared by developers and agents.
+# JUnit report: machine-readable results read by the AI-DLC test log (target/nextest/<profile>/junit.xml).
+[profile.default.junit]
+path = "junit.xml"

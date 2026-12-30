@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="{{ store.locale }}"><head><meta charset="utf-8"><title>{{ title }}</title>
+<link rel="stylesheet" href="{{ asset('css/mini.css') }}"></head>
+<body data-theme="full 1.0" style="--primary: {{ theme.options.primary_color }}">
+<div class="mini-header">{{ blocks.header }}</div>
+<div class="mini-top">{{ blocks.top }}</div>
+<main>{% block main %}{% endblock %}</main>
+<div class="mini-bottom">{{ blocks.bottom }}</div>
+<footer><a href="{{ route('front.home') }}">{{ t('front.home') }}</a></footer>
+</body></html>

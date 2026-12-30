@@ -1,0 +1,205 @@
+{
+    "rule": "An order discount is split across lines in proportion to line totals; each share rounded to 2, the last line takes the remainder; capped at the subtotal; every share stays within [0, its line] (a remainder outside that range is clamped and the difference moved back to the earlier lines, next-to-last first)",
+    "trace": [
+        "US-CMP-002",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Library/Helpers/cart_store.php gp247_allocate_discount, gp247_allocate_discount_bound_last",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "three equal lines share 10.00 and the last takes the cent",
+            "input": {
+                "line_totals": [
+                    "10.00",
+                    "10.00",
+                    "10.00"
+                ],
+                "discount": "10.00"
+            },
+            "expected": {
+                "shares": [
+                    "3.33",
+                    "3.33",
+                    "3.34"
+                ]
+            }
+        },
+        {
+            "name": "proportional to line totals",
+            "input": {
+                "line_totals": [
+                    "30.00",
+                    "70.00"
+                ],
+                "discount": "15.00"
+            },
+            "expected": {
+                "shares": [
+                    "4.50",
+                    "10.50"
+                ]
+            }
+        },
+        {
+            "name": "discount larger than the lines is capped",
+            "input": {
+                "line_totals": [
+                    "20.00",
+                    "5.00"
+                ],
+                "discount": "40.00"
+            },
+            "expected": {
+                "shares": [
+                    "20.00",
+                    "5.00"
+                ]
+            }
+        },
+        {
+            "name": "no discount gives zero shares",
+            "input": {
+                "line_totals": [
+                    "10.00",
+                    "20.00"
+                ],
+                "discount": "0"
+            },
+            "expected": {
+                "shares": [
+                    "0.00",
+                    "0.00"
+                ]
+            }
+        },
+        {
+            "name": "negative discount gives zero shares",
+            "input": {
+                "line_totals": [
+                    "10.00"
+                ],
+                "discount": "-5.00"
+            },
+            "expected": {
+                "shares": [
+                    "0.00"
+                ]
+            }
+        },
+        {
+            "name": "zero subtotal gives zero shares",
+            "input": {
+                "line_totals": [
+                    "0.00",
+                    "0.00"
+                ],
+                "discount": "5.00"
+            },
+            "expected": {
+                "shares": [
+                    "0.00",
+                    "0.00"
+                ]
+            }
+        },
+        {
+            "name": "single line takes the whole discount",
+            "input": {
+                "line_totals": [
+                    "49.90"
+                ],
+                "discount": "7.25"
+            },
+            "expected": {
+                "shares": [
+                    "7.25"
+                ]
+            }
+        },
+        {
+            "name": "no lines",
+            "input": {
+                "line_totals": [],
+                "discount": "5.00"
+            },
+            "expected": {
+                "shares": []
+            }
+        },
+        {
+            "name": "midpoint share 0.125 rounds away from zero",
+            "input": {
+                "line_totals": [
+                    "1.00",
+                    "7.00"
+                ],
+                "discount": "1.00"
+            },
+            "expected": {
+                "shares": [
+                    "0.13",
+                    "0.87"
+                ]
+            }
+        },
+        {
+            "name": "JPY lines",
+            "input": {
+                "line_totals": [
+                    "1980",
+                    "3960",
+                    "600"
+                ],
+                "discount": "500"
+            },
+            "expected": {
+                "shares": [
+                    "151.38",
+                    "302.75",
+                    "45.87"
+                ]
+            }
+        },
+        {
+            "name": "a tiny last line never goes negative: it gets zero and the line before gives the cent back",
+            "input": {
+                "line_totals": [
+                    "1.00",
+                    "1.00",
+                    "1.00",
+                    "0.01"
+                ],
+                "discount": "0.50"
+            },
+            "expected": {
+                "shares": [
+                    "0.17",
+                    "0.17",
+                    "0.16",
+                    "0.00"
+                ]
+            }
+        },
+        {
+            "name": "a small last line never takes more than its own amount: the line before takes the rest",
+            "input": {
+                "line_totals": [
+                    "0.04",
+                    "0.04",
+                    "0.04",
+                    "0.01"
+                ],
+                "discount": "0.11"
+            },
+            "expected": {
+                "shares": [
+                    "0.03",
+                    "0.03",
+                    "0.04",
+                    "0.01"
+                ]
+            }
+        }
+    ]
+}

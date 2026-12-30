@@ -1,0 +1,32 @@
+{#- Page customers get while the owner keeps the store closed (ADR-storefront-maintenance-mode). An application may
+    replace it with `resources/views/vendor/front/maintenance.html`. -#}
+<!doctype html>
+<html lang="{{ locale }}"{% if is_rtl %} dir="rtl"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}{% if store.name %} | {{ store.name }}{% endif %}</title>
+{%- if store.icon %}
+<link rel="icon" href="{{ store.icon }}">
+{%- endif %}
+<link rel="stylesheet" href="{{ stylesheet }}">
+<style>.gp247-maintenance { max-width: 40rem; margin: 12vh auto 0; text-align: center; } .gp247-maintenance .gp247-brand__logo { display: inline-block; }</style>
+</head>
+<body class="gp247-body">
+<main class="gp247-main gp247-maintenance" data-testid="storefront-maintenance">
+  <div class="gp247-container">
+    {%- if store.logo %}
+    <h1><img class="gp247-brand__logo" src="{{ store.logo }}" alt="{{ store.name or title }}"></h1>
+    {%- elif store.name %}
+    <h1>{{ store.name }}</h1>
+    {%- endif %}
+    {%- if content %}
+    <div class="gp247-maintenance__content">{{ content|safe }}{# gp247-raw-ok: cleaned by cms::maintenance_texts #}</div>
+    {%- else %}
+    <h2>{{ title }}</h2>
+    <p>{{ text }}</p>
+    {%- endif %}
+  </div>
+</main>
+</body>
+</html>

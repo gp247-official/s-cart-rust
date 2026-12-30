@@ -1,0 +1,16 @@
+{#- F01 home: the store's banners, then the blocks other crates contribute data for (`block_data.<name>` rendered with
+    `blocks/<name>.html`, e.g. the shop's new products). A block an administrator placed on this page
+    (`placed_blocks`) shows where it was placed, not here again. -#}
+{% extends "layout.html" %}
+{% block main %}
+<section class="gp247-home">
+  {%- if 'banner_image' not in placed_blocks %}
+  {% include "blocks/banner_image.html" %}
+  {%- endif %}
+  {%- if block_data is defined and block_data %}
+  {%- for name in block_data|list|sort if name not in placed_blocks %}
+  {% include "blocks/" ~ name ~ ".html" ignore missing %}
+  {%- endfor %}
+  {%- endif %}
+</section>
+{% endblock %}

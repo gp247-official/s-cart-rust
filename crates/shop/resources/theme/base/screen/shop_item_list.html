@@ -1,0 +1,12 @@
+{#- S10 list of categories or brands. -#}
+{% extends "layout.html" %}
+{% block main %}
+<section class="gp247-items" data-testid="storefront-item-list">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <ul class="gp247-items__list">
+    {%- for item in itemsList %}
+    <li><a href="{{ item.url }}">{% if item.image_url %}<img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">{% endif %}{{ item.name }}</a></li>
+    {%- endfor %}
+  </ul>
+</section>
+{% endblock %}

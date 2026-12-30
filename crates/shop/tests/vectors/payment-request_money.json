@@ -1,0 +1,486 @@
+{
+    "rule": "Payment request money: amounts round half away from zero to the currency precision (catalog VND 0, USD 2, JPY 0; unknown code 2); status from settled vs amount (cancelled wins); one movement is refused in the order not-taking-money / purpose unavailable / exceeds outstanding / refund exceeds collected unless confirmed by a gateway (then kept, reconciled, settled floored at 0); refundable = collected − its refunds (floored at 0); a store without its own domain is served by the root.",
+    "trace": "US-payment-request-movement-ledger, US-payment-request-confirmed-money, US-payment-request-gateway-refund, US-payment-request-public-pay-page, ADR-payment-request-movement-seam",
+    "php_source": "PaymentCurrency::round/precision/same and PaymentRequestService::deriveStatus run for real; recordMovement checks, refundableAmount, servingStoreId arithmetic copied (they need the database)",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "VND rounds to units",
+            "kind": "round",
+            "input": {
+                "amount": "150000.4",
+                "currency": "VND"
+            },
+            "expected": {
+                "amount": "150000",
+                "precision": 0
+            }
+        },
+        {
+            "name": "VND half away",
+            "kind": "round",
+            "input": {
+                "amount": "1500.5",
+                "currency": "VND"
+            },
+            "expected": {
+                "amount": "1501",
+                "precision": 0
+            }
+        },
+        {
+            "name": "USD 2 places",
+            "kind": "round",
+            "input": {
+                "amount": "12.345",
+                "currency": "USD"
+            },
+            "expected": {
+                "amount": "12.35",
+                "precision": 2
+            }
+        },
+        {
+            "name": "USD 0.125 half away",
+            "kind": "round",
+            "input": {
+                "amount": "0.125",
+                "currency": "USD"
+            },
+            "expected": {
+                "amount": "0.13",
+                "precision": 2
+            }
+        },
+        {
+            "name": "USD 2.675",
+            "kind": "round",
+            "input": {
+                "amount": "2.675",
+                "currency": "USD"
+            },
+            "expected": {
+                "amount": "2.68",
+                "precision": 2
+            }
+        },
+        {
+            "name": "unknown code uses 2",
+            "kind": "round",
+            "input": {
+                "amount": "9.999",
+                "currency": "EUR"
+            },
+            "expected": {
+                "amount": "10",
+                "precision": 2
+            }
+        },
+        {
+            "name": "tiny VND rounds to zero",
+            "kind": "round",
+            "input": {
+                "amount": "0.4",
+                "currency": "VND"
+            },
+            "expected": {
+                "amount": "0",
+                "precision": 0
+            }
+        },
+        {
+            "name": "status: nothing yet",
+            "kind": "status",
+            "input": {
+                "settled": "0",
+                "amount": "100",
+                "cancelled": false
+            },
+            "expected": {
+                "status": "open"
+            }
+        },
+        {
+            "name": "status: one cent",
+            "kind": "status",
+            "input": {
+                "settled": "0.01",
+                "amount": "100",
+                "cancelled": false
+            },
+            "expected": {
+                "status": "partially_settled"
+            }
+        },
+        {
+            "name": "status: exactly the amount",
+            "kind": "status",
+            "input": {
+                "settled": "100",
+                "amount": "100",
+                "cancelled": false
+            },
+            "expected": {
+                "status": "settled"
+            }
+        },
+        {
+            "name": "status: overpaid",
+            "kind": "status",
+            "input": {
+                "settled": "130",
+                "amount": "100",
+                "cancelled": false
+            },
+            "expected": {
+                "status": "settled"
+            }
+        },
+        {
+            "name": "status: cancelled",
+            "kind": "status",
+            "input": {
+                "settled": "0",
+                "amount": "100",
+                "cancelled": true
+            },
+            "expected": {
+                "status": "cancelled"
+            }
+        },
+        {
+            "name": "status: VND partial",
+            "kind": "status",
+            "input": {
+                "settled": "50000",
+                "amount": "150000",
+                "cancelled": false
+            },
+            "expected": {
+                "status": "partially_settled"
+            }
+        },
+        {
+            "name": "movement: manual collect settles",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "60",
+                "settled": "40",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "100",
+                "reconciled": false,
+                "notify_owner": true
+            }
+        },
+        {
+            "name": "movement: manual over the amount is refused",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "60.01",
+                "settled": "40",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": "exceeds_outstanding"
+            }
+        },
+        {
+            "name": "movement: allow_over accepts more",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "70",
+                "settled": "40",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": true,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "110",
+                "reconciled": false,
+                "notify_owner": true
+            }
+        },
+        {
+            "name": "movement: expired refuses first",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "500",
+                "settled": "0",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": false,
+                "settleable": false,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": "no_longer_takes_money"
+            }
+        },
+        {
+            "name": "movement: orphan purpose refuses by hand",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "10",
+                "settled": "0",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": false,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": "purpose_unavailable"
+            }
+        },
+        {
+            "name": "movement: refund over collected is refused",
+            "kind": "movement",
+            "input": {
+                "type": "refund",
+                "amount": "10.01",
+                "settled": "10",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": "refund_exceeds_collected"
+            }
+        },
+        {
+            "name": "movement: confirmed late overpayment is kept",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "130",
+                "settled": "0",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": false,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": true
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "130",
+                "reconciled": true,
+                "notify_owner": true
+            }
+        },
+        {
+            "name": "movement: confirmed money of an orphan purpose",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "100",
+                "settled": "0",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": false,
+                "allow_over": false,
+                "confirmed": true
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "100",
+                "reconciled": true,
+                "notify_owner": false
+            }
+        },
+        {
+            "name": "movement: confirmed refund floors at zero",
+            "kind": "movement",
+            "input": {
+                "type": "refund",
+                "amount": "50",
+                "settled": "20",
+                "request_amount": "100",
+                "currency": "USD",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": true
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "0",
+                "reconciled": true,
+                "notify_owner": true
+            }
+        },
+        {
+            "name": "movement: VND rounds before checking",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "150000.4",
+                "settled": "0",
+                "request_amount": "150000",
+                "currency": "VND",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": false
+            },
+            "expected": {
+                "refused": null,
+                "settled_after": "150000",
+                "reconciled": false,
+                "notify_owner": true
+            }
+        },
+        {
+            "name": "movement: zero after rounding is refused",
+            "kind": "movement",
+            "input": {
+                "type": "collect",
+                "amount": "0.4",
+                "settled": "0",
+                "request_amount": "150000",
+                "currency": "VND",
+                "accepts_money": true,
+                "settleable": true,
+                "allow_over": false,
+                "confirmed": true
+            },
+            "expected": {
+                "refused": "amount_not_positive"
+            }
+        },
+        {
+            "name": "refundable: no refunds",
+            "kind": "refundable",
+            "input": {
+                "collected": "80",
+                "refunds": []
+            },
+            "expected": {
+                "left": "80"
+            }
+        },
+        {
+            "name": "refundable: one partial refund",
+            "kind": "refundable",
+            "input": {
+                "collected": "80",
+                "refunds": [
+                    "30"
+                ]
+            },
+            "expected": {
+                "left": "50"
+            }
+        },
+        {
+            "name": "refundable: fully refunded",
+            "kind": "refundable",
+            "input": {
+                "collected": "80",
+                "refunds": [
+                    "50",
+                    "30"
+                ]
+            },
+            "expected": {
+                "left": "0"
+            }
+        },
+        {
+            "name": "refundable: over-refunded floors at zero",
+            "kind": "refundable",
+            "input": {
+                "collected": "80",
+                "refunds": [
+                    "90"
+                ]
+            },
+            "expected": {
+                "left": "0"
+            }
+        },
+        {
+            "name": "serving store: root serves itself",
+            "kind": "serving_store",
+            "input": {
+                "store_id": "1",
+                "has_domain": null
+            },
+            "expected": {
+                "serving": "1"
+            }
+        },
+        {
+            "name": "serving store: empty means root",
+            "kind": "serving_store",
+            "input": {
+                "store_id": "",
+                "has_domain": null
+            },
+            "expected": {
+                "serving": "1"
+            }
+        },
+        {
+            "name": "serving store: store with its own domain",
+            "kind": "serving_store",
+            "input": {
+                "store_id": "s2",
+                "has_domain": true
+            },
+            "expected": {
+                "serving": "s2"
+            }
+        },
+        {
+            "name": "serving store: store without domain is served by root",
+            "kind": "serving_store",
+            "input": {
+                "store_id": "s2",
+                "has_domain": false
+            },
+            "expected": {
+                "serving": "1"
+            }
+        },
+        {
+            "name": "serving store: unknown store serves itself",
+            "kind": "serving_store",
+            "input": {
+                "store_id": "gone",
+                "has_domain": null
+            },
+            "expected": {
+                "serving": "gone"
+            }
+        }
+    ]
+}

@@ -1,0 +1,207 @@
+{
+    "rule": "total = subtotal + tax + shipping + other_fee − discount (+ unknown codes); discount rows capped at the subtotal before summing (shipping and fees still charged), so the total is never negative; every stored value is a non-negative magnitude; a received row never counts",
+    "trace": [
+        "US-CMP-002",
+        "US-CMP-public-release-migration-contract",
+        "US-compat-foundation-domain-port-verified"
+    ],
+    "php_source": "vendor/gp247/shop/src/Models/ShopOrderTotal.php computeTotals (SIGN_MAP, signOf)",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "goods only",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "100.00",
+                        "rate": "0"
+                    }
+                ],
+                "rows": []
+            },
+            "expected": {
+                "subtotal": "100.00",
+                "tax": "0.00",
+                "total": "100.00"
+            }
+        },
+        {
+            "name": "goods, tax, shipping",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "100.00",
+                        "rate": "10"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "shipping",
+                        "value": "5.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "100.00",
+                "tax": "10.00",
+                "total": "115.00"
+            }
+        },
+        {
+            "name": "discount before tax on two rates",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "100.00",
+                        "rate": "10"
+                    },
+                    {
+                        "subtotal": "50.00",
+                        "rate": "8"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "discount",
+                        "value": "15.00"
+                    },
+                    {
+                        "code": "shipping",
+                        "value": "7.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "150.00",
+                "tax": "12.60",
+                "total": "154.60"
+            }
+        },
+        {
+            "name": "fee and unknown plugin code add to the total",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "80.00",
+                        "rate": "0"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "other_fee",
+                        "value": "2.50"
+                    },
+                    {
+                        "code": "gift_wrap",
+                        "value": "3.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "80.00",
+                "tax": "0.00",
+                "total": "85.50"
+            }
+        },
+        {
+            "name": "legacy received row is not part of the total",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "60.00",
+                        "rate": "0"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "received",
+                        "value": "60.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "60.00",
+                "tax": "0.00",
+                "total": "60.00"
+            }
+        },
+        {
+            "name": "discount above the goods is capped at the goods, so the total never goes negative",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "20.00",
+                        "rate": "10"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "discount",
+                        "value": "25.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "20.00",
+                "tax": "0.00",
+                "total": "0.00"
+            }
+        },
+        {
+            "name": "shipping is still charged when the discount covers all the goods",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "20.00",
+                        "rate": "10"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "discount",
+                        "value": "25.00"
+                    },
+                    {
+                        "code": "shipping",
+                        "value": "5.00"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "20.00",
+                "tax": "0.00",
+                "total": "5.00"
+            }
+        },
+        {
+            "name": "JPY order",
+            "input": {
+                "lines": [
+                    {
+                        "subtotal": "1980",
+                        "rate": "10"
+                    },
+                    {
+                        "subtotal": "3960",
+                        "rate": "8"
+                    }
+                ],
+                "rows": [
+                    {
+                        "code": "discount",
+                        "value": "500"
+                    },
+                    {
+                        "code": "shipping",
+                        "value": "700"
+                    }
+                ]
+            },
+            "expected": {
+                "subtotal": "5940.00",
+                "tax": "471.46",
+                "total": "6611.46"
+            }
+        }
+    ]
+}

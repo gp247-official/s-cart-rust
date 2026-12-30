@@ -1,0 +1,10 @@
+{#- Breadcrumb trail; the last item has no link. -#}
+{%- if breadcrumbs %}
+<nav class="gp247-breadcrumb" aria-label="breadcrumb">
+  <ol class="gp247-breadcrumb__list">
+    {%- for item in breadcrumbs %}
+    <li class="gp247-breadcrumb__item">{% if item.url and not loop.last %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}<span aria-current="page">{{ item.title }}</span>{% endif %}</li>
+    {%- endfor %}
+  </ol>
+</nav>
+{%- endif %}

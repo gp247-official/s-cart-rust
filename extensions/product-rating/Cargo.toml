@@ -1,0 +1,26 @@
+[package]
+name = "gp247-product-rating"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Product ratings and reviews for S-Cart: customers rate what they bought, the shop moderates and answers; bundled into the binary."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_product_rating"
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database"] }
+gp247-core.workspace = true
+gp247-front.workspace = true
+gp247-shop.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+gp247-core = { workspace = true, features = ["testing"] }
+gp247-front = { workspace = true, features = ["testing"] }
+laravel-rust = { workspace = true, features = ["database-postgres"] }

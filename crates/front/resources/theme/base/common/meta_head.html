@@ -1,0 +1,42 @@
+{#- SEO head of the page, decided by the platform before rendering (`seo`, ADR-seo-head-resolution). A template
+    overriding this file prints the same variables; it never computes canonical, robots or hreflang itself. -#}
+<title>{{ seo.title }}</title>
+{%- if seo.robots %}
+<meta name="robots" content="{{ seo.robots }}">
+{%- endif %}
+<link rel="canonical" href="{{ seo.canonical }}">
+{%- if seo.description %}
+<meta name="description" content="{{ seo.description }}">
+{%- endif %}
+{%- if seo.keywords %}
+<meta name="keywords" content="{{ seo.keywords }}">
+{%- endif %}
+{%- if seo.verification.google %}
+<meta name="google-site-verification" content="{{ seo.verification.google }}">
+{%- endif %}
+{%- if seo.verification.bing %}
+<meta name="msvalidate.01" content="{{ seo.verification.bing }}">
+{%- endif %}
+<meta property="og:url" content="{{ seo.og.url }}">
+<meta property="og:type" content="{{ seo.og.type }}">
+<meta property="og:title" content="{{ seo.og.title }}">
+{%- if seo.og.description %}
+<meta property="og:description" content="{{ seo.og.description }}">
+{%- endif %}
+{%- if seo.og.image %}
+<meta property="og:image" content="{{ seo.og.image }}">
+{%- endif %}
+{%- for alternate in seo.alternates %}
+<link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.href }}">
+{%- endfor %}
+<meta name="twitter:card" content="{{ seo.twitter.card }}">
+<meta name="twitter:title" content="{{ seo.twitter.title }}">
+{%- if seo.twitter.description %}
+<meta name="twitter:description" content="{{ seo.twitter.description }}">
+{%- endif %}
+{%- if seo.twitter.image %}
+<meta name="twitter:image" content="{{ seo.twitter.image }}">
+{%- endif %}
+{%- for block in seo.jsonld %}
+<script type="application/ld+json">{{ block|tojson }}</script>
+{%- endfor %}

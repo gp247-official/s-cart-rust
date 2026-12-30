@@ -1,0 +1,4 @@
+{#- One-time messages (success, error, warning, info). -#}
+{%- for message in flash_messages %}
+<div class="gp247-notice gp247-notice--{{ message.kind }}" role="status" data-testid="frontend-template-dev-notice">{{ message.text }}</div>
+{%- endfor %}

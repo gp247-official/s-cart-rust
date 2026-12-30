@@ -1,0 +1,4 @@
+{% extends "layout.html" %}
+{% macro badge(text) %}<span class="badge">{{ text|upper }}</span>{% endmacro %}
+{% block main %}<h1 class="mini-home">{{ store.name }}</h1>{{ badge("new") }}
+<p class="banner-count">{{ banners|length }} banner(s)</p>{% endblock %}

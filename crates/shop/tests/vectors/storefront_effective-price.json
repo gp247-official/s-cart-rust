@@ -1,0 +1,672 @@
+{
+    "source": "vendor/gp247/shop/src/Models/ShopProduct.php sha1=867b75653c43c6265728ce213f34d132c79ce51c (getFinalPrice ~L197, getRetailPrice ~L213, applyPriceResolvers, getPercentDiscount ~L514, processPromotionPrice ~L696-708); vendor/gp247/shop/src/Library/Helpers/cart_store.php sha1=b24b51008b6844e7f5b2588e7802fec3dd6da4a7 (gp247_cart_options_price L19-31; unit price = getFinalPrice() + options price at L171-172, CheckoutService L475, CartResource L66); vendor/gp247/shop/src/Views/templates/GP247Front/common/shop_show_price.blade.php sha1=d4b422eba1445bbbce403a682744d5cae71fe145 (price-old shown when $price != $priceFinal); vendor/gp247/shop/src/Views/templates/GP247Front/blocks/shop_product_promotion.blade.php sha1=478cb2e31bd80eea79505a6989ba2ac278e0ba91 (-{{ getPercentDiscount() }}% badge, L51); vendor/gp247/shop/src/Admin/Database/Migrations/00_00_00_create_tables_shop.php sha1=3b4cb1aeac8e871646e7788fbab50f64d28adf93 (shop_product_promotion: price_promotion decimal(15,2), date_start/date_end timestamp nullable, status_promotion int default 1); generated 2026-12-09 with PHP 8.3.32 by a verbatim copy of the arithmetic (no DB, no Eloquent)",
+    "notes": [
+        "Promotion is active iff (date_end === null OR date_end >= date(\"Y-m-d\")) AND (date_start === null OR date_start <= date(\"Y-m-d H:i:s\")) AND (int) status_promotion === 1 (ShopProduct.php L700-702). Both comparisons are PHP STRING comparisons of the DB value (\"Y-m-d H:i:s\") against today/now: date_end is effectively compared to the START of today, so a promotion whose date_end is any time today stays active until midnight (end day inclusive, time of day ignored); date_start is compared to the full current datetime, inclusive. The SQL filters (buildQuery L1337, orderByFinalPrice L637, SearchDocument::forProducts) use the same two bounds.",
+        "Timezone: date() uses PHP default timezone = config(\"app.timezone\") (env APP_TIMEZONE, default \"UTC\"; no per-store timezone). The stored timestamps are compared as wall-clock strings in that timezone. A Rust port should compare in the app timezone: active iff date_end is null or date_end >= today 00:00:00 (local) and date_start is null or date_start <= now (local).",
+        "Retail / final price: processPromotionPrice() returns the raw price_promotion string or -1; getRetailPrice() = (float)(promotion != -1 ? promotion : price). Any active promotion price is used as-is, even 0.00 (product becomes free) or HIGHER than the list price (no min()). getFinalPrice() = applyPriceResolvers(retail): extension resolvers may only LOWER it (none registered in these vectors). A price_promotion string equal to -1 would read as \"no promotion\" (loose != -1) — not covered, admin input rejects negatives.",
+        "unit_price = getFinalPrice() + gp247_cart_options_price(options) (cart_store.php L171-172; CheckoutService.php L475 and CartResource.php L66 wrap it in gp247_currency_value = * exchange rate, 1 for the base currency). Options price is the sum of the second \"__\" segment of each option string (add_price rebuilt server-side from shop_product_attribute; may be negative if the admin stored a negative add_price). PHP computes in float; values here formatted with 2 decimals.",
+        "price_old: the GP247Front views shop_show_price(.detail).blade.php show the struck-through list price only when $price != $priceFinal (loose numeric compare of the \"100.00\" string and the float); null here means the old price is not shown. With a promotion higher than the list price the \"old\" price shown is the LOWER list price.",
+        "percent_discount = round((($this->price - $this->getFinalPrice()) / $this->price) * 100) (ShopProduct.php L514-517), rendered as \"-{{ value }}%\" in blocks/shop_product_promotion.blade.php L51. PHP round() with 0 places = half away from zero, and PHP 8.3 round() pre-rounds the float to 15 significant digits first, so float noise like 14.499999999999993 (10 -> 8.55) rounds to 15 — it behaves like exact decimal arithmetic ((price - final) * 100 / price in Decimal, round half away from zero) EXCEPT in rare cases where the f64 result is further below .5 than the pre-rounding absorbs: 30 of the 2,001,000 cent pairs with price <= 20.00 differ (e.g. 1.20 -> 1.11: exact 7.5 -> 8, PHP 7; 6.00 -> 5.73: exact 4.5 -> 5, PHP 4); with whole-unit prices <= 2000 no pair differs. Bit-exact parity needs f64 arithmetic in PHP order ((price - final) / price * 100) plus an emulation of PHP 8.3 round() pre-rounding; PHP 8.4 changed round() again, so these vectors are PHP 8.3 specific for those quirk cases. A naive f64 .round() is WRONG more often (0.08 -> 0.07 gives 12 instead of PHP 13). Negative when the promotion is higher than the price. No guard: price 0 throws DivisionByZeroError in PHP 8 (percent_discount null + percent_discount_php_error); the GP247Front promotion block has no guard (it lists only products with a running promotion), the ribbon of another template guards with price > 0 && final < price and shows 0 otherwise.",
+        "Percent is computed from the list price and the final price only (add_prices are not part of it)."
+    ],
+    "cases": [
+        {
+            "name": "no promotion",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": null,
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "active promotion, no dates",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "active promotion with add_prices",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-01 00:00:00",
+                "date_end": "2026-12-31 23:59:59"
+            },
+            "add_prices": [
+                "10.00",
+                "5.50"
+            ],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "95.50",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "status_promotion 0 (switched off)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 0,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "status_promotion 2 (not exactly 1)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 2,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "date_end yesterday 23:59:59",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": "2026-12-08 23:59:59"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "date_end today 00:00:00 (still active all day)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": "2026-12-09 00:00:00"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_end today 00:00:00, now 23:59:59",
+            "now": "2026-12-09 23:59:59",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": "2026-12-09 00:00:00"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_end today 09:00:00, now 10:00 (time of day ignored)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": "2026-12-09 09:00:00"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_end tomorrow",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": "2026-12-10 00:00:00"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_start later today",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-09 12:00:00",
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "date_start earlier today",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-09 09:59:59",
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_start exactly now (inclusive)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-09 10:00:00",
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "80.00",
+                "promotion_active": true,
+                "unit_price": "80.00",
+                "price_old": "100.00",
+                "percent_discount": 20
+            }
+        },
+        {
+            "name": "date_start tomorrow",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-10 00:00:00",
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "window ended and not started (both bounds fail)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 1,
+                "date_start": "2026-12-10 00:00:00",
+                "date_end": "2026-12-08 00:00:00"
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "promotion price 0 (free)",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "0.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "0.00",
+                "promotion_active": true,
+                "unit_price": "0.00",
+                "price_old": "100.00",
+                "percent_discount": 100
+            }
+        },
+        {
+            "name": "promotion price higher than price",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "120.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "120.00",
+                "promotion_active": true,
+                "unit_price": "120.00",
+                "price_old": "100.00",
+                "percent_discount": -20
+            }
+        },
+        {
+            "name": "promotion price equal to price",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "100.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": true,
+                "unit_price": "100.00",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "inactive promotion with add_prices",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "80.00",
+                "status_promotion": 0,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [
+                "10.00",
+                "5.50"
+            ],
+            "expected": {
+                "retail": "100.00",
+                "promotion_active": false,
+                "unit_price": "115.50",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "no promotion, add_prices empty",
+            "now": "2026-12-09 10:00:00",
+            "price": "49.99",
+            "promotion": null,
+            "add_prices": [],
+            "expected": {
+                "retail": "49.99",
+                "promotion_active": false,
+                "unit_price": "49.99",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "negative add_price from the attribute row",
+            "now": "2026-12-09 10:00:00",
+            "price": "50.00",
+            "promotion": null,
+            "add_prices": [
+                "-5.00",
+                "2.25"
+            ],
+            "expected": {
+                "retail": "50.00",
+                "promotion_active": false,
+                "unit_price": "47.25",
+                "price_old": null,
+                "percent_discount": 0
+            }
+        },
+        {
+            "name": "percent rounds .5 up: 100 -> 66.50 = 33.5%",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "66.50",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "66.50",
+                "promotion_active": true,
+                "unit_price": "66.50",
+                "price_old": "100.00",
+                "percent_discount": 34
+            }
+        },
+        {
+            "name": "percent 100 -> 67 = 33%",
+            "now": "2026-12-09 10:00:00",
+            "price": "100.00",
+            "promotion": {
+                "price_promotion": "67.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "67.00",
+                "promotion_active": true,
+                "unit_price": "67.00",
+                "price_old": "100.00",
+                "percent_discount": 33
+            }
+        },
+        {
+            "name": "percent 3 -> 2 = 33.33%",
+            "now": "2026-12-09 10:00:00",
+            "price": "3.00",
+            "promotion": {
+                "price_promotion": "2.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "2.00",
+                "promotion_active": true,
+                "unit_price": "2.00",
+                "price_old": "3.00",
+                "percent_discount": 33
+            }
+        },
+        {
+            "name": "percent 3 -> 1 = 66.67%",
+            "now": "2026-12-09 10:00:00",
+            "price": "3.00",
+            "promotion": {
+                "price_promotion": "1.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "1.00",
+                "promotion_active": true,
+                "unit_price": "1.00",
+                "price_old": "3.00",
+                "percent_discount": 67
+            }
+        },
+        {
+            "name": "percent float noise: 10 -> 8.55 = 14.5% (float 14.4999...)",
+            "now": "2026-12-09 10:00:00",
+            "price": "10.00",
+            "promotion": {
+                "price_promotion": "8.55",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "8.55",
+                "promotion_active": true,
+                "unit_price": "8.55",
+                "price_old": "10.00",
+                "percent_discount": 15
+            }
+        },
+        {
+            "name": "percent 0.30 -> 0.15 = 50%",
+            "now": "2026-12-09 10:00:00",
+            "price": "0.30",
+            "promotion": {
+                "price_promotion": "0.15",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "0.15",
+                "promotion_active": true,
+                "unit_price": "0.15",
+                "price_old": "0.30",
+                "percent_discount": 50
+            }
+        },
+        {
+            "name": "percent 19.99 -> 9.99",
+            "now": "2026-12-09 10:00:00",
+            "price": "19.99",
+            "promotion": {
+                "price_promotion": "9.99",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "9.99",
+                "promotion_active": true,
+                "unit_price": "9.99",
+                "price_old": "19.99",
+                "percent_discount": 50
+            }
+        },
+        {
+            "name": "percent float noise: 0.08 -> 0.07 = 12.5% (f64 12.4999..., PHP 13, naive f64 round 12)",
+            "now": "2026-12-09 10:00:00",
+            "price": "0.08",
+            "promotion": {
+                "price_promotion": "0.07",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "0.07",
+                "promotion_active": true,
+                "unit_price": "0.07",
+                "price_old": "0.08",
+                "percent_discount": 13
+            }
+        },
+        {
+            "name": "percent PHP quirk: 1.20 -> 1.11 = 7.5% exact, PHP gives 7 (f64 7.4999999999999885)",
+            "now": "2026-12-09 10:00:00",
+            "price": "1.20",
+            "promotion": {
+                "price_promotion": "1.11",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "1.11",
+                "promotion_active": true,
+                "unit_price": "1.11",
+                "price_old": "1.20",
+                "percent_discount": 7
+            }
+        },
+        {
+            "name": "percent PHP quirk: 6.00 -> 5.73 = 4.5% exact, PHP gives 4",
+            "now": "2026-12-09 10:00:00",
+            "price": "6.00",
+            "promotion": {
+                "price_promotion": "5.73",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "5.73",
+                "promotion_active": true,
+                "unit_price": "5.73",
+                "price_old": "6.00",
+                "percent_discount": 4
+            }
+        },
+        {
+            "name": "percent whole prices: 120 -> 111 = 7.5% -> 8",
+            "now": "2026-12-09 10:00:00",
+            "price": "120.00",
+            "promotion": {
+                "price_promotion": "111.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "111.00",
+                "promotion_active": true,
+                "unit_price": "111.00",
+                "price_old": "120.00",
+                "percent_discount": 8
+            }
+        },
+        {
+            "name": "price 0, no promotion (percent divides by zero)",
+            "now": "2026-12-09 10:00:00",
+            "price": "0.00",
+            "promotion": null,
+            "add_prices": [],
+            "expected": {
+                "retail": "0.00",
+                "promotion_active": false,
+                "unit_price": "0.00",
+                "price_old": null,
+                "percent_discount": null,
+                "percent_discount_php_error": "DivisionByZeroError: Division by zero"
+            }
+        },
+        {
+            "name": "price 0 with promotion 0",
+            "now": "2026-12-09 10:00:00",
+            "price": "0.00",
+            "promotion": {
+                "price_promotion": "0.00",
+                "status_promotion": 1,
+                "date_start": null,
+                "date_end": null
+            },
+            "add_prices": [],
+            "expected": {
+                "retail": "0.00",
+                "promotion_active": true,
+                "unit_price": "0.00",
+                "price_old": null,
+                "percent_discount": null,
+                "percent_discount_php_error": "DivisionByZeroError: Division by zero"
+            }
+        },
+        {
+            "name": "large price",
+            "now": "2026-12-09 10:00:00",
+            "price": "1234567.89",
+            "promotion": {
+                "price_promotion": "999999.99",
+                "status_promotion": 1,
+                "date_start": "2026-01-01 00:00:00",
+                "date_end": "2027-01-01 00:00:00"
+            },
+            "add_prices": [
+                "0.01"
+            ],
+            "expected": {
+                "retail": "999999.99",
+                "promotion_active": true,
+                "unit_price": "1000000.00",
+                "price_old": "1234567.89",
+                "percent_discount": 19
+            }
+        }
+    ]
+}

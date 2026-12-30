@@ -1,0 +1,78 @@
+{#- Parts every shop form uses: the messages of a field, a text input filled with what was typed, the fields the shop's
+    settings show (`fields` of the data map). A template changes the look by overriding this file. -#}
+{% macro errors(form, name, area) -%}
+{%- for message in form.errors[name] | default([]) %}
+<p class="gp247-form__error" role="alert" data-testid="{{ area }}-{{ name }}-error">{{ message }}</p>
+{%- endfor %}
+{%- endmacro %}
+
+{% macro input(form, name, label, area, type="text", value="", required=false, autocomplete="") -%}
+<div class="gp247-form__field">
+  <label class="gp247-form__label" for="{{ area }}-{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+  <input class="gp247-form__input" id="{{ area }}-{{ name }}" name="{{ name }}" type="{{ type }}"
+    {%- if type != "password" %} value="{{ form.old[name] | default(value) }}"{% endif %}
+    {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if required %} required{% endif %} data-testid="{{ area }}-{{ name }}">
+  {{- errors(form, name, area) }}
+</div>
+{%- endmacro %}
+
+{% macro shop_fields(form, fields, area) -%}
+{%- for field in fields %}
+<div class="gp247-form__field">
+  <label class="gp247-form__label" for="{{ area }}-{{ field.name }}">{{ field.label }}{% if field.required %} *{% endif %}</label>
+  {%- if field.type == "select" %}
+  <select class="gp247-form__input" id="{{ area }}-{{ field.name }}" name="{{ field.name }}"{% if field.required %} required{% endif %} data-testid="{{ area }}-{{ field.name }}">
+    <option value=""></option>
+    {%- for option in field.options %}
+    <option value="{{ option.value }}"{% if option.value == field.value %} selected{% endif %}>{{ option.label }}</option>
+    {%- endfor %}
+  </select>
+  {%- else %}
+  <input class="gp247-form__input" id="{{ area }}-{{ field.name }}" name="{{ field.name }}" type="{{ field.type }}" value="{{ field.value }}"{% if field.required %} required{% endif %} data-testid="{{ area }}-{{ field.name }}">
+  {%- endif %}
+  {{- errors(form, field.name, area) }}
+</div>
+{%- endfor %}
+{%- endmacro %}
+
+{#- The shop's own fields, drawn by their kind (`option`). -#}
+{% macro custom_fields(fields, area) -%}
+{%- for field in fields %}
+{%- set id = area ~ "-custom-" ~ field.code %}
+{%- set required = field.required and not field.passwordSet %}
+{%- set ticked = field.value | split(",") | list %}
+<div class="gp247-form__field">
+  {%- if field.option in ["checkbox", "radio"] %}
+  <fieldset class="gp247-form__choices" data-testid="{{ id }}">
+    <legend class="gp247-form__label">{{ field.label }}{% if field.required %} *{% endif %}</legend>
+    {%- if field.option == "checkbox" %}
+    <input type="hidden" name="{{ field.name }}[]" value="">
+    {%- endif %}
+    {%- for choice in field.choices %}
+    <label class="gp247-form__check"><input type="{{ field.option }}" name="{{ field.name }}{% if field.option == "checkbox" %}[]{% endif %}" value="{{ choice.value }}"
+      {%- if choice.value in ticked %} checked{% endif %}{% if required and field.option == "radio" %} required{% endif %} data-testid="{{ id }}-{{ choice.value }}"> {{ choice.label }}</label>
+    {%- endfor %}
+  </fieldset>
+  {%- else %}
+  <label class="gp247-form__label" for="{{ id }}">{{ field.label }}{% if field.required %} *{% endif %}</label>
+  {%- if field.option == "select" %}
+  <select class="gp247-form__input" id="{{ id }}" name="{{ field.name }}"{% if required %} required{% endif %} data-testid="{{ id }}">
+    <option value=""></option>
+    {%- for choice in field.choices %}
+    <option value="{{ choice.value }}"{% if choice.value == field.value %} selected{% endif %}>{{ choice.label }}</option>
+    {%- endfor %}
+  </select>
+  {%- elif field.option == "textarea" %}
+  <textarea class="gp247-form__input" id="{{ id }}" name="{{ field.name }}" rows="4"{% if required %} required{% endif %} data-testid="{{ id }}">
+{{ field.value }}</textarea>
+  {%- else %}
+  <input class="gp247-form__input" id="{{ id }}" name="{{ field.name }}" type="{{ field.option }}"{% if field.option == "number" %} step="any"{% endif %} value="{{ field.value }}"{% if required %} required{% endif %}
+    {%- if field.option == "password" %} autocomplete="new-password"{% if field.passwordSet %} placeholder="••••••"{% endif %}{% endif %} data-testid="{{ id }}">
+  {%- endif %}
+  {%- endif %}
+  {%- for message in field.errors or [] %}
+  <p class="gp247-form__error" role="alert" data-testid="{{ id }}-error">{{ message }}</p>
+  {%- endfor %}
+</div>
+{%- endfor %}
+{%- endmacro %}

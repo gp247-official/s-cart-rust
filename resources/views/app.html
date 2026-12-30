@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        {{ vite_react_refresh() }}
+        {#- Crate pages are named "<crate>::<page>" and live in crates/<crate>/resources/js/pages (ADR-admin-shell-inertia-page-bundling). -#}
+        {% if "::" in page.component %}{% set parts = page.component|split("::", 1) %}{% set page_entry = "crates/" ~ parts[0] ~ "/resources/js/pages/" ~ parts[1] ~ ".tsx" %}{% else %}{% set page_entry = "resources/js/pages/" ~ page.component ~ ".tsx" %}{% endif %}
+        {{ vite("resources/js/app.tsx", page_entry) }}
+        {{ inertia_head }}
+    </head>
+    <body class="antialiased">
+        {{ inertia }}
+    </body>
+</html>

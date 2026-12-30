@@ -1,0 +1,14 @@
+{#- Pager. Include it where `pagination` = {current, last, pages: [{number, url}], previous_url, next_url}. -#}
+{%- if pagination is defined and pagination and pagination.last > 1 %}
+<nav class="gp247-pagination" aria-label="pagination">
+  {%- if pagination.previous_url %}<a class="gp247-pagination__link" rel="prev" href="{{ pagination.previous_url }}">&lsaquo;</a>{% endif %}
+  {%- for page in pagination.pages %}
+  {%- if page.number == pagination.current %}
+  <span class="gp247-pagination__link gp247-pagination__link--current" aria-current="page">{{ page.number }}</span>
+  {%- else %}
+  <a class="gp247-pagination__link" href="{{ page.url }}">{{ page.number }}</a>
+  {%- endif %}
+  {%- endfor %}
+  {%- if pagination.next_url %}<a class="gp247-pagination__link" rel="next" href="{{ pagination.next_url }}">&rsaquo;</a>{% endif %}
+</nav>
+{%- endif %}

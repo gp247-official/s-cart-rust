@@ -1,0 +1,16 @@
+{#- Page choosing a new password (data map U04). -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import input, errors %}
+{% block main %}
+<section class="gp247-auth" data-testid="storefront-reset">
+  <h1 class="gp247-title">{{ title }}</h1>
+  <form method="post" action="{{ auth_urls.reset_post }}" class="gp247-form">
+    {{ csrf_field() }}
+    <input type="hidden" name="token" value="{{ token }}">
+    {{ input(form, "email", t("customer.email"), "storefront-reset", type="email", required=true, autocomplete="username") }}
+    {{ input(form, "password", t("customer.password_new"), "storefront-reset", type="password", required=true, autocomplete="new-password") }}
+    {{ input(form, "password_confirmation", t("customer.password_confirm"), "storefront-reset", type="password", required=true, autocomplete="new-password") }}
+    <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-reset-submit">{{ t("customer.password_reset") }}</button>
+  </form>
+</section>
+{% endblock %}

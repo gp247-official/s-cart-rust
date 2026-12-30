@@ -1,0 +1,31 @@
+[package]
+name = "gp247-front"
+version.workspace = true
+edition = "2024"
+rust-version = "1.99"
+description = "GP247 front: storefront content, layout blocks, pages and templates."
+license = "MIT"
+publish = false
+
+[lib]
+name = "gp247_front"
+
+[features]
+# Template test helpers (`gp247_front::frontend_template_dev::testing`); never enabled in release builds.
+testing = ["gp247-core/testing"]
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database", "minijinja"] }
+gp247-core.workspace = true
+ammonia.workspace = true
+minijinja.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+gp247-front = { path = ".", features = ["testing"] }
+laravel-rust = { workspace = true, features = ["database-postgres"] }

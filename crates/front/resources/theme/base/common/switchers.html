@@ -1,0 +1,17 @@
+{#- Language and currency choices, shown only when there is more than one. -#}
+<div class="gp247-switchers">
+  {%- if languages|length > 1 %}
+  <ul class="gp247-switcher" data-testid="frontend-template-dev-language-switcher" aria-label="{{ t('front.language') }}">
+    {%- for language in languages %}
+    <li><a href="{{ language.url }}"{% if language.is_current %} class="gp247-switcher--current" aria-current="true"{% endif %}>{{ language.name }}</a></li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+  {%- if currencies|length > 1 %}
+  <ul class="gp247-switcher" data-testid="frontend-template-dev-currency-switcher" aria-label="{{ t('front.currency') }}">
+    {%- for item in currencies %}
+    <li><a href="{{ item.url }}"{% if item.code == currency.code %} class="gp247-switcher--current" aria-current="true"{% endif %}>{{ item.code }}</a></li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+</div>

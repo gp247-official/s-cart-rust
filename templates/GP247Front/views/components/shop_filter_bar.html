@@ -1,0 +1,44 @@
+{#- GP247Front sort, price and brand filter: a GET form keeping the other filters in the URL. It is included by S01 and S03
+    (`sort_choices`, `filter_sort`); WHY defaults: other screens may include it without them. The price travels as
+    `price=min__max`: `storefront.js` shows two boxes that fill it in, and without a script the box itself is typed in. -#}
+{%- set current = filter_sort|default({}) -%}
+{%- set searched = search_keyword if search_keyword is defined and search_keyword else '' -%}
+<div class="gpf-toolbar">
+<form class="gp247-filters" method="get" data-testid="storefront-product-list-filters">
+  {%- if searched %}<input type="hidden" name="keyword" value="{{ searched }}">{% endif %}
+  {%- if current.brand|default('') %}<input type="hidden" name="brand" value="{{ current.brand }}">{% endif %}
+  <label>{{ t('filter_sort.sort') }}
+    <select name="filter_sort" data-testid="storefront-product-list-sort">
+      <option value="">{{ t('filter_sort.sort') }}</option>
+      {%- for choice in sort_choices|default([]) %}
+      <option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
+      {%- endfor %}
+    </select>
+  </label>
+  {#- A shop that hides its prices offers no order by price, and no range either. -#}
+  {%- if 'price_asc' in sort_choices|default([])|map(attribute='value')|list %}
+  <div class="gpf-price-range" data-gp247-price>
+    <label data-gp247-price-raw>{{ t('filter_sort.price_range') }}
+      <input type="text" name="price" value="{{ current.price|default('') }}" placeholder="100__500" title="{{ t('filter_sort.price_hint') }}" inputmode="numeric" data-testid="storefront-product-list-price">
+    </label>
+    <label data-gp247-price-box hidden>{{ t('filter_sort.price_from') }}
+      <input type="number" min="0" step="any" value="{{ current.price_min|default('') }}" data-gp247-price-min data-testid="storefront-product-list-price-min">
+    </label>
+    <label data-gp247-price-box hidden>{{ t('filter_sort.price_to') }}
+      <input type="number" min="0" step="any" value="{{ current.price_max|default('') }}" data-gp247-price-max data-testid="storefront-product-list-price-max">
+    </label>
+  </div>
+  {%- endif %}
+  <button type="submit" class="gp247-button" data-testid="storefront-product-list-apply">{{ t('filter_sort.apply') }}</button>
+  {%- if current.price|default('') or current.brand|default('') or current.value|default('') %}
+  <a class="gpf-clear" href="?{% if searched %}keyword={{ searched|urlencode }}{% endif %}" data-testid="storefront-product-list-clear">{{ t('filter_sort.clear') }}</a>
+  {%- endif %}
+</form>
+{%- if filter_brands|default([]) and not (brand is defined and brand) %}
+<ul class="gpf-chips" aria-label="{{ t('front.brands') }}">
+  {%- for choice in filter_brands[:24] if choice.url is defined %}
+  <li><a href="{{ choice.url }}"{% if choice.selected %} aria-current="true"{% endif %} data-testid="storefront-product-list-brand">{{ choice.name }}</a></li>
+  {%- endfor %}
+</ul>
+{%- endif %}
+</div>

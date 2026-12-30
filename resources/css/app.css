@@ -1,0 +1,195 @@
+@import 'tailwindcss';
+
+@source '../js';
+/* React code of the GP247 crates (ADR-admin-shell-inertia-page-bundling). */
+@source '../../crates/*/resources/js';
+@source '../../extensions/*/resources/js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+/* The admin shell switches dark mode with a `dark` class on <html> (ADR-admin-shell-react-component-kit). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    /* Fonts already on the visitor's device: nothing is fetched from another server, and Vietnamese and Japanese are complete. */
+    --font-sans:
+        system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+
+    /* Main color: 600 fills a button, 700 is a link on white, 300 a link on dark. */
+    --color-brand-50: #fbeeee;
+    --color-brand-100: #f6dcdc;
+    --color-brand-200: #efbfc0;
+    --color-brand-300: #f4a9aa;
+    --color-brand-400: #ee7f81;
+    --color-brand-500: #c5262b;
+    --color-brand-600: #9e0b0f;
+    --color-brand-700: #7c0709;
+    --color-brand-800: #600508;
+    --color-brand-900: #4b1416;
+    --color-brand-950: #331012;
+
+    /* Neutrals. 500 still reads on the grey of the page (4.5:1); 400 is for dark mode. */
+    --color-gray-50: #f8f8f9;
+    --color-gray-100: #f3f3f4;
+    --color-gray-200: #e1e1e4;
+    --color-gray-300: #c9c9ce;
+    --color-gray-400: #a5a5ac;
+    --color-gray-500: #5d5d62;
+    --color-gray-600: #4c4c51;
+    --color-gray-700: #3a3a3f;
+    --color-gray-800: #232326;
+    --color-gray-900: #1b1b1c;
+    --color-gray-950: #121213;
+
+    /* Edge of a field: 3:1 against white, so the field is seen without its text. */
+    --color-field: #8f8f97;
+
+    --radius-sm: 3px;
+    --radius-md: 4px;
+    --radius-lg: 4px;
+}
+
+@layer base {
+    .dark {
+        color-scheme: dark;
+    }
+
+    /* What takes the focus is not left under the bar at the top or the save bar at the bottom. */
+    html {
+        scroll-padding-block: 5rem;
+    }
+
+    /* One focus ring for everything that takes the keyboard. */
+    :focus-visible {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+    }
+
+    .dark :focus-visible {
+        outline-color: var(--color-brand-300);
+    }
+
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label:has(> input:not(:disabled)) {
+        cursor: pointer;
+    }
+
+    input:is([type='checkbox'], [type='radio']) {
+        width: 1.25rem;
+        height: 1.25rem;
+        flex-shrink: 0;
+        accent-color: var(--color-brand-600);
+    }
+
+    input[type='file']::file-selector-button {
+        min-height: 2.75rem;
+        margin-inline-end: 0.75rem;
+        padding: 0 1rem;
+        border: 1px solid var(--color-field);
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .dark input:is([type='checkbox'], [type='radio']) {
+        accent-color: var(--color-brand-300);
+    }
+}
+
+@layer components {
+    /* A table whose rows become blocks on a phone, each cell under the name in its `data-label`. */
+    .stack-table {
+        width: 100%;
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stack-table th {
+        padding: 0.625rem 1rem;
+        color: var(--color-gray-500);
+        font-weight: 600;
+        text-align: start;
+        white-space: nowrap;
+    }
+
+    .stack-table td {
+        padding: 0.625rem 1rem;
+        vertical-align: middle;
+        overflow-wrap: break-word;
+    }
+
+    .stack-table tbody tr {
+        border-top: 1px solid var(--color-gray-200);
+    }
+
+    .stack-table :is(th, td).end {
+        text-align: end;
+        white-space: nowrap;
+    }
+
+    .dark .stack-table th {
+        color: var(--color-gray-400);
+    }
+
+    .dark .stack-table tbody tr {
+        border-color: var(--color-gray-700);
+    }
+
+    @media (width < 48rem) {
+        .stack-table,
+        .stack-table :is(tbody, tr, td) {
+            display: block;
+        }
+
+        .stack-table thead {
+            display: none;
+        }
+
+        .stack-table tbody tr {
+            position: relative;
+            padding: 0.625rem 1rem;
+        }
+
+        .stack-table td {
+            padding: 0.25rem 0;
+        }
+
+        .stack-table td:empty {
+            display: none;
+        }
+
+        .stack-table td[data-label] {
+            display: grid;
+            grid-template-columns: minmax(6rem, 2fr) minmax(0, 3fr);
+            column-gap: 0.75rem;
+            justify-items: end;
+            max-width: none;
+            text-align: end;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .stack-table td[data-label] > * {
+            grid-column: 2;
+        }
+
+        .stack-table td[data-label]::before {
+            content: attr(data-label);
+            grid-row: 1 / span 9;
+            justify-self: start;
+            text-align: start;
+            font-weight: 400;
+            color: var(--color-gray-500);
+        }
+
+        .dark .stack-table td[data-label]::before {
+            color: var(--color-gray-400);
+        }
+    }
+}

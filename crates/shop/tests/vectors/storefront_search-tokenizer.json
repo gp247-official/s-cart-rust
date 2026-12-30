@@ -1,0 +1,3346 @@
+{
+    "source": "vendor/gp247/shop/src/Search/Tokenizer.php sha1=9348aa9f0b52736b9ca8e4b733cb2c0adf2d9ae8; vendor/gp247/shop/src/Search/ProductSearchQuery.php sha1=4e66d8cae500510af2f90838eb7e757bd3364d01; generated 2026-12-09 with PHP 8.3.32 (mbstring, PCRE2 10.42 2022-12-12, Unicode tables of that PCRE/mbstring)",
+    "notes": [
+        "normalize(): (1) U+FF01..U+FF5E -> code point - 0xFEE0; (2) U+3000 and U+00A0 -> U+0020 (no other space is mapped; \\t \\n stay and later act as separators); (3) mb_convert_kana(KVC): half-width katakana -> full-width katakana, half-width voiced/semi-voiced mark joined to the preceding kana, hiragana U+3041..U+3096 -> katakana (see the ゝゞ / combining U+3099 cases for what is NOT converted); (4) mb_strtolower (full Unicode lower-case mapping incl. Greek final sigma and İ -> i + U+0307); (5) strtr with the fold table (ß->ss, æ->ae, œ->oe, þ->th, ð/đ->d, ø->o, ł->l, ı->i, plus accented Latin letters -> base letter); (6) remove every run of \\p{Mn} directly preceded by an ASCII a-z letter.",
+        "words(): split on runs of [^\\p{L}\\p{N}] (so combining marks \\p{Mn} that survive normalize, emoji, punctuation, _ % \\ all split words); empty parts dropped; duplicates and order kept. The words section is words(normalize(input)) — that is how the PHP code uses it.",
+        "terms(): words(normalize(text)), then each word is split into CJK runs (class U+3005 U+3006 U+3040-30FF U+3400-4DBF U+4E00-9FFF U+F900-FAFF U+AC00-D7AF U+1100-11FF U+FF66-FF9F) and non-CJK chunks. Non-CJK chunk -> one term cut to 64 code points. CJK run of length 1 -> that character; length >= 2 -> bigrams in order, then (index side only) every single character. Duplicates removed keeping the first occurrence.",
+        "query_terms(): mb_substr(input, 0, 100) (NO trim here), same split without the single CJK characters; then drop terms of exactly one code point that contain no CJK character, unless that would drop everything; then keep the first 8.",
+        "compact(): implode of words(normalize(code)) with no separator, cut to 64 code points.",
+        "query: ProductSearchQuery::make(keyword) = trim() (PHP trim: space, \\t, \\n, \\r, \\0, \\x0B only — not NBSP/U+3000), then mb_substr 0..100, terms = query_terms(of that keyword)."
+    ],
+    "normalize": [
+        {
+            "input": "Áo sơ mi nữ",
+            "expected": "ao so mi nu"
+        },
+        {
+            "input": "ĐIỆN THOẠI DI ĐỘNG",
+            "expected": "dien thoai di dong"
+        },
+        {
+            "input": "đồng hồ đeo tay",
+            "expected": "dong ho deo tay"
+        },
+        {
+            "input": "Đ đ",
+            "expected": "d d"
+        },
+        {
+            "input": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+            "expected": "aaaaa aaaaaa aaaaaa"
+        },
+        {
+            "input": "èéẻẽẹ êềếểễệ ìíỉĩị",
+            "expected": "eeeee eeeeee iiiii"
+        },
+        {
+            "input": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+            "expected": "ooooo oooooo oooooo"
+        },
+        {
+            "input": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+            "expected": "uuuuu uuuuuu yyyyy"
+        },
+        {
+            "input": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+            "expected": "aaaaa aaaaaa aaaaaa eeeee eeeeee"
+        },
+        {
+            "input": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+            "expected": "ooooo oooooo oooooo uuuuu uuuuuu yyyyy iiiii"
+        },
+        {
+            "input": "Nước hoa Pháp chính hãng",
+            "expected": "nuoc hoa phap chinh hang"
+        },
+        {
+            "input": "Straße Größe",
+            "expected": "strasse grosse"
+        },
+        {
+            "input": "STRASSE",
+            "expected": "strasse"
+        },
+        {
+            "input": "Æsir Œuvre",
+            "expected": "aesir oeuvre"
+        },
+        {
+            "input": "æ œ ø ł þ ð ı",
+            "expected": "ae oe o l th d i"
+        },
+        {
+            "input": "Øresund Łódź Þór",
+            "expected": "oresund lodz thor"
+        },
+        {
+            "input": "İstanbul",
+            "expected": "istanbul"
+        },
+        {
+            "input": "ıI",
+            "expected": "ii"
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": "creme brulee"
+        },
+        {
+            "input": "Ångström naïve façade",
+            "expected": "angstrom naive facade"
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": "creme brulee"
+        },
+        {
+            "input": "é",
+            "expected": "e"
+        },
+        {
+            "input": "Việt Nam",
+            "expected": "viet nam"
+        },
+        {
+            "input": "́abc",
+            "expected": "́abc"
+        },
+        {
+            "input": "й̆",
+            "expected": "й̆"
+        },
+        {
+            "input": "йти",
+            "expected": "йти"
+        },
+        {
+            "input": "Москва МОСКВА",
+            "expected": "москва москва"
+        },
+        {
+            "input": "ΟΔΟΣ",
+            "expected": "οδος"
+        },
+        {
+            "input": "Οδός σοφία ΣΟΦΟΣ",
+            "expected": "οδός σοφία σοφος"
+        },
+        {
+            "input": "ＡＢＣ１２３",
+            "expected": "abc123"
+        },
+        {
+            "input": "ｉＰｈｏｎｅ　１５",
+            "expected": "iphone 15"
+        },
+        {
+            "input": "Ａ　Ｂ",
+            "expected": "a b"
+        },
+        {
+            "input": "foo bar",
+            "expected": "foo bar"
+        },
+        {
+            "input": "tab\tnew\nline\r\nend",
+            "expected": "tab\tnew\nline\r\nend"
+        },
+        {
+            "input": "ｶﾞｷﾞ",
+            "expected": "ガギ"
+        },
+        {
+            "input": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+            "expected": "アイウエオ パピ"
+        },
+        {
+            "input": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+            "expected": "デジタルカメラ"
+        },
+        {
+            "input": "ひらがな",
+            "expected": "ヒラガナ"
+        },
+        {
+            "input": "カタカナ",
+            "expected": "カタカナ"
+        },
+        {
+            "input": "がぎぐ",
+            "expected": "ガギグ"
+        },
+        {
+            "input": "ゝゞ",
+            "expected": "ヽヾ"
+        },
+        {
+            "input": "ヽヾ",
+            "expected": "ヽヾ"
+        },
+        {
+            "input": "ガ",
+            "expected": "ガ"
+        },
+        {
+            "input": "がき",
+            "expected": "ガキ"
+        },
+        {
+            "input": "コーヒー",
+            "expected": "コーヒー"
+        },
+        {
+            "input": "東",
+            "expected": "東"
+        },
+        {
+            "input": "東京",
+            "expected": "東京"
+        },
+        {
+            "input": "東京都",
+            "expected": "東京都"
+        },
+        {
+            "input": "東京都庁",
+            "expected": "東京都庁"
+        },
+        {
+            "input": "日本 東京",
+            "expected": "日本 東京"
+        },
+        {
+            "input": "iPhone15プロ",
+            "expected": "iphone15プロ"
+        },
+        {
+            "input": "プロ15",
+            "expected": "プロ15"
+        },
+        {
+            "input": "Tシャツ",
+            "expected": "tシャツ"
+        },
+        {
+            "input": "々",
+            "expected": "々"
+        },
+        {
+            "input": "佐々木",
+            "expected": "佐々木"
+        },
+        {
+            "input": "〆切",
+            "expected": "〆切"
+        },
+        {
+            "input": "한국어",
+            "expected": "한국어"
+        },
+        {
+            "input": "한",
+            "expected": "한"
+        },
+        {
+            "input": "서울 특별시",
+            "expected": "서울 특별시"
+        },
+        {
+            "input": "12345",
+            "expected": "12345"
+        },
+        {
+            "input": "0",
+            "expected": "0"
+        },
+        {
+            "input": "0 1 2",
+            "expected": "0 1 2"
+        },
+        {
+            "input": "1.5kg 2,000円",
+            "expected": "1.5kg 2,000円"
+        },
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": "zz-bysku-001"
+        },
+        {
+            "input": "sku_ABC-12/34",
+            "expected": "sku_abc-12/34"
+        },
+        {
+            "input": "A.B.C",
+            "expected": "a.b.c"
+        },
+        {
+            "input": "Ⅷ ² ½",
+            "expected": "ⅷ ² ½"
+        },
+        {
+            "input": "100%",
+            "expected": "100%"
+        },
+        {
+            "input": "%",
+            "expected": "%"
+        },
+        {
+            "input": "_",
+            "expected": "_"
+        },
+        {
+            "input": "\\",
+            "expected": "\\"
+        },
+        {
+            "input": "a_b%c\\d",
+            "expected": "a_b%c\\d"
+        },
+        {
+            "input": "!!!???...",
+            "expected": "!!!???..."
+        },
+        {
+            "input": "",
+            "expected": ""
+        },
+        {
+            "input": "   ",
+            "expected": "   "
+        },
+        {
+            "input": "😀 emoji 🎉",
+            "expected": "😀 emoji 🎉"
+        },
+        {
+            "input": "love❤️you",
+            "expected": "love❤️you"
+        },
+        {
+            "input": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+            "expected": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij"
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+            "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail"
+        },
+        {
+            "input": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường ",
+            "expected": "duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong duong "
+        },
+        {
+            "input": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都",
+            "expected": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都"
+        },
+        {
+            "input": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl",
+            "expected": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl"
+        },
+        {
+            "input": "one two three four five six seven eight nine ten",
+            "expected": "one two three four five six seven eight nine ten"
+        },
+        {
+            "input": "a b",
+            "expected": "a b"
+        },
+        {
+            "input": "x",
+            "expected": "x"
+        },
+        {
+            "input": "a b cd",
+            "expected": "a b cd"
+        },
+        {
+            "input": "a 1 x",
+            "expected": "a 1 x"
+        },
+        {
+            "input": "a 東",
+            "expected": "a 東"
+        },
+        {
+            "input": "  padded keyword  ",
+            "expected": "  padded keyword  "
+        }
+    ],
+    "words": [
+        {
+            "input": "Áo sơ mi nữ",
+            "expected": [
+                "ao",
+                "so",
+                "mi",
+                "nu"
+            ]
+        },
+        {
+            "input": "ĐIỆN THOẠI DI ĐỘNG",
+            "expected": [
+                "dien",
+                "thoai",
+                "di",
+                "dong"
+            ]
+        },
+        {
+            "input": "đồng hồ đeo tay",
+            "expected": [
+                "dong",
+                "ho",
+                "deo",
+                "tay"
+            ]
+        },
+        {
+            "input": "Đ đ",
+            "expected": [
+                "d",
+                "d"
+            ]
+        },
+        {
+            "input": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa",
+                "aaaaaa"
+            ]
+        },
+        {
+            "input": "èéẻẽẹ êềếểễệ ìíỉĩị",
+            "expected": [
+                "eeeee",
+                "eeeeee",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+            "expected": [
+                "ooooo",
+                "oooooo",
+                "oooooo"
+            ]
+        },
+        {
+            "input": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+            "expected": [
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy"
+            ]
+        },
+        {
+            "input": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa",
+                "aaaaaa",
+                "eeeee",
+                "eeeeee"
+            ]
+        },
+        {
+            "input": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+            "expected": [
+                "ooooo",
+                "oooooo",
+                "oooooo",
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "Nước hoa Pháp chính hãng",
+            "expected": [
+                "nuoc",
+                "hoa",
+                "phap",
+                "chinh",
+                "hang"
+            ]
+        },
+        {
+            "input": "Straße Größe",
+            "expected": [
+                "strasse",
+                "grosse"
+            ]
+        },
+        {
+            "input": "STRASSE",
+            "expected": [
+                "strasse"
+            ]
+        },
+        {
+            "input": "Æsir Œuvre",
+            "expected": [
+                "aesir",
+                "oeuvre"
+            ]
+        },
+        {
+            "input": "æ œ ø ł þ ð ı",
+            "expected": [
+                "ae",
+                "oe",
+                "o",
+                "l",
+                "th",
+                "d",
+                "i"
+            ]
+        },
+        {
+            "input": "Øresund Łódź Þór",
+            "expected": [
+                "oresund",
+                "lodz",
+                "thor"
+            ]
+        },
+        {
+            "input": "İstanbul",
+            "expected": [
+                "istanbul"
+            ]
+        },
+        {
+            "input": "ıI",
+            "expected": [
+                "ii"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "Ångström naïve façade",
+            "expected": [
+                "angstrom",
+                "naive",
+                "facade"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "é",
+            "expected": [
+                "e"
+            ]
+        },
+        {
+            "input": "Việt Nam",
+            "expected": [
+                "viet",
+                "nam"
+            ]
+        },
+        {
+            "input": "́abc",
+            "expected": [
+                "abc"
+            ]
+        },
+        {
+            "input": "й̆",
+            "expected": [
+                "й"
+            ]
+        },
+        {
+            "input": "йти",
+            "expected": [
+                "и",
+                "ти"
+            ]
+        },
+        {
+            "input": "Москва МОСКВА",
+            "expected": [
+                "москва",
+                "москва"
+            ]
+        },
+        {
+            "input": "ΟΔΟΣ",
+            "expected": [
+                "οδος"
+            ]
+        },
+        {
+            "input": "Οδός σοφία ΣΟΦΟΣ",
+            "expected": [
+                "οδός",
+                "σοφία",
+                "σοφος"
+            ]
+        },
+        {
+            "input": "ＡＢＣ１２３",
+            "expected": [
+                "abc123"
+            ]
+        },
+        {
+            "input": "ｉＰｈｏｎｅ　１５",
+            "expected": [
+                "iphone",
+                "15"
+            ]
+        },
+        {
+            "input": "Ａ　Ｂ",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "foo bar",
+            "expected": [
+                "foo",
+                "bar"
+            ]
+        },
+        {
+            "input": "tab\tnew\nline\r\nend",
+            "expected": [
+                "tab",
+                "new",
+                "line",
+                "end"
+            ]
+        },
+        {
+            "input": "ｶﾞｷﾞ",
+            "expected": [
+                "ガギ"
+            ]
+        },
+        {
+            "input": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+            "expected": [
+                "アイウエオ",
+                "パピ"
+            ]
+        },
+        {
+            "input": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+            "expected": [
+                "デジタルカメラ"
+            ]
+        },
+        {
+            "input": "ひらがな",
+            "expected": [
+                "ヒラガナ"
+            ]
+        },
+        {
+            "input": "カタカナ",
+            "expected": [
+                "カタカナ"
+            ]
+        },
+        {
+            "input": "がぎぐ",
+            "expected": [
+                "ガギグ"
+            ]
+        },
+        {
+            "input": "ゝゞ",
+            "expected": [
+                "ヽヾ"
+            ]
+        },
+        {
+            "input": "ヽヾ",
+            "expected": [
+                "ヽヾ"
+            ]
+        },
+        {
+            "input": "ガ",
+            "expected": [
+                "カ"
+            ]
+        },
+        {
+            "input": "がき",
+            "expected": [
+                "カ",
+                "キ"
+            ]
+        },
+        {
+            "input": "コーヒー",
+            "expected": [
+                "コーヒー"
+            ]
+        },
+        {
+            "input": "東",
+            "expected": [
+                "東"
+            ]
+        },
+        {
+            "input": "東京",
+            "expected": [
+                "東京"
+            ]
+        },
+        {
+            "input": "東京都",
+            "expected": [
+                "東京都"
+            ]
+        },
+        {
+            "input": "東京都庁",
+            "expected": [
+                "東京都庁"
+            ]
+        },
+        {
+            "input": "日本 東京",
+            "expected": [
+                "日本",
+                "東京"
+            ]
+        },
+        {
+            "input": "iPhone15プロ",
+            "expected": [
+                "iphone15プロ"
+            ]
+        },
+        {
+            "input": "プロ15",
+            "expected": [
+                "プロ15"
+            ]
+        },
+        {
+            "input": "Tシャツ",
+            "expected": [
+                "tシャツ"
+            ]
+        },
+        {
+            "input": "々",
+            "expected": [
+                "々"
+            ]
+        },
+        {
+            "input": "佐々木",
+            "expected": [
+                "佐々木"
+            ]
+        },
+        {
+            "input": "〆切",
+            "expected": [
+                "〆切"
+            ]
+        },
+        {
+            "input": "한국어",
+            "expected": [
+                "한국어"
+            ]
+        },
+        {
+            "input": "한",
+            "expected": [
+                "한"
+            ]
+        },
+        {
+            "input": "서울 특별시",
+            "expected": [
+                "서울",
+                "특별시"
+            ]
+        },
+        {
+            "input": "12345",
+            "expected": [
+                "12345"
+            ]
+        },
+        {
+            "input": "0",
+            "expected": [
+                "0"
+            ]
+        },
+        {
+            "input": "0 1 2",
+            "expected": [
+                "0",
+                "1",
+                "2"
+            ]
+        },
+        {
+            "input": "1.5kg 2,000円",
+            "expected": [
+                "1",
+                "5kg",
+                "2",
+                "000円"
+            ]
+        },
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": [
+                "zz",
+                "bysku",
+                "001"
+            ]
+        },
+        {
+            "input": "sku_ABC-12/34",
+            "expected": [
+                "sku",
+                "abc",
+                "12",
+                "34"
+            ]
+        },
+        {
+            "input": "A.B.C",
+            "expected": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "input": "Ⅷ ² ½",
+            "expected": [
+                "ⅷ",
+                "²",
+                "½"
+            ]
+        },
+        {
+            "input": "100%",
+            "expected": [
+                "100"
+            ]
+        },
+        {
+            "input": "%",
+            "expected": []
+        },
+        {
+            "input": "_",
+            "expected": []
+        },
+        {
+            "input": "\\",
+            "expected": []
+        },
+        {
+            "input": "a_b%c\\d",
+            "expected": [
+                "a",
+                "b",
+                "c",
+                "d"
+            ]
+        },
+        {
+            "input": "!!!???...",
+            "expected": []
+        },
+        {
+            "input": "",
+            "expected": []
+        },
+        {
+            "input": "   ",
+            "expected": []
+        },
+        {
+            "input": "😀 emoji 🎉",
+            "expected": [
+                "emoji"
+            ]
+        },
+        {
+            "input": "love❤️you",
+            "expected": [
+                "love",
+                "you"
+            ]
+        },
+        {
+            "input": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+            "expected": [
+                "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij"
+            ]
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+            "expected": [
+                "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "tail"
+            ]
+        },
+        {
+            "input": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường ",
+            "expected": [
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong",
+                "duong"
+            ]
+        },
+        {
+            "input": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都",
+            "expected": [
+                "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都"
+            ]
+        },
+        {
+            "input": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl",
+            "expected": [
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "ab",
+                "abcdefghijkl"
+            ]
+        },
+        {
+            "input": "one two three four five six seven eight nine ten",
+            "expected": [
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight",
+                "nine",
+                "ten"
+            ]
+        },
+        {
+            "input": "a b",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "x",
+            "expected": [
+                "x"
+            ]
+        },
+        {
+            "input": "a b cd",
+            "expected": [
+                "a",
+                "b",
+                "cd"
+            ]
+        },
+        {
+            "input": "a 1 x",
+            "expected": [
+                "a",
+                "1",
+                "x"
+            ]
+        },
+        {
+            "input": "a 東",
+            "expected": [
+                "a",
+                "東"
+            ]
+        },
+        {
+            "input": "  padded keyword  ",
+            "expected": [
+                "padded",
+                "keyword"
+            ]
+        }
+    ],
+    "terms": [
+        {
+            "input": "Áo sơ mi nữ",
+            "expected": [
+                "ao",
+                "so",
+                "mi",
+                "nu"
+            ]
+        },
+        {
+            "input": "ĐIỆN THOẠI DI ĐỘNG",
+            "expected": [
+                "dien",
+                "thoai",
+                "di",
+                "dong"
+            ]
+        },
+        {
+            "input": "đồng hồ đeo tay",
+            "expected": [
+                "dong",
+                "ho",
+                "deo",
+                "tay"
+            ]
+        },
+        {
+            "input": "Đ đ",
+            "expected": [
+                "d"
+            ]
+        },
+        {
+            "input": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa"
+            ]
+        },
+        {
+            "input": "èéẻẽẹ êềếểễệ ìíỉĩị",
+            "expected": [
+                "eeeee",
+                "eeeeee",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+            "expected": [
+                "ooooo",
+                "oooooo"
+            ]
+        },
+        {
+            "input": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+            "expected": [
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy"
+            ]
+        },
+        {
+            "input": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa",
+                "eeeee",
+                "eeeeee"
+            ]
+        },
+        {
+            "input": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+            "expected": [
+                "ooooo",
+                "oooooo",
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "Nước hoa Pháp chính hãng",
+            "expected": [
+                "nuoc",
+                "hoa",
+                "phap",
+                "chinh",
+                "hang"
+            ]
+        },
+        {
+            "input": "Straße Größe",
+            "expected": [
+                "strasse",
+                "grosse"
+            ]
+        },
+        {
+            "input": "STRASSE",
+            "expected": [
+                "strasse"
+            ]
+        },
+        {
+            "input": "Æsir Œuvre",
+            "expected": [
+                "aesir",
+                "oeuvre"
+            ]
+        },
+        {
+            "input": "æ œ ø ł þ ð ı",
+            "expected": [
+                "ae",
+                "oe",
+                "o",
+                "l",
+                "th",
+                "d",
+                "i"
+            ]
+        },
+        {
+            "input": "Øresund Łódź Þór",
+            "expected": [
+                "oresund",
+                "lodz",
+                "thor"
+            ]
+        },
+        {
+            "input": "İstanbul",
+            "expected": [
+                "istanbul"
+            ]
+        },
+        {
+            "input": "ıI",
+            "expected": [
+                "ii"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "Ångström naïve façade",
+            "expected": [
+                "angstrom",
+                "naive",
+                "facade"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "é",
+            "expected": [
+                "e"
+            ]
+        },
+        {
+            "input": "Việt Nam",
+            "expected": [
+                "viet",
+                "nam"
+            ]
+        },
+        {
+            "input": "́abc",
+            "expected": [
+                "abc"
+            ]
+        },
+        {
+            "input": "й̆",
+            "expected": [
+                "й"
+            ]
+        },
+        {
+            "input": "йти",
+            "expected": [
+                "и",
+                "ти"
+            ]
+        },
+        {
+            "input": "Москва МОСКВА",
+            "expected": [
+                "москва"
+            ]
+        },
+        {
+            "input": "ΟΔΟΣ",
+            "expected": [
+                "οδος"
+            ]
+        },
+        {
+            "input": "Οδός σοφία ΣΟΦΟΣ",
+            "expected": [
+                "οδός",
+                "σοφία",
+                "σοφος"
+            ]
+        },
+        {
+            "input": "ＡＢＣ１２３",
+            "expected": [
+                "abc123"
+            ]
+        },
+        {
+            "input": "ｉＰｈｏｎｅ　１５",
+            "expected": [
+                "iphone",
+                "15"
+            ]
+        },
+        {
+            "input": "Ａ　Ｂ",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "foo bar",
+            "expected": [
+                "foo",
+                "bar"
+            ]
+        },
+        {
+            "input": "tab\tnew\nline\r\nend",
+            "expected": [
+                "tab",
+                "new",
+                "line",
+                "end"
+            ]
+        },
+        {
+            "input": "ｶﾞｷﾞ",
+            "expected": [
+                "ガギ",
+                "ガ",
+                "ギ"
+            ]
+        },
+        {
+            "input": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+            "expected": [
+                "アイ",
+                "イウ",
+                "ウエ",
+                "エオ",
+                "ア",
+                "イ",
+                "ウ",
+                "エ",
+                "オ",
+                "パピ",
+                "パ",
+                "ピ"
+            ]
+        },
+        {
+            "input": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+            "expected": [
+                "デジ",
+                "ジタ",
+                "タル",
+                "ルカ",
+                "カメ",
+                "メラ",
+                "デ",
+                "ジ",
+                "タ",
+                "ル",
+                "カ",
+                "メ",
+                "ラ"
+            ]
+        },
+        {
+            "input": "ひらがな",
+            "expected": [
+                "ヒラ",
+                "ラガ",
+                "ガナ",
+                "ヒ",
+                "ラ",
+                "ガ",
+                "ナ"
+            ]
+        },
+        {
+            "input": "カタカナ",
+            "expected": [
+                "カタ",
+                "タカ",
+                "カナ",
+                "カ",
+                "タ",
+                "ナ"
+            ]
+        },
+        {
+            "input": "がぎぐ",
+            "expected": [
+                "ガギ",
+                "ギグ",
+                "ガ",
+                "ギ",
+                "グ"
+            ]
+        },
+        {
+            "input": "ゝゞ",
+            "expected": [
+                "ヽヾ",
+                "ヽ",
+                "ヾ"
+            ]
+        },
+        {
+            "input": "ヽヾ",
+            "expected": [
+                "ヽヾ",
+                "ヽ",
+                "ヾ"
+            ]
+        },
+        {
+            "input": "ガ",
+            "expected": [
+                "カ"
+            ]
+        },
+        {
+            "input": "がき",
+            "expected": [
+                "カ",
+                "キ"
+            ]
+        },
+        {
+            "input": "コーヒー",
+            "expected": [
+                "コー",
+                "ーヒ",
+                "ヒー",
+                "コ",
+                "ー",
+                "ヒ"
+            ]
+        },
+        {
+            "input": "東",
+            "expected": [
+                "東"
+            ]
+        },
+        {
+            "input": "東京",
+            "expected": [
+                "東京",
+                "東",
+                "京"
+            ]
+        },
+        {
+            "input": "東京都",
+            "expected": [
+                "東京",
+                "京都",
+                "東",
+                "京",
+                "都"
+            ]
+        },
+        {
+            "input": "東京都庁",
+            "expected": [
+                "東京",
+                "京都",
+                "都庁",
+                "東",
+                "京",
+                "都",
+                "庁"
+            ]
+        },
+        {
+            "input": "日本 東京",
+            "expected": [
+                "日本",
+                "日",
+                "本",
+                "東京",
+                "東",
+                "京"
+            ]
+        },
+        {
+            "input": "iPhone15プロ",
+            "expected": [
+                "iphone15",
+                "プロ",
+                "プ",
+                "ロ"
+            ]
+        },
+        {
+            "input": "プロ15",
+            "expected": [
+                "プロ",
+                "プ",
+                "ロ",
+                "15"
+            ]
+        },
+        {
+            "input": "Tシャツ",
+            "expected": [
+                "t",
+                "シャ",
+                "ャツ",
+                "シ",
+                "ャ",
+                "ツ"
+            ]
+        },
+        {
+            "input": "々",
+            "expected": [
+                "々"
+            ]
+        },
+        {
+            "input": "佐々木",
+            "expected": [
+                "佐々",
+                "々木",
+                "佐",
+                "々",
+                "木"
+            ]
+        },
+        {
+            "input": "〆切",
+            "expected": [
+                "〆切",
+                "〆",
+                "切"
+            ]
+        },
+        {
+            "input": "한국어",
+            "expected": [
+                "한국",
+                "국어",
+                "한",
+                "국",
+                "어"
+            ]
+        },
+        {
+            "input": "한",
+            "expected": [
+                "한"
+            ]
+        },
+        {
+            "input": "서울 특별시",
+            "expected": [
+                "서울",
+                "서",
+                "울",
+                "특별",
+                "별시",
+                "특",
+                "별",
+                "시"
+            ]
+        },
+        {
+            "input": "12345",
+            "expected": [
+                "12345"
+            ]
+        },
+        {
+            "input": "0",
+            "expected": [
+                "0"
+            ]
+        },
+        {
+            "input": "0 1 2",
+            "expected": [
+                "0",
+                "1",
+                "2"
+            ]
+        },
+        {
+            "input": "1.5kg 2,000円",
+            "expected": [
+                "1",
+                "5kg",
+                "2",
+                "000",
+                "円"
+            ]
+        },
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": [
+                "zz",
+                "bysku",
+                "001"
+            ]
+        },
+        {
+            "input": "sku_ABC-12/34",
+            "expected": [
+                "sku",
+                "abc",
+                "12",
+                "34"
+            ]
+        },
+        {
+            "input": "A.B.C",
+            "expected": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "input": "Ⅷ ² ½",
+            "expected": [
+                "ⅷ",
+                "²",
+                "½"
+            ]
+        },
+        {
+            "input": "100%",
+            "expected": [
+                "100"
+            ]
+        },
+        {
+            "input": "%",
+            "expected": []
+        },
+        {
+            "input": "_",
+            "expected": []
+        },
+        {
+            "input": "\\",
+            "expected": []
+        },
+        {
+            "input": "a_b%c\\d",
+            "expected": [
+                "a",
+                "b",
+                "c",
+                "d"
+            ]
+        },
+        {
+            "input": "!!!???...",
+            "expected": []
+        },
+        {
+            "input": "",
+            "expected": []
+        },
+        {
+            "input": "   ",
+            "expected": []
+        },
+        {
+            "input": "😀 emoji 🎉",
+            "expected": [
+                "emoji"
+            ]
+        },
+        {
+            "input": "love❤️you",
+            "expected": [
+                "love",
+                "you"
+            ]
+        },
+        {
+            "input": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+            "expected": [
+                "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcd"
+            ]
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+            "expected": [
+                "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "tail"
+            ]
+        },
+        {
+            "input": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường ",
+            "expected": [
+                "duong"
+            ]
+        },
+        {
+            "input": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都",
+            "expected": [
+                "東京",
+                "京都",
+                "都東",
+                "東",
+                "京",
+                "都"
+            ]
+        },
+        {
+            "input": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl",
+            "expected": [
+                "ab",
+                "abcdefghijkl"
+            ]
+        },
+        {
+            "input": "one two three four five six seven eight nine ten",
+            "expected": [
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight",
+                "nine",
+                "ten"
+            ]
+        },
+        {
+            "input": "a b",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "x",
+            "expected": [
+                "x"
+            ]
+        },
+        {
+            "input": "a b cd",
+            "expected": [
+                "a",
+                "b",
+                "cd"
+            ]
+        },
+        {
+            "input": "a 1 x",
+            "expected": [
+                "a",
+                "1",
+                "x"
+            ]
+        },
+        {
+            "input": "a 東",
+            "expected": [
+                "a",
+                "東"
+            ]
+        },
+        {
+            "input": "  padded keyword  ",
+            "expected": [
+                "padded",
+                "keyword"
+            ]
+        }
+    ],
+    "query_terms": [
+        {
+            "input": "Áo sơ mi nữ",
+            "expected": [
+                "ao",
+                "so",
+                "mi",
+                "nu"
+            ]
+        },
+        {
+            "input": "ĐIỆN THOẠI DI ĐỘNG",
+            "expected": [
+                "dien",
+                "thoai",
+                "di",
+                "dong"
+            ]
+        },
+        {
+            "input": "đồng hồ đeo tay",
+            "expected": [
+                "dong",
+                "ho",
+                "deo",
+                "tay"
+            ]
+        },
+        {
+            "input": "Đ đ",
+            "expected": [
+                "d"
+            ]
+        },
+        {
+            "input": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa"
+            ]
+        },
+        {
+            "input": "èéẻẽẹ êềếểễệ ìíỉĩị",
+            "expected": [
+                "eeeee",
+                "eeeeee",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+            "expected": [
+                "ooooo",
+                "oooooo"
+            ]
+        },
+        {
+            "input": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+            "expected": [
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy"
+            ]
+        },
+        {
+            "input": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+            "expected": [
+                "aaaaa",
+                "aaaaaa",
+                "eeeee",
+                "eeeeee"
+            ]
+        },
+        {
+            "input": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+            "expected": [
+                "ooooo",
+                "oooooo",
+                "uuuuu",
+                "uuuuuu",
+                "yyyyy",
+                "iiiii"
+            ]
+        },
+        {
+            "input": "Nước hoa Pháp chính hãng",
+            "expected": [
+                "nuoc",
+                "hoa",
+                "phap",
+                "chinh",
+                "hang"
+            ]
+        },
+        {
+            "input": "Straße Größe",
+            "expected": [
+                "strasse",
+                "grosse"
+            ]
+        },
+        {
+            "input": "STRASSE",
+            "expected": [
+                "strasse"
+            ]
+        },
+        {
+            "input": "Æsir Œuvre",
+            "expected": [
+                "aesir",
+                "oeuvre"
+            ]
+        },
+        {
+            "input": "æ œ ø ł þ ð ı",
+            "expected": [
+                "ae",
+                "oe",
+                "th"
+            ]
+        },
+        {
+            "input": "Øresund Łódź Þór",
+            "expected": [
+                "oresund",
+                "lodz",
+                "thor"
+            ]
+        },
+        {
+            "input": "İstanbul",
+            "expected": [
+                "istanbul"
+            ]
+        },
+        {
+            "input": "ıI",
+            "expected": [
+                "ii"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "Ångström naïve façade",
+            "expected": [
+                "angstrom",
+                "naive",
+                "facade"
+            ]
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": [
+                "creme",
+                "brulee"
+            ]
+        },
+        {
+            "input": "é",
+            "expected": [
+                "e"
+            ]
+        },
+        {
+            "input": "Việt Nam",
+            "expected": [
+                "viet",
+                "nam"
+            ]
+        },
+        {
+            "input": "́abc",
+            "expected": [
+                "abc"
+            ]
+        },
+        {
+            "input": "й̆",
+            "expected": [
+                "й"
+            ]
+        },
+        {
+            "input": "йти",
+            "expected": [
+                "ти"
+            ]
+        },
+        {
+            "input": "Москва МОСКВА",
+            "expected": [
+                "москва"
+            ]
+        },
+        {
+            "input": "ΟΔΟΣ",
+            "expected": [
+                "οδος"
+            ]
+        },
+        {
+            "input": "Οδός σοφία ΣΟΦΟΣ",
+            "expected": [
+                "οδός",
+                "σοφία",
+                "σοφος"
+            ]
+        },
+        {
+            "input": "ＡＢＣ１２３",
+            "expected": [
+                "abc123"
+            ]
+        },
+        {
+            "input": "ｉＰｈｏｎｅ　１５",
+            "expected": [
+                "iphone",
+                "15"
+            ]
+        },
+        {
+            "input": "Ａ　Ｂ",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "foo bar",
+            "expected": [
+                "foo",
+                "bar"
+            ]
+        },
+        {
+            "input": "tab\tnew\nline\r\nend",
+            "expected": [
+                "tab",
+                "new",
+                "line",
+                "end"
+            ]
+        },
+        {
+            "input": "ｶﾞｷﾞ",
+            "expected": [
+                "ガギ"
+            ]
+        },
+        {
+            "input": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+            "expected": [
+                "アイ",
+                "イウ",
+                "ウエ",
+                "エオ",
+                "パピ"
+            ]
+        },
+        {
+            "input": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+            "expected": [
+                "デジ",
+                "ジタ",
+                "タル",
+                "ルカ",
+                "カメ",
+                "メラ"
+            ]
+        },
+        {
+            "input": "ひらがな",
+            "expected": [
+                "ヒラ",
+                "ラガ",
+                "ガナ"
+            ]
+        },
+        {
+            "input": "カタカナ",
+            "expected": [
+                "カタ",
+                "タカ",
+                "カナ"
+            ]
+        },
+        {
+            "input": "がぎぐ",
+            "expected": [
+                "ガギ",
+                "ギグ"
+            ]
+        },
+        {
+            "input": "ゝゞ",
+            "expected": [
+                "ヽヾ"
+            ]
+        },
+        {
+            "input": "ヽヾ",
+            "expected": [
+                "ヽヾ"
+            ]
+        },
+        {
+            "input": "ガ",
+            "expected": [
+                "カ"
+            ]
+        },
+        {
+            "input": "がき",
+            "expected": [
+                "カ",
+                "キ"
+            ]
+        },
+        {
+            "input": "コーヒー",
+            "expected": [
+                "コー",
+                "ーヒ",
+                "ヒー"
+            ]
+        },
+        {
+            "input": "東",
+            "expected": [
+                "東"
+            ]
+        },
+        {
+            "input": "東京",
+            "expected": [
+                "東京"
+            ]
+        },
+        {
+            "input": "東京都",
+            "expected": [
+                "東京",
+                "京都"
+            ]
+        },
+        {
+            "input": "東京都庁",
+            "expected": [
+                "東京",
+                "京都",
+                "都庁"
+            ]
+        },
+        {
+            "input": "日本 東京",
+            "expected": [
+                "日本",
+                "東京"
+            ]
+        },
+        {
+            "input": "iPhone15プロ",
+            "expected": [
+                "iphone15",
+                "プロ"
+            ]
+        },
+        {
+            "input": "プロ15",
+            "expected": [
+                "プロ",
+                "15"
+            ]
+        },
+        {
+            "input": "Tシャツ",
+            "expected": [
+                "シャ",
+                "ャツ"
+            ]
+        },
+        {
+            "input": "々",
+            "expected": [
+                "々"
+            ]
+        },
+        {
+            "input": "佐々木",
+            "expected": [
+                "佐々",
+                "々木"
+            ]
+        },
+        {
+            "input": "〆切",
+            "expected": [
+                "〆切"
+            ]
+        },
+        {
+            "input": "한국어",
+            "expected": [
+                "한국",
+                "국어"
+            ]
+        },
+        {
+            "input": "한",
+            "expected": [
+                "한"
+            ]
+        },
+        {
+            "input": "서울 특별시",
+            "expected": [
+                "서울",
+                "특별",
+                "별시"
+            ]
+        },
+        {
+            "input": "12345",
+            "expected": [
+                "12345"
+            ]
+        },
+        {
+            "input": "0",
+            "expected": [
+                "0"
+            ]
+        },
+        {
+            "input": "0 1 2",
+            "expected": [
+                "0",
+                "1",
+                "2"
+            ]
+        },
+        {
+            "input": "1.5kg 2,000円",
+            "expected": [
+                "5kg",
+                "000",
+                "円"
+            ]
+        },
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": [
+                "zz",
+                "bysku",
+                "001"
+            ]
+        },
+        {
+            "input": "sku_ABC-12/34",
+            "expected": [
+                "sku",
+                "abc",
+                "12",
+                "34"
+            ]
+        },
+        {
+            "input": "A.B.C",
+            "expected": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "input": "Ⅷ ² ½",
+            "expected": [
+                "ⅷ",
+                "²",
+                "½"
+            ]
+        },
+        {
+            "input": "100%",
+            "expected": [
+                "100"
+            ]
+        },
+        {
+            "input": "%",
+            "expected": []
+        },
+        {
+            "input": "_",
+            "expected": []
+        },
+        {
+            "input": "\\",
+            "expected": []
+        },
+        {
+            "input": "a_b%c\\d",
+            "expected": [
+                "a",
+                "b",
+                "c",
+                "d"
+            ]
+        },
+        {
+            "input": "!!!???...",
+            "expected": []
+        },
+        {
+            "input": "",
+            "expected": []
+        },
+        {
+            "input": "   ",
+            "expected": []
+        },
+        {
+            "input": "😀 emoji 🎉",
+            "expected": [
+                "emoji"
+            ]
+        },
+        {
+            "input": "love❤️you",
+            "expected": [
+                "love",
+                "you"
+            ]
+        },
+        {
+            "input": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+            "expected": [
+                "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcd"
+            ]
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+            "expected": [
+                "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "tail"
+            ]
+        },
+        {
+            "input": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường ",
+            "expected": [
+                "duong",
+                "duon"
+            ]
+        },
+        {
+            "input": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都",
+            "expected": [
+                "東京",
+                "京都",
+                "都東"
+            ]
+        },
+        {
+            "input": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl",
+            "expected": [
+                "ab"
+            ]
+        },
+        {
+            "input": "one two three four five six seven eight nine ten",
+            "expected": [
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight"
+            ]
+        },
+        {
+            "input": "a b",
+            "expected": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "input": "x",
+            "expected": [
+                "x"
+            ]
+        },
+        {
+            "input": "a b cd",
+            "expected": [
+                "cd"
+            ]
+        },
+        {
+            "input": "a 1 x",
+            "expected": [
+                "a",
+                "1",
+                "x"
+            ]
+        },
+        {
+            "input": "a 東",
+            "expected": [
+                "東"
+            ]
+        },
+        {
+            "input": "  padded keyword  ",
+            "expected": [
+                "padded",
+                "keyword"
+            ]
+        }
+    ],
+    "compact": [
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": "zzbysku001"
+        },
+        {
+            "input": "zz bysku 001",
+            "expected": "zzbysku001"
+        },
+        {
+            "input": "ZZ_BYSKU_001",
+            "expected": "zzbysku001"
+        },
+        {
+            "input": "ABC.123/45",
+            "expected": "abc12345"
+        },
+        {
+            "input": "ＳＫＵ－００１",
+            "expected": "sku001"
+        },
+        {
+            "input": "Đ-001",
+            "expected": "d001"
+        },
+        {
+            "input": "Áo-001-XL",
+            "expected": "ao001xl"
+        },
+        {
+            "input": "sku 東京 01",
+            "expected": "sku東京01"
+        },
+        {
+            "input": "---",
+            "expected": ""
+        },
+        {
+            "input": "",
+            "expected": ""
+        },
+        {
+            "input": "  ",
+            "expected": ""
+        },
+        {
+            "input": "AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-",
+            "expected": "abababababababababababababababababababababababababababababab"
+        },
+        {
+            "input": "a%b\\c_d",
+            "expected": "abcd"
+        },
+        {
+            "input": "ｶﾞ-01",
+            "expected": "ガ01"
+        },
+        {
+            "input": "Straße-1",
+            "expected": "strasse1"
+        },
+        {
+            "input": "é-1",
+            "expected": "e1"
+        }
+    ],
+    "query": [
+        {
+            "input": "Áo sơ mi nữ",
+            "expected": {
+                "keyword": "Áo sơ mi nữ",
+                "terms": [
+                    "ao",
+                    "so",
+                    "mi",
+                    "nu"
+                ]
+            }
+        },
+        {
+            "input": "ĐIỆN THOẠI DI ĐỘNG",
+            "expected": {
+                "keyword": "ĐIỆN THOẠI DI ĐỘNG",
+                "terms": [
+                    "dien",
+                    "thoai",
+                    "di",
+                    "dong"
+                ]
+            }
+        },
+        {
+            "input": "đồng hồ đeo tay",
+            "expected": {
+                "keyword": "đồng hồ đeo tay",
+                "terms": [
+                    "dong",
+                    "ho",
+                    "deo",
+                    "tay"
+                ]
+            }
+        },
+        {
+            "input": "Đ đ",
+            "expected": {
+                "keyword": "Đ đ",
+                "terms": [
+                    "d"
+                ]
+            }
+        },
+        {
+            "input": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+            "expected": {
+                "keyword": "àáảãạ ăằắẳẵặ âầấẩẫậ",
+                "terms": [
+                    "aaaaa",
+                    "aaaaaa"
+                ]
+            }
+        },
+        {
+            "input": "èéẻẽẹ êềếểễệ ìíỉĩị",
+            "expected": {
+                "keyword": "èéẻẽẹ êềếểễệ ìíỉĩị",
+                "terms": [
+                    "eeeee",
+                    "eeeeee",
+                    "iiiii"
+                ]
+            }
+        },
+        {
+            "input": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+            "expected": {
+                "keyword": "òóỏõọ ôồốổỗộ ơờớởỡợ",
+                "terms": [
+                    "ooooo",
+                    "oooooo"
+                ]
+            }
+        },
+        {
+            "input": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+            "expected": {
+                "keyword": "ùúủũụ ưừứửữự ỳýỷỹỵ",
+                "terms": [
+                    "uuuuu",
+                    "uuuuuu",
+                    "yyyyy"
+                ]
+            }
+        },
+        {
+            "input": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+            "expected": {
+                "keyword": "ÀÁẢÃẠ ĂẰẮẲẴẶ ÂẦẤẨẪẬ ÈÉẺẼẸ ÊỀẾỂỄỆ",
+                "terms": [
+                    "aaaaa",
+                    "aaaaaa",
+                    "eeeee",
+                    "eeeeee"
+                ]
+            }
+        },
+        {
+            "input": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+            "expected": {
+                "keyword": "ÒÓỎÕỌ ÔỒỐỔỖỘ ƠỜỚỞỠỢ ÙÚỦŨỤ ƯỪỨỬỮỰ ỲÝỶỸỴ ÌÍỈĨỊ",
+                "terms": [
+                    "ooooo",
+                    "oooooo",
+                    "uuuuu",
+                    "uuuuuu",
+                    "yyyyy",
+                    "iiiii"
+                ]
+            }
+        },
+        {
+            "input": "Nước hoa Pháp chính hãng",
+            "expected": {
+                "keyword": "Nước hoa Pháp chính hãng",
+                "terms": [
+                    "nuoc",
+                    "hoa",
+                    "phap",
+                    "chinh",
+                    "hang"
+                ]
+            }
+        },
+        {
+            "input": "Straße Größe",
+            "expected": {
+                "keyword": "Straße Größe",
+                "terms": [
+                    "strasse",
+                    "grosse"
+                ]
+            }
+        },
+        {
+            "input": "STRASSE",
+            "expected": {
+                "keyword": "STRASSE",
+                "terms": [
+                    "strasse"
+                ]
+            }
+        },
+        {
+            "input": "Æsir Œuvre",
+            "expected": {
+                "keyword": "Æsir Œuvre",
+                "terms": [
+                    "aesir",
+                    "oeuvre"
+                ]
+            }
+        },
+        {
+            "input": "æ œ ø ł þ ð ı",
+            "expected": {
+                "keyword": "æ œ ø ł þ ð ı",
+                "terms": [
+                    "ae",
+                    "oe",
+                    "th"
+                ]
+            }
+        },
+        {
+            "input": "Øresund Łódź Þór",
+            "expected": {
+                "keyword": "Øresund Łódź Þór",
+                "terms": [
+                    "oresund",
+                    "lodz",
+                    "thor"
+                ]
+            }
+        },
+        {
+            "input": "İstanbul",
+            "expected": {
+                "keyword": "İstanbul",
+                "terms": [
+                    "istanbul"
+                ]
+            }
+        },
+        {
+            "input": "ıI",
+            "expected": {
+                "keyword": "ıI",
+                "terms": [
+                    "ii"
+                ]
+            }
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": {
+                "keyword": "Crème brûlée",
+                "terms": [
+                    "creme",
+                    "brulee"
+                ]
+            }
+        },
+        {
+            "input": "Ångström naïve façade",
+            "expected": {
+                "keyword": "Ångström naïve façade",
+                "terms": [
+                    "angstrom",
+                    "naive",
+                    "facade"
+                ]
+            }
+        },
+        {
+            "input": "Crème brûlée",
+            "expected": {
+                "keyword": "Crème brûlée",
+                "terms": [
+                    "creme",
+                    "brulee"
+                ]
+            }
+        },
+        {
+            "input": "é",
+            "expected": {
+                "keyword": "é",
+                "terms": [
+                    "e"
+                ]
+            }
+        },
+        {
+            "input": "Việt Nam",
+            "expected": {
+                "keyword": "Việt Nam",
+                "terms": [
+                    "viet",
+                    "nam"
+                ]
+            }
+        },
+        {
+            "input": "́abc",
+            "expected": {
+                "keyword": "́abc",
+                "terms": [
+                    "abc"
+                ]
+            }
+        },
+        {
+            "input": "й̆",
+            "expected": {
+                "keyword": "й̆",
+                "terms": [
+                    "й"
+                ]
+            }
+        },
+        {
+            "input": "йти",
+            "expected": {
+                "keyword": "йти",
+                "terms": [
+                    "ти"
+                ]
+            }
+        },
+        {
+            "input": "Москва МОСКВА",
+            "expected": {
+                "keyword": "Москва МОСКВА",
+                "terms": [
+                    "москва"
+                ]
+            }
+        },
+        {
+            "input": "ΟΔΟΣ",
+            "expected": {
+                "keyword": "ΟΔΟΣ",
+                "terms": [
+                    "οδος"
+                ]
+            }
+        },
+        {
+            "input": "Οδός σοφία ΣΟΦΟΣ",
+            "expected": {
+                "keyword": "Οδός σοφία ΣΟΦΟΣ",
+                "terms": [
+                    "οδός",
+                    "σοφία",
+                    "σοφος"
+                ]
+            }
+        },
+        {
+            "input": "ＡＢＣ１２３",
+            "expected": {
+                "keyword": "ＡＢＣ１２３",
+                "terms": [
+                    "abc123"
+                ]
+            }
+        },
+        {
+            "input": "ｉＰｈｏｎｅ　１５",
+            "expected": {
+                "keyword": "ｉＰｈｏｎｅ　１５",
+                "terms": [
+                    "iphone",
+                    "15"
+                ]
+            }
+        },
+        {
+            "input": "Ａ　Ｂ",
+            "expected": {
+                "keyword": "Ａ　Ｂ",
+                "terms": [
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "input": "foo bar",
+            "expected": {
+                "keyword": "foo bar",
+                "terms": [
+                    "foo",
+                    "bar"
+                ]
+            }
+        },
+        {
+            "input": "tab\tnew\nline\r\nend",
+            "expected": {
+                "keyword": "tab\tnew\nline\r\nend",
+                "terms": [
+                    "tab",
+                    "new",
+                    "line",
+                    "end"
+                ]
+            }
+        },
+        {
+            "input": "ｶﾞｷﾞ",
+            "expected": {
+                "keyword": "ｶﾞｷﾞ",
+                "terms": [
+                    "ガギ"
+                ]
+            }
+        },
+        {
+            "input": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+            "expected": {
+                "keyword": "ｱｲｳｴｵ ﾊﾟﾋﾟ",
+                "terms": [
+                    "アイ",
+                    "イウ",
+                    "ウエ",
+                    "エオ",
+                    "パピ"
+                ]
+            }
+        },
+        {
+            "input": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+            "expected": {
+                "keyword": "ﾃﾞｼﾞﾀﾙｶﾒﾗ",
+                "terms": [
+                    "デジ",
+                    "ジタ",
+                    "タル",
+                    "ルカ",
+                    "カメ",
+                    "メラ"
+                ]
+            }
+        },
+        {
+            "input": "ひらがな",
+            "expected": {
+                "keyword": "ひらがな",
+                "terms": [
+                    "ヒラ",
+                    "ラガ",
+                    "ガナ"
+                ]
+            }
+        },
+        {
+            "input": "カタカナ",
+            "expected": {
+                "keyword": "カタカナ",
+                "terms": [
+                    "カタ",
+                    "タカ",
+                    "カナ"
+                ]
+            }
+        },
+        {
+            "input": "がぎぐ",
+            "expected": {
+                "keyword": "がぎぐ",
+                "terms": [
+                    "ガギ",
+                    "ギグ"
+                ]
+            }
+        },
+        {
+            "input": "ゝゞ",
+            "expected": {
+                "keyword": "ゝゞ",
+                "terms": [
+                    "ヽヾ"
+                ]
+            }
+        },
+        {
+            "input": "ヽヾ",
+            "expected": {
+                "keyword": "ヽヾ",
+                "terms": [
+                    "ヽヾ"
+                ]
+            }
+        },
+        {
+            "input": "ガ",
+            "expected": {
+                "keyword": "ガ",
+                "terms": [
+                    "カ"
+                ]
+            }
+        },
+        {
+            "input": "がき",
+            "expected": {
+                "keyword": "がき",
+                "terms": [
+                    "カ",
+                    "キ"
+                ]
+            }
+        },
+        {
+            "input": "コーヒー",
+            "expected": {
+                "keyword": "コーヒー",
+                "terms": [
+                    "コー",
+                    "ーヒ",
+                    "ヒー"
+                ]
+            }
+        },
+        {
+            "input": "東",
+            "expected": {
+                "keyword": "東",
+                "terms": [
+                    "東"
+                ]
+            }
+        },
+        {
+            "input": "東京",
+            "expected": {
+                "keyword": "東京",
+                "terms": [
+                    "東京"
+                ]
+            }
+        },
+        {
+            "input": "東京都",
+            "expected": {
+                "keyword": "東京都",
+                "terms": [
+                    "東京",
+                    "京都"
+                ]
+            }
+        },
+        {
+            "input": "東京都庁",
+            "expected": {
+                "keyword": "東京都庁",
+                "terms": [
+                    "東京",
+                    "京都",
+                    "都庁"
+                ]
+            }
+        },
+        {
+            "input": "日本 東京",
+            "expected": {
+                "keyword": "日本 東京",
+                "terms": [
+                    "日本",
+                    "東京"
+                ]
+            }
+        },
+        {
+            "input": "iPhone15プロ",
+            "expected": {
+                "keyword": "iPhone15プロ",
+                "terms": [
+                    "iphone15",
+                    "プロ"
+                ]
+            }
+        },
+        {
+            "input": "プロ15",
+            "expected": {
+                "keyword": "プロ15",
+                "terms": [
+                    "プロ",
+                    "15"
+                ]
+            }
+        },
+        {
+            "input": "Tシャツ",
+            "expected": {
+                "keyword": "Tシャツ",
+                "terms": [
+                    "シャ",
+                    "ャツ"
+                ]
+            }
+        },
+        {
+            "input": "々",
+            "expected": {
+                "keyword": "々",
+                "terms": [
+                    "々"
+                ]
+            }
+        },
+        {
+            "input": "佐々木",
+            "expected": {
+                "keyword": "佐々木",
+                "terms": [
+                    "佐々",
+                    "々木"
+                ]
+            }
+        },
+        {
+            "input": "〆切",
+            "expected": {
+                "keyword": "〆切",
+                "terms": [
+                    "〆切"
+                ]
+            }
+        },
+        {
+            "input": "한국어",
+            "expected": {
+                "keyword": "한국어",
+                "terms": [
+                    "한국",
+                    "국어"
+                ]
+            }
+        },
+        {
+            "input": "한",
+            "expected": {
+                "keyword": "한",
+                "terms": [
+                    "한"
+                ]
+            }
+        },
+        {
+            "input": "서울 특별시",
+            "expected": {
+                "keyword": "서울 특별시",
+                "terms": [
+                    "서울",
+                    "특별",
+                    "별시"
+                ]
+            }
+        },
+        {
+            "input": "12345",
+            "expected": {
+                "keyword": "12345",
+                "terms": [
+                    "12345"
+                ]
+            }
+        },
+        {
+            "input": "0",
+            "expected": {
+                "keyword": "0",
+                "terms": [
+                    "0"
+                ]
+            }
+        },
+        {
+            "input": "0 1 2",
+            "expected": {
+                "keyword": "0 1 2",
+                "terms": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        {
+            "input": "1.5kg 2,000円",
+            "expected": {
+                "keyword": "1.5kg 2,000円",
+                "terms": [
+                    "5kg",
+                    "000",
+                    "円"
+                ]
+            }
+        },
+        {
+            "input": "ZZ-BYSKU-001",
+            "expected": {
+                "keyword": "ZZ-BYSKU-001",
+                "terms": [
+                    "zz",
+                    "bysku",
+                    "001"
+                ]
+            }
+        },
+        {
+            "input": "sku_ABC-12/34",
+            "expected": {
+                "keyword": "sku_ABC-12/34",
+                "terms": [
+                    "sku",
+                    "abc",
+                    "12",
+                    "34"
+                ]
+            }
+        },
+        {
+            "input": "A.B.C",
+            "expected": {
+                "keyword": "A.B.C",
+                "terms": [
+                    "a",
+                    "b",
+                    "c"
+                ]
+            }
+        },
+        {
+            "input": "Ⅷ ² ½",
+            "expected": {
+                "keyword": "Ⅷ ² ½",
+                "terms": [
+                    "ⅷ",
+                    "²",
+                    "½"
+                ]
+            }
+        },
+        {
+            "input": "100%",
+            "expected": {
+                "keyword": "100%",
+                "terms": [
+                    "100"
+                ]
+            }
+        },
+        {
+            "input": "%",
+            "expected": {
+                "keyword": "%",
+                "terms": []
+            }
+        },
+        {
+            "input": "_",
+            "expected": {
+                "keyword": "_",
+                "terms": []
+            }
+        },
+        {
+            "input": "\\",
+            "expected": {
+                "keyword": "\\",
+                "terms": []
+            }
+        },
+        {
+            "input": "a_b%c\\d",
+            "expected": {
+                "keyword": "a_b%c\\d",
+                "terms": [
+                    "a",
+                    "b",
+                    "c",
+                    "d"
+                ]
+            }
+        },
+        {
+            "input": "!!!???...",
+            "expected": {
+                "keyword": "!!!???...",
+                "terms": []
+            }
+        },
+        {
+            "input": "",
+            "expected": {
+                "keyword": "",
+                "terms": []
+            }
+        },
+        {
+            "input": "   ",
+            "expected": {
+                "keyword": "",
+                "terms": []
+            }
+        },
+        {
+            "input": "😀 emoji 🎉",
+            "expected": {
+                "keyword": "😀 emoji 🎉",
+                "terms": [
+                    "emoji"
+                ]
+            }
+        },
+        {
+            "input": "love❤️you",
+            "expected": {
+                "keyword": "love❤️you",
+                "terms": [
+                    "love",
+                    "you"
+                ]
+            }
+        },
+        {
+            "input": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+            "expected": {
+                "keyword": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+                "terms": [
+                    "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcd"
+                ]
+            }
+        },
+        {
+            "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+            "expected": {
+                "keyword": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+                "terms": [
+                    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "tail"
+                ]
+            }
+        },
+        {
+            "input": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường ",
+            "expected": {
+                "keyword": "Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đường Đườn",
+                "terms": [
+                    "duong",
+                    "duon"
+                ]
+            }
+        },
+        {
+            "input": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都",
+            "expected": {
+                "keyword": "東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東京都東",
+                "terms": [
+                    "東京",
+                    "京都",
+                    "都東"
+                ]
+            }
+        },
+        {
+            "input": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab abcdefghijkl",
+            "expected": {
+                "keyword": "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab a",
+                "terms": [
+                    "ab"
+                ]
+            }
+        },
+        {
+            "input": "one two three four five six seven eight nine ten",
+            "expected": {
+                "keyword": "one two three four five six seven eight nine ten",
+                "terms": [
+                    "one",
+                    "two",
+                    "three",
+                    "four",
+                    "five",
+                    "six",
+                    "seven",
+                    "eight"
+                ]
+            }
+        },
+        {
+            "input": "a b",
+            "expected": {
+                "keyword": "a b",
+                "terms": [
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "input": "x",
+            "expected": {
+                "keyword": "x",
+                "terms": [
+                    "x"
+                ]
+            }
+        },
+        {
+            "input": "a b cd",
+            "expected": {
+                "keyword": "a b cd",
+                "terms": [
+                    "cd"
+                ]
+            }
+        },
+        {
+            "input": "a 1 x",
+            "expected": {
+                "keyword": "a 1 x",
+                "terms": [
+                    "a",
+                    "1",
+                    "x"
+                ]
+            }
+        },
+        {
+            "input": "a 東",
+            "expected": {
+                "keyword": "a 東",
+                "terms": [
+                    "東"
+                ]
+            }
+        },
+        {
+            "input": "  padded keyword  ",
+            "expected": {
+                "keyword": "padded keyword",
+                "terms": [
+                    "padded",
+                    "keyword"
+                ]
+            }
+        }
+    ]
+}

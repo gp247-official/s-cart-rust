@@ -1,0 +1,38 @@
+[
+  {
+    "code": "USD",
+    "name": "USD Dola",
+    "symbol": "$",
+    "exchange_rate": "1.000000",
+    "precision": 2,
+    "symbol_first": 1,
+    "thousands": ",",
+    "status": 1,
+    "is_base": 1,
+    "sort": 0
+  },
+  {
+    "code": "VND",
+    "name": "VietNam Dong",
+    "symbol": "₫",
+    "exchange_rate": "20000.000000",
+    "precision": 0,
+    "symbol_first": 0,
+    "thousands": ",",
+    "status": 1,
+    "is_base": 0,
+    "sort": 1
+  },
+  {
+    "code": "JPY",
+    "name": "Japanese Yen",
+    "symbol": "¥",
+    "exchange_rate": "150.000000",
+    "precision": 0,
+    "symbol_first": 1,
+    "thousands": ",",
+    "status": 1,
+    "is_base": 0,
+    "sort": 2
+  }
+]

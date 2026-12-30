@@ -1,0 +1,32 @@
+{#- S06 confirmation: everything once more. `quote_mark` and `checkout_token` are sent back as they are, so the order is
+    made once and for exactly what this page shows. -#}
+{% extends "layout.html" %}
+{% from "common/shop_form.html" import errors %}
+{% block main %}
+<section class="gp247-checkout" data-testid="storefront-confirm">
+  <div class="gp247-checkout__main">
+    <h1 class="gp247-title">{{ title }}</h1>
+    {% include "common/shop_checkout_steps.html" %}
+    <dl class="gp247-facts">
+      <div><dt>{{ t("cart.shipping_address") }}</dt><dd data-testid="storefront-confirm-address">{{ shippingAddress.name }}{% if shippingAddress.phone %} · {{ shippingAddress.phone }}{% endif %}<br>{{ shippingAddress.text }}</dd></div>
+      {%- if shippingMethodData %}
+      <div><dt>{{ t("cart.shipping_method") }}</dt><dd data-testid="storefront-confirm-shipping">{{ shippingMethodData.title }} · {{ shippingMethodData.text }}</dd></div>
+      {%- endif %}
+      {%- if paymentMethodData %}
+      <div><dt>{{ t("cart.payment_method") }}</dt><dd data-testid="storefront-confirm-payment">{{ paymentMethodData.title }}{% if paymentMethodData.note %}<br><small class="gp247-choice__note">{{ paymentMethodData.note }}</small>{% endif %}</dd></div>
+      {%- endif %}
+      {%- if comment %}
+      <div><dt>{{ t("cart.note") }}</dt><dd>{{ comment }}</dd></div>
+      {%- endif %}
+    </dl>
+    {% include "common/shop_order_summary.html" %}
+    <form method="post" action="{{ checkout_urls.place }}" class="gp247-form" data-testid="storefront-confirm-form">
+      {{ csrf_field() }}
+      <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+      <input type="hidden" name="quote_mark" value="{{ quote_mark }}">
+      {% if captcha_html is defined and captcha_html %}{{ captcha_html }}{{ errors(form, "captcha", "storefront-confirm") }}{% endif %}
+      <button type="submit" class="gp247-button gp247-button--primary" data-testid="storefront-confirm-submit">{{ t("checkout.place_order") }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

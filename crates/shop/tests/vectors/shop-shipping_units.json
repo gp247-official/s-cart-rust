@@ -1,0 +1,294 @@
+{
+    "rule": "Weights become whole grams (g, gr, gram(s), kg, kilogram(s), lb(s), pound, oz, ounce; trimmed + lower-cased; unknown = grams; ≤ 0 or not numeric = 0) and lengths whole centimetres (mm, millimeter, cm, centimeter, m, meter, in, inch, ft, foot; unknown = cm; a real dimension never rounds below 1).",
+    "trace": "US-shop-shipping-product-profile, ADR-shop-shipping-capability-provider-contract",
+    "php_source": "WeightConverter::toGrams, LengthConverter::toCm",
+    "php_commit": "shop@c293996",
+    "cases": [
+        {
+            "name": "weight 500 g",
+            "kind": "weight",
+            "input": {
+                "value": "500",
+                "class": "g"
+            },
+            "expected": {
+                "grams": 500
+            }
+        },
+        {
+            "name": "weight 1.5 kg",
+            "kind": "weight",
+            "input": {
+                "value": "1.5",
+                "class": "kg"
+            },
+            "expected": {
+                "grams": 1500
+            }
+        },
+        {
+            "name": "weight 1.5  KG ",
+            "kind": "weight",
+            "input": {
+                "value": "1.5",
+                "class": " KG "
+            },
+            "expected": {
+                "grams": 1500
+            }
+        },
+        {
+            "name": "weight 2 lb",
+            "kind": "weight",
+            "input": {
+                "value": "2",
+                "class": "lb"
+            },
+            "expected": {
+                "grams": 907
+            }
+        },
+        {
+            "name": "weight 3 oz",
+            "kind": "weight",
+            "input": {
+                "value": "3",
+                "class": "oz"
+            },
+            "expected": {
+                "grams": 85
+            }
+        },
+        {
+            "name": "weight 0.4 g",
+            "kind": "weight",
+            "input": {
+                "value": "0.4",
+                "class": "g"
+            },
+            "expected": {
+                "grams": 0
+            }
+        },
+        {
+            "name": "weight 0.6 g",
+            "kind": "weight",
+            "input": {
+                "value": "0.6",
+                "class": "g"
+            },
+            "expected": {
+                "grams": 1
+            }
+        },
+        {
+            "name": "weight  kg",
+            "kind": "weight",
+            "input": {
+                "value": "",
+                "class": "kg"
+            },
+            "expected": {
+                "grams": 0
+            }
+        },
+        {
+            "name": "weight -2 kg",
+            "kind": "weight",
+            "input": {
+                "value": "-2",
+                "class": "kg"
+            },
+            "expected": {
+                "grams": 0
+            }
+        },
+        {
+            "name": "weight abc kg",
+            "kind": "weight",
+            "input": {
+                "value": "abc",
+                "class": "kg"
+            },
+            "expected": {
+                "grams": 0
+            }
+        },
+        {
+            "name": "weight 250 stone",
+            "kind": "weight",
+            "input": {
+                "value": "250",
+                "class": "stone"
+            },
+            "expected": {
+                "grams": 250
+            }
+        },
+        {
+            "name": "weight 250 ",
+            "kind": "weight",
+            "input": {
+                "value": "250",
+                "class": ""
+            },
+            "expected": {
+                "grams": 250
+            }
+        },
+        {
+            "name": "weight 1 lbs",
+            "kind": "weight",
+            "input": {
+                "value": "1",
+                "class": "lbs"
+            },
+            "expected": {
+                "grams": 454
+            }
+        },
+        {
+            "name": "weight 1 ounce",
+            "kind": "weight",
+            "input": {
+                "value": "1",
+                "class": "ounce"
+            },
+            "expected": {
+                "grams": 28
+            }
+        },
+        {
+            "name": "weight 2.5 kilograms",
+            "kind": "weight",
+            "input": {
+                "value": "2.5",
+                "class": "kilograms"
+            },
+            "expected": {
+                "grams": 2500
+            }
+        },
+        {
+            "name": "length 12 cm",
+            "kind": "length",
+            "input": {
+                "value": "12",
+                "class": "cm"
+            },
+            "expected": {
+                "cm": 12
+            }
+        },
+        {
+            "name": "length 120 mm",
+            "kind": "length",
+            "input": {
+                "value": "120",
+                "class": "mm"
+            },
+            "expected": {
+                "cm": 12
+            }
+        },
+        {
+            "name": "length 4 mm",
+            "kind": "length",
+            "input": {
+                "value": "4",
+                "class": "mm"
+            },
+            "expected": {
+                "cm": 1
+            }
+        },
+        {
+            "name": "length 0.2 cm",
+            "kind": "length",
+            "input": {
+                "value": "0.2",
+                "class": "cm"
+            },
+            "expected": {
+                "cm": 1
+            }
+        },
+        {
+            "name": "length 1.2 m",
+            "kind": "length",
+            "input": {
+                "value": "1.2",
+                "class": "m"
+            },
+            "expected": {
+                "cm": 120
+            }
+        },
+        {
+            "name": "length 10 in",
+            "kind": "length",
+            "input": {
+                "value": "10",
+                "class": "in"
+            },
+            "expected": {
+                "cm": 25
+            }
+        },
+        {
+            "name": "length 2 ft",
+            "kind": "length",
+            "input": {
+                "value": "2",
+                "class": "ft"
+            },
+            "expected": {
+                "cm": 61
+            }
+        },
+        {
+            "name": "length 0 cm",
+            "kind": "length",
+            "input": {
+                "value": "0",
+                "class": "cm"
+            },
+            "expected": {
+                "cm": 0
+            }
+        },
+        {
+            "name": "length 15 yard",
+            "kind": "length",
+            "input": {
+                "value": "15",
+                "class": "yard"
+            },
+            "expected": {
+                "cm": 15
+            }
+        },
+        {
+            "name": "length 15 ",
+            "kind": "length",
+            "input": {
+                "value": "15",
+                "class": ""
+            },
+            "expected": {
+                "cm": 15
+            }
+        },
+        {
+            "name": "length 3  INCH ",
+            "kind": "length",
+            "input": {
+                "value": "3",
+                "class": " INCH "
+            },
+            "expected": {
+                "cm": 8
+            }
+        }
+    ]
+}
