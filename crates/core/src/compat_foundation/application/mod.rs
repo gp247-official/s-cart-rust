@@ -4,6 +4,7 @@
 // @aidlc-story US-compat-foundation-framework-first-layering
 // @aidlc-adr ADR-compat-foundation-framework-first
 
+pub mod api;
 pub mod cache_version;
 pub mod config_repository;
 pub mod content_cache;

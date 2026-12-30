@@ -40,6 +40,8 @@ image = { version = "=0.25.10", default-features = false, features = ["gif", "jp
 zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }
 ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
 sha2 = "0.11"
+# Comparing digests of secrets in constant time (already locked by the cryptography above).
+subtle = "2"
 # SHA-1 only as the key of logged 404 paths (`gp247_front_not_found_log.path_hash`, same meaning as S-Cart PHP); the
 # version the framework already locks (ADR-seo-redirect-and-not-found).
 sha1 = "=0.11.0"

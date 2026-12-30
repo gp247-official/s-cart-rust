@@ -10,22 +10,19 @@
 
 use laravel::auth::{Auth, Authenticated, Passwords, ResetPasswordEmail};
 use laravel::db;
-use laravel::hash::{self, MAX_PASSWORD_BYTES, Password, PasswordHash};
+use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, ValidRequest, ValidatesRequest, invalid};
 
 use super::dashboard;
-use crate::admin_shell::application::authentication::{LoginThrottle, password_matches, wait_seconds};
-use crate::admin_shell::application::login_failures;
+use crate::admin_shell::application::admin_sign_in::{SignInRefusal, check_credentials};
+use crate::admin_shell::application::authentication::wait_seconds;
 use crate::admin_shell::application::password_policy::{ADMIN_AUDIENCE, password_rule_for};
 use crate::admin_shell::application::translator::trans;
-use crate::admin_shell::domain::login_failure::Attempt;
-use crate::admin_shell::domain::login_throttle;
 use crate::admin_shell::infrastructure::models::{ACTIVE_STATUS, AdminUser};
 use crate::compat_foundation::application::outbound;
-use crate::compat_foundation::infrastructure::provider::CoreConfig;
 use crate::kernel::StoreId;
 
 /// Flash key of one-line notices shown above the auth forms.
@@ -110,17 +107,6 @@ pub async fn show_login() -> Page {
     inertia::render("core::auth/Login", props! {})
 }
 
-/// The administrator called `username`, whatever its case.
-async fn account_named(username: &str) -> laravel::Result<Option<AdminUser>> {
-    let id = db::query!("SELECT id FROM gp247_admin_user WHERE lower(username) = lower({username}::text) LIMIT 1")
-        .scalar::<String>()
-        .await?;
-    match id {
-        Some(id) => AdminUser::first_where(AdminUser::id.eq(&id)).await,
-        None => Ok(None),
-    }
-}
-
 /// Signs an administrator in.
 ///
 /// Every attempt counts before the password is checked (per account + client, per client and per account,
@@ -134,58 +120,20 @@ async fn account_named(username: &str) -> laravel::Result<Option<AdminUser>> {
 /// AI-DLC: unit admin-shell · story US-AUI-admin-login-throttle
 pub async fn login(auth: Auth<AdminUser>, input: ValidRequest<AdminLogin>) -> laravel::Result<Redirect> {
     let ip = input.request().ip().to_string();
-    let throttle = LoginThrottle::from_config(laravel::config().section::<CoreConfig>());
-    // WHY without regard to case: the attempts are counted that way, so a name that only exists in another case would answer
-    // differently from one that does not exist, and tell which names are real. Two accounts never differ by case alone.
-    let account = account_named(&input.username).await?;
-    let subject = login_throttle::subject(account.as_ref().map(|account| account.id.as_str()), &input.username);
-    let tried = Attempt {
-        audience: ADMIN_AUDIENCE,
-        identity: &input.username,
-        account_id: account.as_ref().map(|account| account.id.as_str()),
-        ip: &ip,
-        user_agent: input.request().header("user-agent").unwrap_or_default(),
+    let user_agent = input.request().header("user-agent").unwrap_or_default();
+    let user = match check_credentials(&input.username, &input.password, &ip, user_agent).await? {
+        Ok(user) => user,
+        Err(SignInRefusal::Throttled(wait)) => {
+            let seconds = wait_seconds(wait).to_string();
+            invalid!(username => trans("admin.login_too_many_attempts", &[("seconds", &seconds)]).await?);
+        }
+        Err(SignInRefusal::Failed) => invalid!(username => trans("admin.failed", &[]).await?),
     };
-    if let Err(refused) = throttle.attempt(ADMIN_AUDIENCE, &subject, &ip).await? {
-        tracing::warn!(%ip, "admin login refused: too many attempts");
-        login_failures::record_throttled(&tried, &refused).await;
-        let seconds = wait_seconds(refused.wait).to_string();
-        invalid!(username => trans("admin.login_too_many_attempts", &[("seconds", &seconds)]).await?);
-    }
-    let matches = password_matches(&input.password, account.as_ref().map(|account| &account.password)).await;
-    // WHY the lock last: answering a locked account before its password was checked would tell which accounts exist.
-    let Some(mut user) = account.clone().filter(|account| matches && account.is_active()) else {
-        tracing::info!(%ip, known_account = account.is_some(), "admin login failed");
-        login_failures::record_failed(&tried).await;
-        invalid!(username => trans("admin.failed", &[]).await?);
-    };
-    // WHY: clear the counters first, so a cache failure leaves the administrator signed out, not half in.
-    throttle.succeeded(ADMIN_AUDIENCE, &subject, &ip).await?;
-    if hash::needs_rehash(&user.password) && input.password.as_str().len() <= MAX_PASSWORD_BYTES {
-        // WHY before the session opens: it belongs to the hash stored now.
-        user.password = hash_again(&user, &input.password).await?;
-    }
     auth.login(&user).remember(input.remember).await?;
     if user.must_change_password() {
         return Ok(redirect!(show_change_password));
     }
     Ok(Redirect::intended(dashboard::show, ()))
-}
-
-/// Stores the password `user` just typed under a hash of the kind the site makes now, and returns it.
-///
-/// WHY only over the hash that was checked: the password may have been changed since, and the old one must not come back.
-/// The session then belongs to a hash that is no longer stored, so it signs nobody in.
-async fn hash_again(user: &AdminUser, password: &Password) -> laravel::Result<PasswordHash> {
-    let hash = hash::make(password).await?;
-    let (id, checked, new) = (&user.id, user.password.as_str(), hash.as_str());
-    db::query!(
-        "UPDATE gp247_admin_user SET password = {new}, updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0)
-         WHERE id = {id} AND password = {checked}"
-    )
-    .update()
-    .await?;
-    Ok(hash)
 }
 
 /// Signs the administrator out on this device and clears the browser history of admin pages.

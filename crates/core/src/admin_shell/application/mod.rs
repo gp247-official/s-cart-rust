@@ -4,6 +4,7 @@
 // @aidlc-story US-admin-shell-plugin-ui-slots
 
 pub mod admin_locale;
+pub mod admin_sign_in;
 pub mod alert_checks;
 pub mod authentication;
 pub mod cache_actions;

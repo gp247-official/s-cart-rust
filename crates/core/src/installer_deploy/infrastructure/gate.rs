@@ -89,7 +89,8 @@ pub async fn not_installed_gate(request: Request, next: Next) -> laravel::Result
     let path = request.path().trim_start_matches('/');
     let api = path == "api" || path.starts_with("api/");
     let response = if api || request.wants_json() {
-        let body = Json(json!({ "code": "not_installed", "message": NOTICE_MESSAGE }));
+        let body =
+            Json(json!({ "error": 1, "msg": NOTICE_MESSAGE, "code": "not_installed", "message": NOTICE_MESSAGE }));
         (StatusCode::SERVICE_UNAVAILABLE, body).into_response()
     } else {
         (StatusCode::SERVICE_UNAVAILABLE, NOTICE)

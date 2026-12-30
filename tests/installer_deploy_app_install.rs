@@ -120,6 +120,7 @@ async fn a_new_server_ends_with_an_open_shop(app: Application) {
             "core.languages",
             "core.rbac",
             "core.security_headers",
+            "core.api_settings",
             "front.cms_groups",
             "front.labels",
             "front.sample_content",

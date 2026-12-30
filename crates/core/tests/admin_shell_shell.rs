@@ -138,6 +138,8 @@ async fn an_admin_page_carries_the_sidebar_and_the_root_store(app: Application) 
                  "path": "login_failures", "children": []},
                 {"key": "security.security_headers", "label": "admin.menu_titles.security_headers", "icon": "shield",
                  "path": "security_headers", "children": []},
+                {"key": "system.api", "label": "admin.menu_titles.api_manager", "icon": "link",
+                 "path": "api_connection", "children": []},
                 {"key": "system.cache", "label": "admin.menu_titles.cache_manager", "icon": "server",
                  "path": "cache_config", "children": []},
                 {"key": "system.server_info", "label": "admin.menu_titles.server_info", "icon": "server",

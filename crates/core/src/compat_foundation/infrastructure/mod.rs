@@ -3,6 +3,7 @@
 // @aidlc-story US-compat-foundation-framework-adapter-layer
 
 pub mod address_limit;
+pub mod api;
 pub mod provider;
 pub mod routes;
 pub mod runtime_config;

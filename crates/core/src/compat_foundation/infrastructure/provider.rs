@@ -15,6 +15,7 @@ use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 
 use super::address_limit::limit_address;
+use super::api;
 use super::runtime_config;
 use super::session_store;
 use super::smtp_transport::SmtpTransport;
@@ -161,6 +162,7 @@ impl ServiceProvider for CoreServiceProvider {
         installer_deploy::provider::configure(config);
         plugin_manager::infrastructure::provider::configure(config);
         security_headers::infrastructure::provider::configure(config);
+        api::provider::configure(config);
         health_checks(config).add(Arc::new(session_upkeep::SessionTableCheck));
         // WHY: the framework has no SMTP transport; every store's SMTP mail goes through this one custom mailer, which
         // reads the store's account when it sends (ADR-compat-foundation-smtp-transport).
@@ -185,6 +187,7 @@ impl ServiceProvider for CoreServiceProvider {
         system_cli::provider::register(app);
         installer_deploy::provider::register(app);
         plugin_manager::infrastructure::provider::register(app);
+        api::provider::register(app);
         let config = app.config().section::<CoreConfig>().clone();
         let middleware = app.middleware();
         // WHY: hosts are checked against the store table by `store_context`; the framework's APP_URL-only check

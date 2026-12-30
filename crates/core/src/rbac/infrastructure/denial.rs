@@ -35,6 +35,20 @@ pub async fn refuse(
     path: Option<&AdminPath>,
     reason: &Reason,
 ) -> laravel::Result<Response> {
+    announce(request, admin, reason).await;
+    if admin.is_none() {
+        return Err(laravel::abort(403));
+    }
+    let method = request.method().as_str().to_string();
+    let mut response = answer(request, path, reason, method)?;
+    response.extensions_mut().insert(Refused);
+    Ok(response)
+}
+
+/// Logs the refusal of `request` and tells whoever listens; the caller answers it.
+///
+/// AI-DLC: unit rbac · story US-rbac-handler-authorization
+pub(crate) async fn announce(request: &Request, admin: Option<&AdminUser>, reason: &Reason) {
     let method = request.method().as_str().to_string();
     let route = request.current_route();
     let shown = SecretNames::new("", []).scrub_path(request.path(), route.map(|route| route.uri()));
@@ -47,7 +61,7 @@ pub async fn refuse(
     );
     let event = AdminAccessDenied {
         admin_id: admin.map(|admin| admin.id.clone()),
-        method: method.clone(),
+        method,
         path: shown,
         ip: request.ip().to_string(),
         user_agent: request.header("user-agent").unwrap_or_default().to_string(),
@@ -57,12 +71,6 @@ pub async fn refuse(
     if let Err(error) = event.dispatch().await {
         laravel::report(error);
     }
-    if admin.is_none() {
-        return Err(laravel::abort(403));
-    }
-    let mut response = answer(request, path, reason, method)?;
-    response.extensions_mut().insert(Refused);
-    Ok(response)
 }
 
 /// What the refused administrator sees.

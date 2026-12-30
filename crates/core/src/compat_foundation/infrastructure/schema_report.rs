@@ -29,7 +29,7 @@ const PHP_SNAPSHOT: &str = include_str!("../../../resources/schema/php_schema.js
 pub const TABLE_PREFIX: &str = "gp247_";
 /// Tables only S-Cart Rust has (D5: S-Cart PHP keeps this state in `gp247_admin_config` because shared hosts
 /// cannot add migrations); never reported as drift. Each entry names the ADR that created it.
-pub const RUST_ONLY_TABLES: [&str; 5] = [
+pub const RUST_ONLY_TABLES: [&str; 6] = [
     // ADR-plugin-manager-extension-state-storage
     "gp247_admin_extension",
     "gp247_admin_extension_key",
@@ -39,6 +39,8 @@ pub const RUST_ONLY_TABLES: [&str; 5] = [
     // ADR-shop-admin-order-status-durable-workflow: side effects of order status changes (the framework lists
     // workflow runs only from the command line).
     "gp247_shop_order_effect",
+    // ADR-compat-foundation-api-token-model: S-Cart PHP keeps access tokens in the table of Laravel Sanctum.
+    "gp247_api_access_token",
 ];
 /// Tables of S-Cart PHP plugins that ship bundled in the binary: the snapshot is a fresh install of the PHP core,
 /// which has no plugin, so these are not drift. Their columns mirror the PHP plugin and are checked by the plugin's

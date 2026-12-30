@@ -108,7 +108,7 @@ async fn write(mut entry: Entry, submitted: &Submitted, result: OperationResult,
 ///
 /// AI-DLC: unit admin-shell · story US-admin-shell-livewire-operation-log
 #[middleware]
-pub async fn record_operation(auth: Auth<AdminUser>, mut request: Request, next: Next) -> Response {
+pub async fn record_operation(auth: Auth<AdminUser>, request: Request, next: Next) -> Response {
     if request.method().is_safe() || !enabled() {
         return next.run(request).await;
     }
@@ -117,6 +117,22 @@ pub async fn record_operation(auth: Auth<AdminUser>, mut request: Request, next:
         return next.run(request).await;
     };
     let stopped = stopped_before_the_screen(&user, request.path());
+    recorded(&user, request, next, stopped).await
+}
+
+/// Runs the request of `user` and records it, a read as well: the administrators' API calls this for every request, the
+/// screens only for writes. `stopped` is why nothing of the request reaches its handler, when that is known beforehand.
+///
+/// AI-DLC: unit admin-shell · story US-CMP-api-admin-access-log
+pub(crate) async fn recorded(
+    user: &AdminUser,
+    mut request: Request,
+    next: Next,
+    stopped: Option<&'static str>,
+) -> Response {
+    if !enabled() {
+        return next.run(request).await;
+    }
     let submitted = Submitted::default();
     let copy = submitted.clone();
     // WHY a transform: it sees the fields when the handler reads them, so the body is not read for the log.
@@ -132,6 +148,20 @@ pub async fn record_operation(auth: Auth<AdminUser>, mut request: Request, next:
         row.answered(result_of(&response), None).await;
     }
     response
+}
+
+/// Records a request of `user` that was refused before anything was asked of it.
+///
+/// AI-DLC: unit admin-shell · story US-CMP-api-admin-access-log
+pub(crate) async fn record_denied(user: &AdminUser, request: &Request, reason: &str) {
+    if enabled() {
+        let input = row_input(OperationResult::Denied, Some(reason), json!({}));
+        record(Entry {
+            input,
+            ..entry_of(request, user.id.to_string())
+        })
+        .await;
+    }
 }
 
 /// Why nothing `user` posts to `path` reaches its screen: a locked account is signed out, and one that must choose a new
