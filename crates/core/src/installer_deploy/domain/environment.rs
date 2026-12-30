@@ -6,6 +6,8 @@
 
 /// `APP_NAME` when the application declares no product.
 const PLATFORM_NAME: &str = "GP247";
+/// Domains kept for examples (RFC 2606), which the installation guide uses: nobody can have a site there.
+const SAMPLE_DOMAINS: [&str; 3] = ["example.com", "example.org", "example.net"];
 
 /// How the site will be run.
 ///
@@ -16,6 +18,18 @@ pub enum Target {
     Docker,
     /// Binary with systemd: the owner brings PostgreSQL; everything else lives in it.
     Systemd,
+}
+
+impl Target {
+    /// Settings of the file that hold the address of the site.
+    ///
+    /// AI-DLC: unit installer-deploy · story US-DEP-006
+    pub const fn address_settings(self) -> &'static str {
+        match self {
+            Self::Docker => "APP_URL, SCART_SITE_ADDRESS and MAIL_FROM_ADDRESS",
+            Self::Systemd => "APP_URL and MAIL_FROM_ADDRESS",
+        }
+    }
 }
 
 /// Secrets of a new site. `Debug` never shows them.
@@ -68,6 +82,17 @@ impl SiteAddress {
             secure,
             host: host.to_ascii_lowercase(),
             port,
+        })
+    }
+
+    /// Whether this is an address of the installation guide, taken over without typing the own domain.
+    ///
+    /// AI-DLC: unit installer-deploy · story US-DEP-006
+    pub fn is_sample(&self) -> bool {
+        SAMPLE_DOMAINS.iter().any(|sample| {
+            self.host
+                .strip_suffix(sample)
+                .is_some_and(|before| before.is_empty() || before.ends_with('.'))
         })
     }
 

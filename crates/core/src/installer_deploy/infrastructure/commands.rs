@@ -467,6 +467,12 @@ pub async fn env_init_command(
             let data = json!({ "errors": { "url": [message] } });
             return Ok(report.failure(console, ErrorCode::INVALID_INPUT, message, data));
         };
+        if address.is_sample() {
+            let message =
+                format!("{address} is the address of the guide; put the domain of your own site in its place.");
+            let data = json!({ "errors": { "url": [message] } });
+            return Ok(report.failure(console, ErrorCode::INVALID_INPUT, &message, data));
+        }
         let target = match target {
             EnvironmentTarget::Docker => Target::Docker,
             EnvironmentTarget::Systemd => Target::Systemd,
@@ -486,7 +492,11 @@ pub async fn env_init_command(
                 console.warn("Keep a copy outside this server: without its keys, saved secrets cannot be read again.");
             })),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                let message = format!("{shown} exists and was left as it is; its keys protect saved data.");
+                let message = format!(
+                    "{shown} exists and was left as it is; its keys protect saved data. To change the address of the \
+                     site, edit {} in that file.",
+                    target.address_settings()
+                );
                 Ok(report.failure(console, FILE_EXISTS, &message, json!({ "file": shown })))
             }
             Err(error) => {

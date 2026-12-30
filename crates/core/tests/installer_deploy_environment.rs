@@ -141,7 +141,33 @@ async fn the_settings_file_is_created_once_with_its_own_secrets(app: Application
     )
     .await;
     assert_eq!(refused["error"]["code"], "file_exists");
+    let advice = refused["error"]["message"].as_str().expect("message");
+    for setting in ["APP_URL", "SCART_SITE_ADDRESS", "MAIL_FROM_ADDRESS"] {
+        assert!(advice.contains(setting), "{advice}");
+    }
     assert_eq!(std::fs::read_to_string(&first).expect("kept"), files[0]);
+}
+
+/// The address the guide shows is nobody's shop: running its command before typing the own domain creates no file.
+#[laravel::test(app = configured)]
+async fn the_address_of_the_guide_is_not_taken(app: Application) {
+    let folder = server_folder();
+    let file = folder.join("x.env").to_string_lossy().to_string();
+    for url in [
+        "https://shop.example.com",
+        "https://EXAMPLE.org",
+        "http://example.net:8080",
+    ] {
+        let sample = run(&app, &["gp247:env-init", "--url", url, "--output", &file]).await;
+        assert_eq!(sample["error"]["code"], "invalid_input", "{url}");
+        assert!(!folder.join("x.env").exists(), "{url}");
+    }
+    let own = run(
+        &app,
+        &["gp247:env-init", "--url", "https://my-example.com", "--output", &file],
+    )
+    .await;
+    assert_eq!(own["ok"], true, "{own}");
 }
 
 /// An address the site cannot have is refused, and so is a folder that does not exist.
