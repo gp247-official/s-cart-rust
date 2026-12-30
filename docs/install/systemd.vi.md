@@ -162,6 +162,13 @@ Các lệnh này cài gói, cho S-Cart đăng nhập PostgreSQL bằng mật kh�
    sudo -u s-cart ./s-cart gp247:doctor
    ```
 
+   **Bật cách thanh toán trước khi bán.** Shop mới chưa bật cách nào, nên khách chưa đặt hàng được. Trong trang quản trị, mở **Tiện ích mở rộng** và bấm
+   **Kích hoạt** ở dòng `CashPayment` (trả tiền khi nhận hàng), hoặc chạy:
+
+   ```sh
+   sudo -u s-cart ./s-cart gp247:ext-enable plugin CashPayment
+   ```
+
    Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index.vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
 
 Mọi lệnh `gp247:` đều phải chạy bằng người dùng `s-cart` và trong `/opt/s-cart/current`, nếu không chương trình không tìm thấy cấu hình.

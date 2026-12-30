@@ -162,6 +162,13 @@ They install the packages, let S-Cart sign in to PostgreSQL with its password, l
    sudo -u s-cart ./s-cart gp247:doctor
    ```
 
+   **Turn on a way to pay before you sell.** A new shop has none, so nobody can place an order yet. In the admin area, open **Extensions** and press
+   **Enable** on the line `CashPayment` (pay on delivery), or run:
+
+   ```sh
+   sudo -u s-cart ./s-cart gp247:ext-enable plugin CashPayment
+   ```
+
    Before you open the shop, go through the [checklist](../security/index.en.md#checklist) of the security handbook.
 
 Run every `gp247:` command as the user `s-cart` and in `/opt/s-cart/current`, or it will not find the settings.

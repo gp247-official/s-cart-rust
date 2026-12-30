@@ -93,6 +93,13 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
    docker compose exec web s-cart gp247:doctor
    ```
 
+   **Turn on a way to pay before you sell.** A new shop has none, so nobody can place an order yet. In the admin area, open **Extensions** and press
+   **Enable** on the line `CashPayment` (pay on delivery), or run:
+
+   ```sh
+   docker compose exec web s-cart gp247:ext-enable plugin CashPayment
+   ```
+
    Before you open the shop, go through the [checklist](../security/index.en.md#checklist) of the security handbook.
 
 Every command below is run in `deploy/docker`.

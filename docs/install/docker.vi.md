@@ -91,6 +91,13 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
    docker compose exec web s-cart gp247:doctor
    ```
 
+   **Bật cách thanh toán trước khi bán.** Shop mới chưa bật cách nào, nên khách chưa đặt hàng được. Trong trang quản trị, mở **Tiện ích mở rộng** và bấm
+   **Kích hoạt** ở dòng `CashPayment` (trả tiền khi nhận hàng), hoặc chạy:
+
+   ```sh
+   docker compose exec web s-cart gp247:ext-enable plugin CashPayment
+   ```
+
    Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index.vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
 
 Mọi lệnh bên dưới đều chạy trong thư mục `deploy/docker`.

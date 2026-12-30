@@ -89,6 +89,13 @@
    docker compose exec web s-cart gp247:doctor
    ```
 
+   **販売を始める前に、支払い方法を有効にしてください。** 新しいショップでは何も有効になっていないので、まだ注文できません。管理画面で**拡張機能**を開き、
+   `CashPayment`（代金引換）の行の**有効にする**を押すか、次のコマンドを実行します。
+
+   ```sh
+   docker compose exec web s-cart gp247:ext-enable plugin CashPayment
+   ```
+
    ショップを公開する前に、セキュリティハンドブックの[チェックリスト（英語）](../security/index.en.md#checklist)を確認してください。
 
 以下のコマンドは、すべて `deploy/docker` で実行します。
