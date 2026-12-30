@@ -28,7 +28,8 @@ S-Cart Rust dành cho site mới, chạy trên VPS hoặc máy chủ riêng. Nó
 
 Bạn cần một máy chủ Linux (x86-64) có Docker và một tên miền. Tóm tắt:
 
-1. Lấy mã nguồn và image dựng sẵn từ [trang phát hành](https://github.com/gp247-official/s-cart-rust/releases).
+1. Lấy mã nguồn và image dựng sẵn từ [trang phát hành](https://github.com/gp247-official/s-cart-rust/releases). Cho tới khi bản beta đầu tiên ra, trang này còn
+   trống và bạn tự build image; hướng dẫn có sẵn lệnh.
 2. Tạo file cấu hình bằng một lệnh; khoá và mật khẩu được tạo sẵn cho bạn.
 3. Chạy lệnh cài rồi khởi động site. Site tự xin chứng chỉ HTTPS.
 

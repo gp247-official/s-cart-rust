@@ -28,7 +28,8 @@ S-Cart Rust is for new sites on a VPS or a server of your own. It does not run o
 
 You need a Linux server (x86-64) with Docker, and a domain name. In short:
 
-1. Get the source code and the ready-made image from the [release page](https://github.com/gp247-official/s-cart-rust/releases).
+1. Get the source code and the ready-made image from the [release page](https://github.com/gp247-official/s-cart-rust/releases). Until the first beta is out, the page is empty and
+   you build the image yourself; the guide has the command.
 2. Create the settings file with one command; keys and passwords are made for you.
 3. Run the installer and start the site. It obtains the HTTPS certificate by itself.
 

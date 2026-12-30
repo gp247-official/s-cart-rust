@@ -18,6 +18,9 @@ queue, the cache and the sessions; nginx handles HTTPS. This takes more steps th
   curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
   ```
 
+  **The archive is not published yet.** Until the first beta is released, the two commands above fail with error 404; make the archive yourself for now, as
+  described next.
+
   The number is the version; change it in the commands below if yours is different. To make the archive yourself: on a computer with Docker, 4 GB of memory and
   15 GB of free disk, go to the source of S-Cart, run these two commands, and copy the archive with its `.sha256` file to the server.
 
@@ -72,14 +75,25 @@ They install the packages, let S-Cart sign in to PostgreSQL with its password, l
    sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.1 /opt/s-cart/current
    ```
 
-3. Create the settings file with new random keys and a database password. Put your own domain in place of `shop.example.com`. An existing file is never
-   overwritten; if you mistyped the address, correct `APP_URL` in the file.
+3. Create the settings file with new random keys and a database password. First type this line, with **your own domain** in place of `shop.example.com`:
+
+   ```sh
+   SHOP_DOMAIN=shop.example.com
+   ```
+
+   Then run the commands below as they are. An existing file is never overwritten.
 
    ```sh
    cd /opt/s-cart/current
-   sudo env LOG_LEVEL=error ./s-cart gp247:env-init --target systemd --url https://shop.example.com --output /etc/s-cart/s-cart.env
+   sudo env LOG_LEVEL=error ./s-cart gp247:env-init --target systemd --url "https://$SHOP_DOMAIN" --output /etc/s-cart/s-cart.env
    sudo chown root:s-cart /etc/s-cart/s-cart.env
    sudo chmod 640 /etc/s-cart/s-cart.env
+   ```
+
+   If you mistyped the domain, type the `SHOP_DOMAIN=` line again, then correct the two places in the file that hold the address. The keys and passwords stay.
+
+   ```sh
+   sudo sed -i -e "s|^APP_URL=.*|APP_URL=https://$SHOP_DOMAIN|" -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=no-reply@$SHOP_DOMAIN|" /etc/s-cart/s-cart.env
    ```
 
    **Copy this file to a safe place outside the server.** Without its keys, the passwords and tokens saved in the database cannot be
@@ -100,8 +114,14 @@ They install the packages, let S-Cart sign in to PostgreSQL with its password, l
    sudo -u s-cart ./s-cart gp247:install --admin-email you@example.com
    ```
 
-   The second command asks for confirmation, then prints the administrator's password **once**. To choose the password yourself, add
-   `--admin-password-stdin`.
+   The second command asks for confirmation, then prints the administrator's password **once**; the user name is `admin`. To choose the password
+   yourself, run this in place of the second command. It asks for the password twice, and shows nothing while you type.
+
+   ```sh
+   sudo -u s-cart ./s-cart gp247:install --admin-email you@example.com --admin-password-stdin
+   ```
+
+   If the password is lost later, there is no need to install again: `sudo -u s-cart ./s-cart gp247:admin-password admin` makes a new one.
 
    The new site starts with a sample home page, an "About us" page, menu links and banners for you to edit in the admin
    area. To start empty, add `--no-sample-content`.

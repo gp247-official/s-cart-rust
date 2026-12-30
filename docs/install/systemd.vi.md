@@ -18,6 +18,8 @@ PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; ngin
   curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
   ```
 
+  **Gói cài chưa được đăng.** Cho tới khi bản beta đầu tiên phát hành, hai lệnh trên báo lỗi 404; trong lúc đó hãy tự tạo gói như chỉ dẫn ngay sau đây.
+
   Con số là phiên bản; bản của bạn khác thì đổi trong các lệnh bên dưới. Muốn tự tạo gói: trên một máy có Docker, 4 GB RAM và 15 GB đĩa trống, vào thư mục mã
   nguồn S-Cart rồi chạy hai lệnh sau, và chép gói cùng file `.sha256` lên máy chủ.
 
@@ -72,14 +74,25 @@ Các lệnh này cài gói, cho S-Cart đăng nhập PostgreSQL bằng mật kh�
    sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.1 /opt/s-cart/current
    ```
 
-3. Tạo file cấu hình với khoá và mật khẩu database ngẫu nhiên mới. Thay `shop.example.com` bằng tên miền của bạn. File đã tồn tại thì không bao giờ bị ghi
-   đè; gõ nhầm địa chỉ thì sửa `APP_URL` trong file.
+3. Tạo file cấu hình với khoá và mật khẩu database ngẫu nhiên mới. Trước hết gõ dòng này, với **tên miền của bạn** thay cho `shop.example.com`:
+
+   ```sh
+   SHOP_DOMAIN=shop.example.com
+   ```
+
+   Rồi chạy nguyên các lệnh dưới đây. File đã tồn tại thì không bao giờ bị ghi đè.
 
    ```sh
    cd /opt/s-cart/current
-   sudo env LOG_LEVEL=error ./s-cart gp247:env-init --target systemd --url https://shop.example.com --output /etc/s-cart/s-cart.env
+   sudo env LOG_LEVEL=error ./s-cart gp247:env-init --target systemd --url "https://$SHOP_DOMAIN" --output /etc/s-cart/s-cart.env
    sudo chown root:s-cart /etc/s-cart/s-cart.env
    sudo chmod 640 /etc/s-cart/s-cart.env
+   ```
+
+   Gõ nhầm tên miền thì gõ lại dòng `SHOP_DOMAIN=` cho đúng, rồi sửa cả hai chỗ có địa chỉ trong file. Khoá và mật khẩu giữ nguyên.
+
+   ```sh
+   sudo sed -i -e "s|^APP_URL=.*|APP_URL=https://$SHOP_DOMAIN|" -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=no-reply@$SHOP_DOMAIN|" /etc/s-cart/s-cart.env
    ```
 
    **Chép file này ra một nơi an toàn ngoài máy chủ.** Mất các khoá trong đó thì không đọc lại được mật khẩu và token đã lưu trong
@@ -100,8 +113,14 @@ Các lệnh này cài gói, cho S-Cart đăng nhập PostgreSQL bằng mật kh�
    sudo -u s-cart ./s-cart gp247:install --admin-email you@example.com
    ```
 
-   Lệnh thứ hai hỏi xác nhận, sau đó in mật khẩu quản trị **một lần duy nhất**. Muốn tự đặt mật khẩu thì thêm
-   `--admin-password-stdin`.
+   Lệnh thứ hai hỏi xác nhận, sau đó in mật khẩu quản trị **một lần duy nhất**; tên đăng nhập là `admin`. Muốn tự đặt mật khẩu
+   thì chạy lệnh này thay cho lệnh thứ hai. Nó hỏi mật khẩu hai lần, và màn hình không hiện gì trong lúc bạn gõ.
+
+   ```sh
+   sudo -u s-cart ./s-cart gp247:install --admin-email you@example.com --admin-password-stdin
+   ```
+
+   Sau này lỡ mất mật khẩu thì không phải cài lại: `sudo -u s-cart ./s-cart gp247:admin-password admin` tạo mật khẩu mới.
 
    Site mới có sẵn trang chủ, trang Giới thiệu, menu và banner mẫu để bạn sửa trong trang quản trị. Muốn bắt đầu với
    site trống thì thêm `--no-sample-content`.

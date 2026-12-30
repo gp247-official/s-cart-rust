@@ -19,6 +19,9 @@
 
 1. ソース（Compose ファイルとスクリプトを含みます）と、完成済みのイメージを取得します。
 
+   > **完成済みのイメージはまだ公開されていません。** 最初のベータ版が出るまで、`docker pull` は `denied` と答えます。それまでは、すぐ下の `docker build` コマンドで
+   > 自分でビルドしてください。
+
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart
@@ -37,12 +40,24 @@
    `CARGO_JOBS=1` は、小さなサーバーのメモリ不足を防ぎます。約 2.8 GB の空きメモリが必要です。メモリが 8 GB 以上あれば外してください。ビルドが速くなります。
    同じサーバーで別のショップが動いている間は、手動でビルドしないでください。メモリが足りないと、システムがそのショップを停止させます。
 
-2. 設定ファイルを作ります。`shop.example.com` を自分のドメインに変えてください。新しい鍵とパスワードが自動で書き込まれ、すでにあるファイルは上書きされません。
-   アドレスを間違えたら、ファイルの `APP_URL` と `SCART_SITE_ADDRESS` を直してください。
+2. 設定ファイルを作ります。まず、`shop.example.com` を**自分のドメイン**に変えて、次の行を入力します。
+
+   ```sh
+   SHOP_DOMAIN=shop.example.com
+   ```
+
+   続けて、次のコマンドをそのまま実行します。新しい鍵とパスワードが自動で書き込まれ、すでにあるファイルは上書きされません。
 
    ```sh
    docker run --rm --user "$(id -u):$(id -g)" --env LOG_LEVEL=error --volume "$PWD/deploy/docker:/out" \
-     s-cart:local gp247:env-init --url https://shop.example.com --output /out/.env
+     s-cart:local gp247:env-init --url "https://$SHOP_DOMAIN" --output /out/.env
+   ```
+
+   ドメインを間違えたら、`SHOP_DOMAIN=` の行を正しく入力し直し、ファイルの中でアドレスが入っている 3 か所を直します。鍵とパスワードは変わりません。
+
+   ```sh
+   sed -i -e "s|^APP_URL=.*|APP_URL=https://$SHOP_DOMAIN|" -e "s|^SCART_SITE_ADDRESS=.*|SCART_SITE_ADDRESS=https://$SHOP_DOMAIN|" \
+     -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=no-reply@$SHOP_DOMAIN|" deploy/docker/.env
    ```
 
    **`deploy/docker/.env` を、サーバーの外の安全な場所にコピーしてください。** この鍵がないと、データベースに保存したパスワードやトークンを二度と読めません。
@@ -56,7 +71,14 @@
    docker compose up -d --wait
    ```
 
-   2 番目のコマンドは確認を求めたあと、管理者のパスワードを**一度だけ**表示します。自分でパスワードを決めるには `--admin-password-stdin` を付けます。
+   2 番目のコマンドは確認を求めたあと、管理者のパスワードを**一度だけ**表示します。ユーザー名は `admin` です。自分でパスワードを決めるには、2 番目の代わりに次のコマンドを
+   実行します。パスワードを 2 回聞かれ、入力中は画面に何も表示されません。
+
+   ```sh
+   docker compose run --rm web gp247:install --admin-email you@example.com --admin-password-stdin
+   ```
+
+   あとでパスワードをなくしても、入れ直す必要はありません。`docker compose exec web s-cart gp247:admin-password admin` で新しいパスワードを作れます。
 
    新しいサイトには、見本のトップページ、「About us」ページ、メニュー、バナーが入っています。管理画面で編集してください。空の状態で始めるには
    `--no-sample-content` を付けます。
@@ -76,7 +98,7 @@
 
 ### 自分のパソコンで試す
 
-手順 2 で `--url http://localhost:8080` を使います。サイトはそのアドレスで、HTTPS なしで応答します。管理画面は `http://localhost:8080/gp247_admin` です。
+手順 2 では `SHOP_DOMAIN=` の行を飛ばし、次のコマンドに `--url http://localhost:8080` と書きます。サイトはそのアドレスで、HTTPS なしで応答します。管理画面は `http://localhost:8080/gp247_admin` です。
 Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）で実行してください。サーバーと同じように、一度はビルドが必要です。443 番ポートが使用中なら、
 `.env` に `SCART_HTTPS_PORT=127.0.0.1:8443` を書きます。
 

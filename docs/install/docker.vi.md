@@ -19,6 +19,9 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
 
 1. Lấy mã nguồn (trong đó có file Compose và các script) và image dựng sẵn.
 
+   > **Image dựng sẵn chưa được đăng.** Cho tới khi bản beta đầu tiên phát hành, `docker pull` báo `denied`. Trong lúc đó hãy tự build image bằng lệnh
+   > `docker build` ngay bên dưới.
+
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart
@@ -37,12 +40,24 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
    `CARGO_JOBS=1` giữ cho máy chủ ít RAM không bị thiếu bộ nhớ: cần khoảng 2,8 GB còn trống. Từ 8 GB RAM trở lên thì bỏ phần đó đi, build sẽ nhanh hơn.
    Đừng tự gõ lệnh build khi có cửa hàng khác đang chạy trên cùng máy chủ: thiếu bộ nhớ thì hệ thống sẽ tắt cửa hàng đó.
 
-2. Tạo file cấu hình. Thay `shop.example.com` bằng tên miền của bạn. File có khoá và mật khẩu ngẫu nhiên mới; file đã tồn tại thì không bao giờ bị ghi đè.
-   Gõ nhầm địa chỉ thì sửa trong file, ở `APP_URL` và `SCART_SITE_ADDRESS`.
+2. Tạo file cấu hình. Trước hết gõ dòng này, với **tên miền của bạn** thay cho `shop.example.com`:
+
+   ```sh
+   SHOP_DOMAIN=shop.example.com
+   ```
+
+   Rồi chạy nguyên lệnh dưới đây. File có khoá và mật khẩu ngẫu nhiên mới; file đã tồn tại thì không bao giờ bị ghi đè.
 
    ```sh
    docker run --rm --user "$(id -u):$(id -g)" --env LOG_LEVEL=error --volume "$PWD/deploy/docker:/out" \
-     s-cart:local gp247:env-init --url https://shop.example.com --output /out/.env
+     s-cart:local gp247:env-init --url "https://$SHOP_DOMAIN" --output /out/.env
+   ```
+
+   Gõ nhầm tên miền thì gõ lại dòng `SHOP_DOMAIN=` cho đúng, rồi sửa cả ba chỗ có địa chỉ trong file. Khoá và mật khẩu giữ nguyên.
+
+   ```sh
+   sed -i -e "s|^APP_URL=.*|APP_URL=https://$SHOP_DOMAIN|" -e "s|^SCART_SITE_ADDRESS=.*|SCART_SITE_ADDRESS=https://$SHOP_DOMAIN|" \
+     -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=no-reply@$SHOP_DOMAIN|" deploy/docker/.env
    ```
 
    **Chép `deploy/docker/.env` ra một nơi an toàn ngoài máy chủ.** Mất các khoá trong đó thì không đọc lại được mật khẩu và token đã
@@ -57,8 +72,14 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
    docker compose up -d --wait
    ```
 
-   Lệnh thứ hai hỏi xác nhận, sau đó in mật khẩu quản trị **một lần duy nhất**. Muốn tự đặt mật khẩu thì thêm
-   `--admin-password-stdin`.
+   Lệnh thứ hai hỏi xác nhận, sau đó in mật khẩu quản trị **một lần duy nhất**; tên đăng nhập là `admin`. Muốn tự đặt mật khẩu
+   thì chạy lệnh này thay cho lệnh thứ hai. Nó hỏi mật khẩu hai lần, và màn hình không hiện gì trong lúc bạn gõ.
+
+   ```sh
+   docker compose run --rm web gp247:install --admin-email you@example.com --admin-password-stdin
+   ```
+
+   Sau này lỡ mất mật khẩu thì không phải cài lại: `docker compose exec web s-cart gp247:admin-password admin` tạo mật khẩu mới.
 
    Site mới có sẵn trang chủ, trang Giới thiệu, menu và banner mẫu để bạn sửa trong trang quản trị. Muốn bắt đầu với
    site trống thì thêm `--no-sample-content`.
@@ -79,7 +100,7 @@ Mọi lệnh bên dưới đều chạy trong thư mục `deploy/docker`.
 
 ### Chạy thử trên máy của bạn
 
-Ở bước 2 dùng `--url http://localhost:8080`. Site sẽ chạy ở địa chỉ đó, không có HTTPS; trang quản trị ở `http://localhost:8080/gp247_admin`. Trên
+Ở bước 2, bỏ qua dòng `SHOP_DOMAIN=` và ghi `--url http://localhost:8080` trong lệnh sau đó. Site sẽ chạy ở địa chỉ đó, không có HTTPS; trang quản trị ở `http://localhost:8080/gp247_admin`. Trên
 Windows, chạy các lệnh trong WSL (ví dụ Ubuntu), không phải PowerShell. Vẫn phải build một lần như trên máy chủ. Nếu cổng 443 đang bận, đặt
 `SCART_HTTPS_PORT=127.0.0.1:8443` trong `.env`.
 

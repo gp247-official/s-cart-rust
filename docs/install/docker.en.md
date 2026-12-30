@@ -20,6 +20,9 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
 
 1. Get the source, which holds the Compose file and the scripts, and the ready-made image.
 
+   > **The ready-made image is not published yet.** Until the first beta is released, `docker pull` answers `denied`. Build the image yourself for now, with
+   > the `docker build` command just below.
+
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart
@@ -39,12 +42,24 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
    `CARGO_JOBS=1` keeps a small server from running out of memory: about 2.8 GB have to be free. With 8 GB of memory or more, leave it out; the build is quicker then.
    Do not build by hand while another shop runs on the same server: without enough memory the system would shut that shop down.
 
-2. Create the settings file. Put your own domain in place of `shop.example.com`. The file gets new random keys and passwords, and an existing one is never
-   overwritten. If you mistyped the address, correct it in the file, in `APP_URL` and `SCART_SITE_ADDRESS`.
+2. Create the settings file. First type this line, with **your own domain** in place of `shop.example.com`:
+
+   ```sh
+   SHOP_DOMAIN=shop.example.com
+   ```
+
+   Then run the command below as it is. The file gets new random keys and passwords, and an existing one is never overwritten.
 
    ```sh
    docker run --rm --user "$(id -u):$(id -g)" --env LOG_LEVEL=error --volume "$PWD/deploy/docker:/out" \
-     s-cart:local gp247:env-init --url https://shop.example.com --output /out/.env
+     s-cart:local gp247:env-init --url "https://$SHOP_DOMAIN" --output /out/.env
+   ```
+
+   If you mistyped the domain, type the `SHOP_DOMAIN=` line again, then correct the three places in the file that hold the address. The keys and passwords stay.
+
+   ```sh
+   sed -i -e "s|^APP_URL=.*|APP_URL=https://$SHOP_DOMAIN|" -e "s|^SCART_SITE_ADDRESS=.*|SCART_SITE_ADDRESS=https://$SHOP_DOMAIN|" \
+     -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=no-reply@$SHOP_DOMAIN|" deploy/docker/.env
    ```
 
    **Copy `deploy/docker/.env` to a safe place outside the server.** Without its keys, the passwords and tokens saved in the
@@ -59,8 +74,14 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
    docker compose up -d --wait
    ```
 
-   The second command asks for confirmation, then prints the administrator's password **once**. To choose the password yourself, add
-   `--admin-password-stdin`.
+   The second command asks for confirmation, then prints the administrator's password **once**; the user name is `admin`. To choose the password
+   yourself, run this in place of the second command. It asks for the password twice, and shows nothing while you type.
+
+   ```sh
+   docker compose run --rm web gp247:install --admin-email you@example.com --admin-password-stdin
+   ```
+
+   If the password is lost later, there is no need to install again: `docker compose exec web s-cart gp247:admin-password admin` makes a new one.
 
    The new site starts with a sample home page, an "About us" page, menu links and banners for you to edit in the admin
    area. To start empty, add `--no-sample-content`.
@@ -81,7 +102,7 @@ Every command below is run in `deploy/docker`.
 
 ### Try it on your own computer
 
-Use `--url http://localhost:8080` in step 2. The site then answers at that address, without HTTPS; the admin area is at
+In step 2, skip the `SHOP_DOMAIN=` line and write `--url http://localhost:8080` in the command after it. The site then answers at that address, without HTTPS; the admin area is at
 `http://localhost:8080/gp247_admin`. On Windows, run the commands in WSL (Ubuntu, for example), not in PowerShell. You still have to build once, as on a
 server. If port 443 is taken, set
 `SCART_HTTPS_PORT=127.0.0.1:8443` in `.env`.
