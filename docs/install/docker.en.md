@@ -20,9 +20,6 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
 
 1. Get the source, which holds the Compose file and the scripts, and the ready-made image.
 
-   > **The ready-made image is not published yet.** Until the first beta is released, `docker pull` answers `denied`. Build the image yourself for now, with
-   > the `docker build` command just below.
-
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart

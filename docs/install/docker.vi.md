@@ -19,9 +19,6 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
 
 1. Lấy mã nguồn (trong đó có file Compose và các script) và image dựng sẵn.
 
-   > **Image dựng sẵn chưa được đăng.** Cho tới khi bản beta đầu tiên phát hành, `docker pull` báo `denied`. Trong lúc đó hãy tự build image bằng lệnh
-   > `docker build` ngay bên dưới.
-
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart

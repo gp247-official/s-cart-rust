@@ -18,9 +18,6 @@ queue, the cache and the sessions; nginx handles HTTPS. This takes more steps th
   curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
   ```
 
-  **The archive is not published yet.** Until the first beta is released, the two commands above fail with error 404; make the archive yourself for now, as
-  described next.
-
   The number is the version; change it in the commands below if yours is different. To make the archive yourself: on a computer with Docker, 4 GB of memory and
   15 GB of free disk, go to the source of S-Cart, run these two commands, and copy the archive with its `.sha256` file to the server.
 

@@ -19,9 +19,6 @@
 
 1. ソース（Compose ファイルとスクリプトを含みます）と、完成済みのイメージを取得します。
 
-   > **完成済みのイメージはまだ公開されていません。** 最初のベータ版が出るまで、`docker pull` は `denied` と答えます。それまでは、すぐ下の `docker build` コマンドで
-   > 自分でビルドしてください。
-
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart

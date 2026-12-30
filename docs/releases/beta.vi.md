@@ -2,8 +2,8 @@
 
 [English](beta.en.md) · [日本語](beta.ja.md) · [Bắt đầu](../getting-started.vi.md)
 
-> **Bản nháp.** Số phiên bản, ngày phát hành và nơi tải sẽ được điền khi phát hành.
-<!-- release: số phiên bản, ngày, link tải, mã kiểm toàn vẹn -->
+**1.0.0-beta.1**, ngày 31/12/2026. Gói cài và mã kiểm SHA-256 ở [trang phát hành](https://github.com/gp247-official/s-cart-rust/releases); image là
+`ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1`. Xây dựng trên Laravel for Rust 0.7.0; đọc được manifest tiện ích phiên bản 1.
 
 ## Beta nghĩa là gì
 
@@ -16,7 +16,7 @@ Rust lên 1.0.
 
 ## Yêu cầu
 
-- Máy chủ Linux x86-64, nên có 2 CPU và 4 GB RAM. Máy chủ ARM chưa thử.
+- Máy chủ Linux x86-64, nên có 2 CPU và 4 GB RAM. Chưa hỗ trợ máy chủ ARM.
 - Docker 25 trở lên; hoặc systemd, PostgreSQL 15 trở lên và nginx.
 - Site mới. Không có công cụ chuyển dữ liệu từ S-Cart PHP.
 

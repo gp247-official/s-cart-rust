@@ -2,8 +2,8 @@
 
 [Tiếng Việt](beta.vi.md) · [日本語](beta.ja.md) · [Getting started](../getting-started.en.md)
 
-> **Draft.** The version number, the date and the downloads will be filled in with the release.
-<!-- release: version number, date, download links, checksums -->
+**1.0.0-beta.1**, 31 December 2026. The archives and their SHA-256 checksums are on the [release page](https://github.com/gp247-official/s-cart-rust/releases); the image is
+`ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1`. Built on Laravel for Rust 0.7.0; reads extension manifests of version 1.
 
 ## What beta means
 
@@ -16,7 +16,7 @@ Laravel for Rust reaches 1.0.
 
 ## Requirements
 
-- A Linux server on x86-64, best with 2 CPUs and 4 GB of memory. ARM servers have not been tried.
+- A Linux server on x86-64, best with 2 CPUs and 4 GB of memory. ARM servers are not supported yet.
 - Docker 25 or newer; or systemd, PostgreSQL 15 or newer, and nginx.
 - A new site. There is no tool to bring data over from S-Cart PHP.
 

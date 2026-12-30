@@ -1,0 +1,84 @@
+name: Publish
+
+# Publishes what the Package workflow made from a tag and tried: the image and the archive for servers without Docker. Somebody
+# starts it by hand, which is the decision to publish. It builds nothing and never replaces a version that is out.
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Version to publish, such as 1.0.0-beta.1
+                required: true
+            run:
+                description: The Package run of its tag (the number at the end of the address of that run)
+                required: true
+
+permissions: {}
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        name: Publish
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        permissions:
+            # The archives of the other run, the release page, and the image.
+            actions: read
+            contents: write
+            packages: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            VERSION: ${{ inputs.version }}
+            RUN: ${{ inputs.run }}
+            IMAGE: ghcr.io/${{ github.repository }}
+        steps:
+            - name: The run made this version from its tag, and it is not out yet
+              run: |
+                  echo "$VERSION" | grep -qxE '[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?' || { echo "Not a version: $VERSION"; exit 1; }
+                  echo "$RUN" | grep -qxE '[0-9]+' || { echo "Not the number of a run: $RUN"; exit 1; }
+                  tag="s-cart-v$VERSION"
+                  made=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.path, .event, .head_branch, .conclusion, .head_sha] | join(" ")')
+                  commit=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+                  [ "$made" = ".github/workflows/package.yml push $tag success $commit" ] || { echo "The run is: $made"; exit 1; }
+                  if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is published already."; exit 1; fi
+
+            - name: Fetch the archives and compare their checksums
+              run: |
+                  gh run download "$RUN" --name linux-amd64 --dir packages
+                  cd packages
+                  sha256sum --check -- *.sha256
+
+            - name: Publish the image
+              run: |
+                  docker load --input "packages/s-cart-$VERSION-docker-amd64.tar.gz"
+                  docker tag "s-cart:$VERSION" "$IMAGE:$VERSION"
+                  echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+                  docker push "$IMAGE:$VERSION"
+                  docker logout ghcr.io
+
+            - name: Publish the release page
+              run: |
+                  tag="s-cart-v$VERSION"
+                  guide="https://github.com/$GH_REPO/blob/$tag/docs"
+                  notes=beta
+                  kind=--prerelease
+                  case "$VERSION" in *-beta.*) ;; *) notes=$VERSION; kind=--latest ;; esac
+                  {
+                      echo "What is new, what is missing and what to know first: [English]($guide/releases/$notes.en.md) · [Tiếng Việt]($guide/releases/$notes.vi.md) · [日本語]($guide/releases/$notes.ja.md)"
+                      echo
+                      echo "Install: [with Docker]($guide/install/docker.en.md) · [without Docker]($guide/install/systemd.en.md)"
+                      echo
+                      echo '```'
+                      echo "docker pull $IMAGE:$VERSION"
+                      echo '```'
+                      echo
+                      echo "SHA-256 of the archives:"
+                      echo
+                      echo '```'
+                      cat packages/*.sha256
+                      echo '```'
+                  } > notes.md
+                  gh release create "$tag" --verify-tag "$kind" --title "S-Cart Rust $VERSION" --notes-file notes.md packages/*

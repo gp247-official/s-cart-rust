@@ -2,8 +2,8 @@
 
 [English](beta.en.md) · [Tiếng Việt](beta.vi.md) · [はじめに](../getting-started.ja.md)
 
-> **下書きです。** バージョン番号、日付、ダウンロード先は公開時に書き込みます。
-<!-- release: バージョン番号、日付、ダウンロード先、チェックサム -->
+**1.0.0-beta.1**、2026 年 12 月 31 日。アーカイブと SHA-256 チェックサムは[リリースページ](https://github.com/gp247-official/s-cart-rust/releases)にあります。イメージは
+`ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1` です。Laravel for Rust 0.7.0 の上に作られ、拡張機能のマニフェストはバージョン 1 を読めます。
 
 ## ベータ版とは
 
@@ -16,7 +16,7 @@ Laravel for Rust が 1.0 になった時点で公開します。
 
 ## 必要なもの
 
-- x86-64 の Linux サーバー。CPU 2 つ、メモリ 4 GB をおすすめします。ARM サーバーはまだ試していません。
+- x86-64 の Linux サーバー。CPU 2 つ、メモリ 4 GB をおすすめします。ARM サーバーにはまだ対応していません。
 - Docker 25 以降。または systemd、PostgreSQL 15 以降、nginx。
 - 新しいサイト。S-Cart PHP からデータを移すツールはありません。
 

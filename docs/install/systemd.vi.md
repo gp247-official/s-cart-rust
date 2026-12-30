@@ -18,8 +18,6 @@ PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; ngin
   curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
   ```
 
-  **Gói cài chưa được đăng.** Cho tới khi bản beta đầu tiên phát hành, hai lệnh trên báo lỗi 404; trong lúc đó hãy tự tạo gói như chỉ dẫn ngay sau đây.
-
   Con số là phiên bản; bản của bạn khác thì đổi trong các lệnh bên dưới. Muốn tự tạo gói: trên một máy có Docker, 4 GB RAM và 15 GB đĩa trống, vào thư mục mã
   nguồn S-Cart rồi chạy hai lệnh sau, và chép gói cùng file `.sha256` lên máy chủ.
 
