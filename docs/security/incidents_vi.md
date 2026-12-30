@@ -1,17 +1,17 @@
 # Cập nhật và xử lý sự cố
 
-[English](incidents.en.md) · [Sổ tay bảo mật](index.vi.md)
+[English](incidents.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này cho biết cách giữ site luôn được vá, và làm gì trước, làm gì sau khi nghi có người xâm nhập.
 
-Các lệnh `gp247:` viết gọn; phần đầu của lệnh tuỳ cách cài xem ở [Khoá, sao lưu và tài khoản](keys-and-accounts.vi.md).
+Các lệnh `gp247:` viết gọn; phần đầu của lệnh tuỳ cách cài xem ở [Khoá, sao lưu và tài khoản](keys-and-accounts_vi.md).
 
 ## Cài bản vá
 
 | Thứ cần vá | Docker | systemd |
 |---|---|---|
-| S-Cart | `git pull`, rồi `sh site.sh upgrade` ([chi tiết](../install/docker.vi.md#cập-nhật)) | Tạo gói của bản mới, chép lên, chạy `site.sh upgrade` ([chi tiết](../install/systemd.vi.md#cập-nhật)) |
-| PostgreSQL, Redis, proxy | `docker compose pull --ignore-buildable`, rồi `docker compose up -d --wait` ([chi tiết](../install/docker.vi.md#bản-vá-bảo-mật-giữa-hai-phiên-bản)) | Cập nhật gói của hệ điều hành |
+| S-Cart | `git pull`, rồi `sh site.sh upgrade` ([chi tiết](../install/docker_vi.md#cập-nhật)) | Tạo gói của bản mới, chép lên, chạy `site.sh upgrade` ([chi tiết](../install/systemd_vi.md#cập-nhật)) |
+| PostgreSQL, Redis, proxy | `docker compose pull --ignore-buildable`, rồi `docker compose up -d --wait` ([chi tiết](../install/docker_vi.md#bản-vá-bảo-mật-giữa-hai-phiên-bản)) | Cập nhật gói của hệ điều hành |
 | Hệ điều hành | Cập nhật gói của hệ điều hành | Như bên trái |
 | Tiện ích đã cài | Trang quản trị › Tiện ích mở rộng | Như bên trái |
 
@@ -56,9 +56,9 @@ Dữ liệu khách bị lộ thì luật ở nhiều nước buộc bạn báo c
 
 | Thứ bị lộ | Kẻ có nó làm được gì | Việc cần làm |
 |---|---|---|
-| `APP_KEY` | Giả link xác nhận email; có thêm một bản database thì giả được cả phiên đăng nhập | [Đổi khoá](keys-and-accounts.vi.md#đổi-app_key) ngay, **không** ghi khoá cũ vào `APP_PREVIOUS_KEYS`. Mọi người phải đăng nhập lại |
-| `GP247_SECRET_KEY` | Đọc được các bí mật đã lưu, nếu có thêm database hoặc bản sao lưu | [Đổi khoá](keys-and-accounts.vi.md#đổi-gp247_secret_key), rồi đổi từng bí mật: mật khẩu SMTP, khoá dịch vụ ngoài, khoá của plugin |
-| Mật khẩu database | Đọc và sửa mọi dữ liệu, nếu kết nối tới được database | [Đổi mật khẩu](keys-and-accounts.vi.md#đổi-mật-khẩu-database). Kiểm lại rằng database không mở ra Internet |
+| `APP_KEY` | Giả link xác nhận email; có thêm một bản database thì giả được cả phiên đăng nhập | [Đổi khoá](keys-and-accounts_vi.md#đổi-app_key) ngay, **không** ghi khoá cũ vào `APP_PREVIOUS_KEYS`. Mọi người phải đăng nhập lại |
+| `GP247_SECRET_KEY` | Đọc được các bí mật đã lưu, nếu có thêm database hoặc bản sao lưu | [Đổi khoá](keys-and-accounts_vi.md#đổi-gp247_secret_key), rồi đổi từng bí mật: mật khẩu SMTP, khoá dịch vụ ngoài, khoá của plugin |
+| Mật khẩu database | Đọc và sửa mọi dữ liệu, nếu kết nối tới được database | [Đổi mật khẩu](keys-and-accounts_vi.md#đổi-mật-khẩu-database). Kiểm lại rằng database không mở ra Internet |
 | Mật khẩu SMTP, khoá Resend | Gửi thư mang tên cửa hàng của bạn | Đổi ở nhà cung cấp mail trước, rồi nhập cái mới vào trang quản trị hoặc file cấu hình |
 | Khoá của một dịch vụ ngoài (thanh toán, vận chuyển) | Giả lời báo của dịch vụ đó | Lấy khoá mới từ nhà cung cấp rồi nhập ngay ở **Tiện ích mở rộng**. Chưa có khoá mới thì gỡ dịch vụ; chỉ tắt là chưa đủ, vì lời báo về khoản tiền đang chờ vẫn được nhận |
 | Khoá ký tiện ích của bạn hoặc của nhà phát hành bạn đã thêm | Tạo tiện ích mà site của bạn tin | Thu hồi ở **Khoá tin cậy** hoặc bằng `gp247:ext-key-revoke <mã khoá>`, rồi kiểm các tiện ích đã cài từ khoá đó |

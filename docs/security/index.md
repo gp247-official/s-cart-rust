@@ -1,15 +1,15 @@
 # Security handbook
 
-[Tiếng Việt](index.vi.md) · [Getting started](../getting-started.en.md)
+[Tiếng Việt](index_vi.md) · [Getting started](../getting-started.md)
 
 S-Cart takes care of part of your shop's safety; the rest only you can do. This page draws the line and gives you a checklist.
 
 | Page | Use it when |
 |---|---|
-| [Safe settings](production.en.md) | You just installed, or want to check your site in 5 minutes |
-| [Keys, backups and accounts](keys-and-accounts.en.md) | You add staff, move to another server, change a key |
-| [Updates and incidents](incidents.en.md) | There is a patch, or you suspect a break-in |
-| [Security headers](headers.en.md) | A page is shown in a frame, HSTS, an extension stopped working |
+| [Safe settings](production.md) | You just installed, or want to check your site in 5 minutes |
+| [Keys, backups and accounts](keys-and-accounts.md) | You add staff, move to another server, change a key |
+| [Updates and incidents](incidents.md) | There is a patch, or you suspect a break-in |
+| [Security headers](headers.md) | A page is shown in a frame, HSTS, an extension stopped working |
 
 ## Who takes care of what
 
@@ -42,22 +42,22 @@ S-Cart takes care of part of your shop's safety; the rest only you can do. This 
 
 **Right after installing**
 
-- [ ] Copy the settings file to a safe place outside the server ([why](keys-and-accounts.en.md#the-two-keys-of-the-site))
+- [ ] Copy the settings file to a safe place outside the server ([why](keys-and-accounts.md#the-two-keys-of-the-site))
 - [ ] Keep the administrator's password in a password manager
-- [ ] Run `gp247:doctor` and read the warnings too ([how](production.en.md#check-your-site-in-5-minutes))
-- [ ] Set the mail server and send a test e-mail ([open the port](production.en.md#open-the-port-for-mail))
+- [ ] Run `gp247:doctor` and read the warnings too ([how](production.md#check-your-site-in-5-minutes))
+- [ ] Set the mail server and send a test e-mail ([open the port](production.md#open-the-port-for-mail))
 
 **Before you open the shop**
 
 - [ ] `APP_URL` is `https://`, and `http://` moves to `https://` by itself
-- [ ] Behind Cloudflare or another proxy: the proxy is declared ([table](production.en.md#setting-value-if-it-is-wrong))
-- [ ] Backups are scheduled and one was restored as a trial ([backups](keys-and-accounts.en.md#what-to-back-up))
-- [ ] One account per person, with just enough rights ([permissions](keys-and-accounts.en.md#staff-and-permissions))
+- [ ] Behind Cloudflare or another proxy: the proxy is declared ([table](production.md#setting-value-if-it-is-wrong))
+- [ ] Backups are scheduled and one was restored as a trial ([backups](keys-and-accounts.md#what-to-back-up))
+- [ ] One account per person, with just enough rights ([permissions](keys-and-accounts.md#staff-and-permissions))
 - [ ] Turn on the captcha if robots fill in your forms
 
 **Every month**
 
-- [ ] Update S-Cart, and the operating system ([how](incidents.en.md#installing-patches))
+- [ ] Update S-Cart, and the operating system ([how](incidents.md#installing-patches))
 - [ ] Look at System alerts and Login failures
 - [ ] Check that the latest backup can be read
 
@@ -65,17 +65,17 @@ S-Cart takes care of part of your shop's safety; the rest only you can do. This 
 
 - [ ] Somebody leaves: lock the account the same day, change shared passwords
 - [ ] Moving to another server: take the old settings file along, **do not make new keys**
-- [ ] You suspect a break-in: follow [these steps](incidents.en.md#when-you-suspect-a-break-in)
+- [ ] You suspect a break-in: follow [these steps](incidents.md#when-you-suspect-a-break-in)
 
 ## Common mistakes
 
 | Mistake | What happens | How to avoid it |
 |---|---|---|
-| Backing up the database but not the settings file | After a restore the SMTP password and other keys cannot be read | Back up all three things, see the [table](keys-and-accounts.en.md#what-to-back-up) |
-| Making new keys on a running site | Everybody is signed out; saved secrets cannot be read | Change keys only by [these steps](keys-and-accounts.en.md#changing-a-key) |
+| Backing up the database but not the settings file | After a restore the SMTP password and other keys cannot be read | Back up all three things, see the [table](keys-and-accounts.md#what-to-back-up) |
+| Making new keys on a running site | Everybody is signed out; saved secrets cannot be read | Change keys only by [these steps](keys-and-accounts.md#changing-a-key) |
 | Using `.env.example` on a server | Debugging is on, and error pages give away settings | Create the file with `gp247:env-init` |
 | Running `docker compose down -v` | Deletes the whole shop | Use `docker compose stop`, or `down` without `-v` |
 | Having a backup nobody ever tried | You learn that it is useless when you need it | Try a restore on another machine every quarter |
-| Not declaring the proxy | A few failed sign-ins lock everybody out | Declare it as in the [table](production.en.md#setting-value-if-it-is-wrong) |
+| Not declaring the proxy | A few failed sign-ins lock everybody out | Declare it as in the [table](production.md#setting-value-if-it-is-wrong) |
 | Staff sharing one administrator account | Nobody knows who did what, and nobody can be locked out alone | One account per person |
 <!-- recheck: table of layers -->

@@ -1,6 +1,6 @@
 # Getting started with S-Cart Rust
 
-[Tiếng Việt](getting-started.vi.md) · [日本語](getting-started.ja.md)
+[Tiếng Việt](getting-started_vi.md) · [日本語](getting-started_ja.md)
 
 This page answers what newcomers ask before they install. After reading it you know which way of installing suits you and what server
 you need.
@@ -44,8 +44,8 @@ differ a little.
 
 If you are not sure, take **Docker**. Both run the same program with the same features.
 
-- [Install with Docker](install/docker.en.md)
-- [Install without Docker](install/systemd.en.md)
+- [Install with Docker](install/docker.md)
+- [Install without Docker](install/systemd.md)
 
 ## What to change in `.env`
 
@@ -56,10 +56,10 @@ keys and passwords. You only need to:
 2. Copy the file to a safe place outside the server.
 
 The most common exception: when your domain goes through **Cloudflare** or another proxy, you have to declare that proxy, or a few failed sign-ins lock
-everybody out. See [Behind Cloudflare or another proxy](install/docker.en.md#behind-cloudflare-or-another-proxy).
+everybody out. See [Behind Cloudflare or another proxy](install/docker.md#behind-cloudflare-or-another-proxy).
 
 Do not use `.env.example` on a server: it is for a developer's computer. The SMTP mail server is set in the admin area, not in `.env`. The
-installation guide explains every setting; for those that affect safety, see [Safe settings](security/production.en.md).
+installation guide explains every setting; for those that affect safety, see [Safe settings](security/production.md).
 
 ## Do I need nginx
 
@@ -90,7 +90,7 @@ For **developing and trying things out** on Windows. You get it by building on W
 folder. A real shop runs on a Linux server: the installation guides, the update script and the protection of the processes are all made
 for Linux.
 
-If you only want a look on your own computer, use Docker Desktop, see [Try it on your own computer](install/docker.en.md#try-it-on-your-own-computer). On
+If you only want a look on your own computer, use Docker Desktop, see [Try it on your own computer](install/docker.md#try-it-on-your-own-computer). On
 Windows those commands run in WSL, not in PowerShell, and you still have to build once (4 GB of memory, 15 GB of disk).
 
 ## Can I move over from S-Cart PHP
@@ -101,7 +101,7 @@ No. S-Cart Rust is for new sites and has no tool to bring data over from S-Cart 
 
 | You want to | See |
 |---|---|
-| Install a shop | [Docker](install/docker.en.md) · [systemd](install/systemd.en.md) |
-| Keep the shop safe | [Security handbook](security/index.en.md) |
-| Change the code, write a plugin | [For developers](development.en.md) |
-| Know what the beta has and lacks | [Beta release notes](releases/beta.en.md) |
+| Install a shop | [Docker](install/docker.md) · [systemd](install/systemd.md) |
+| Keep the shop safe | [Security handbook](security/index.md) |
+| Change the code, write a plugin | [For developers](development.md) |
+| Know what the beta has and lacks | [Beta release notes](releases/beta.md) |

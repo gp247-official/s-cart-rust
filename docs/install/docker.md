@@ -1,6 +1,6 @@
 # Install S-Cart with Docker
 
-[Tiếng Việt](docker.vi.md) · [日本語](docker.ja.md) · [Without Docker (systemd)](systemd.en.md) · [Not sure which one?](../getting-started.en.md)
+[Tiếng Việt](docker_vi.md) · [日本語](docker_ja.md) · [Without Docker (systemd)](systemd.md) · [Not sure which one?](../getting-started.md)
 
 One Compose file starts everything a shop needs on one server: the web server, a queue worker, a scheduler, PostgreSQL, Redis,
 and Caddy in front, which obtains and renews the HTTPS certificate by itself.
@@ -14,7 +14,7 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
 - A domain name whose `A` record points at the server, and ports 80 and 443 open. Do not add an `AAAA` (IPv6) record: Docker hides
   the addresses of IPv6 visitors, so the limits on failed sign-ins would count all of them as one person.
 - To send e-mail: the server can reach the outside on port 465 or 587. Many VPS providers block them, see
-  [how to check and open the port](../security/production.en.md#open-the-port-for-mail).
+  [how to check and open the port](../security/production.md#open-the-port-for-mail).
 
 ## Install
 
@@ -100,7 +100,7 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
    docker compose exec web s-cart gp247:ext-enable plugin CashPayment
    ```
 
-   Before you open the shop, go through the [checklist](../security/index.en.md#checklist) of the security handbook.
+   Before you open the shop, go through the [checklist](../security/index.md#checklist) of the security handbook.
 
 Every command below is run in `deploy/docker`.
 
@@ -118,7 +118,7 @@ They are in `deploy/docker/.env`. After a change, run `docker compose up -d --wa
 | Setting | Meaning |
 |---|---|
 | `APP_URL` | Address of the site |
-| `APP_KEY`, `GP247_SECRET_KEY` | Keys of this site. Never share them; change them only for a reason, by [these steps](../security/keys-and-accounts.en.md#changing-a-key) |
+| `APP_KEY`, `GP247_SECRET_KEY` | Keys of this site. Never share them; change them only for a reason, by [these steps](../security/keys-and-accounts.md#changing-a-key) |
 | `SCART_SITE_ADDRESS` | Addresses Caddy answers, without a port. For several domains, separate them with a comma and a space. Each has to be the one in `APP_URL` or the domain of one of your stores: any other gets error 400. That goes for `www.` too; forward it to the address of the shop at your domain provider |
 | `SCART_HTTP_PORT`, `SCART_HTTPS_PORT` | Ports on this server, 80 and 443 by default. `127.0.0.1:8080` makes a port reachable from the server only. Without `127.0.0.1` it is open to the Internet even if a firewall such as ufw blocks it, because Docker goes around it |
 | `SCART_DB_PASSWORD` | Password of the database. It is set when the database is first created; changing it here later only locks the site out |
@@ -141,7 +141,7 @@ They are in `deploy/docker/.env`. After a change, run `docker compose up -d --wa
 
 The site always runs as production with debugging off, whatever the file says. Put a value that contains `$` in single quotes.
 
-Security headers (protection against clickjacking, HTTPS only, …) are chosen in the admin area under System config › Security headers; `GP247_SECURITY_HEADERS=0` switches them all off in an emergency. See [Security headers](../security/headers.en.md).
+Security headers (protection against clickjacking, HTTPS only, …) are chosen in the admin area under System config › Security headers; `GP247_SECURITY_HEADERS=0` switches them all off in an emergency. See [Security headers](../security/headers.md).
 
 The operation log (System config › Log access) keeps who changed what in the admin area, and what was refused, for 365 days; failed sign-ins (System config › Login failures) are kept for 30 days. The scheduler removes older rows every day **for good**, so back up the database first if you need them longer. `GP247_ADMIN_LOG_KEEP_DAYS` (at least 90) and `GP247_LOGIN_FAILURE_KEEP_DAYS` change the time, `GP247_ADMIN_LOG=0` stops the operation log. What administrators type about customers (names, addresses, email) is part of the log; passwords and keys never are, and `GP247_ADMIN_LOG_EXCEPT=field1,field2` masks more fields.
 
@@ -203,7 +203,7 @@ unavailable for a few seconds then.
 Use `site.sh` rather than the commands behind it. Do not run `migrate` or `migrate:fresh` yourself: they ask for no backup, and the
 second one deletes the whole shop.
 
-Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.en.md#embedding).
+Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.md#embedding).
 
 ### Go back to the version before
 

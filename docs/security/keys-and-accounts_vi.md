@@ -1,6 +1,6 @@
 # Khoá, sao lưu và tài khoản
 
-[English](keys-and-accounts.en.md) · [Sổ tay bảo mật](index.vi.md)
+[English](keys-and-accounts.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này giúp bạn không mất khoá, không mất dữ liệu, và chỉ để đúng người vào trang quản trị.
 
@@ -32,7 +32,7 @@ S-Cart chỉ tự sao lưu database ngay trước lần cập nhật có đổi 
 | Tệp | Ảnh, tài liệu, tiện ích đã cài | Volume `storage` và `media` | `/var/lib/s-cart` |
 | File cấu hình | Hai khoá, mật khẩu database | `deploy/docker/.env` | `/etc/s-cart/s-cart.env` |
 
-Lệnh sao lưu và khôi phục có trong hướng dẫn cài: [Docker](../install/docker.vi.md#sao-lưu), [systemd](../install/systemd.vi.md#sao-lưu). Ở đó có cả cách cho
+Lệnh sao lưu và khôi phục có trong hướng dẫn cài: [Docker](../install/docker_vi.md#sao-lưu), [systemd](../install/systemd_vi.md#sao-lưu). Ở đó có cả cách cho
 chạy mỗi đêm. Hãy nhớ ba điều:
 
 1. Để ít nhất một bản **ngoài máy chủ**. Máy hỏng hoặc bị xâm nhập thì bản nằm cùng máy cũng mất.
@@ -79,7 +79,7 @@ Chỉ đổi khi khoá đã lộ hoặc có lý do rõ ràng.
 
 4. Khi lệnh báo đã xong và không còn bí mật nào không đọc được, xoá dòng `GP247_SECRET_PREVIOUS_KEY` rồi khởi động lại lần nữa.
 
-Nếu khoá cũ đã lộ, đổi khoá là chưa đủ: hãy đổi luôn các bí mật mà nó từng bảo vệ, xem [lộ từng loại khoá](incidents.vi.md#lộ-từng-loại-khoá).
+Nếu khoá cũ đã lộ, đổi khoá là chưa đủ: hãy đổi luôn các bí mật mà nó từng bảo vệ, xem [lộ từng loại khoá](incidents_vi.md#lộ-từng-loại-khoá).
 
 ### Đổi mật khẩu database
 

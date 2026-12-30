@@ -67,9 +67,9 @@ jobs:
                   kind=--prerelease
                   case "$VERSION" in *-beta.*) ;; *) notes=$VERSION; kind=--latest ;; esac
                   {
-                      echo "What is new, what is missing and what to know first: [English]($guide/releases/$notes.en.md) · [Tiếng Việt]($guide/releases/$notes.vi.md) · [日本語]($guide/releases/$notes.ja.md)"
+                      echo "What is new, what is missing and what to know first: [English]($guide/releases/$notes.md) · [Tiếng Việt]($guide/releases/${notes}_vi.md) · [日本語]($guide/releases/${notes}_ja.md)"
                       echo
-                      echo "Install: [with Docker]($guide/install/docker.en.md) · [without Docker]($guide/install/systemd.en.md)"
+                      echo "Install: [with Docker]($guide/install/docker.md) · [without Docker]($guide/install/systemd.md)"
                       echo
                       echo '```'
                       echo "docker pull $IMAGE:$VERSION"

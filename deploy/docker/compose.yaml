@@ -1,5 +1,5 @@
 # An S-Cart site on one server: web server, queue worker, scheduler, PostgreSQL, Redis, and Caddy in front with
-# certificates it obtains by itself. Installation guide: docs/install/docker.en.md.
+# certificates it obtains by itself. Installation guide: docs/install/docker.md.
 #
 # - The settings are in `.env` next to this file; `gp247:env-init` creates it with new keys and passwords. Nothing secret
 #   belongs in this file, and a missing password stops Compose instead of falling back to a known one.

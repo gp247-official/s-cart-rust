@@ -1,6 +1,6 @@
 # Keys, backups and accounts
 
-[Tiếng Việt](keys-and-accounts.vi.md) · [Security handbook](index.en.md)
+[Tiếng Việt](keys-and-accounts_vi.md) · [Security handbook](index.md)
 
 This page keeps you from losing keys and data, and lets only the right people into the admin area.
 
@@ -33,8 +33,8 @@ backed up for you**.
 | Files | Pictures, documents, installed extensions | Volumes `storage` and `media` | `/var/lib/s-cart` |
 | Settings file | The two keys, the database password | `deploy/docker/.env` | `/etc/s-cart/s-cart.env` |
 
-The installation guides have the commands to back up and restore: [Docker](../install/docker.en.md#back-up),
-[systemd](../install/systemd.en.md#back-up). They also tell how to run them every night. Remember three things:
+The installation guides have the commands to back up and restore: [Docker](../install/docker.md#back-up),
+[systemd](../install/systemd.md#back-up). They also tell how to run them every night. Remember three things:
 
 1. Keep at least one copy **outside the server**. When the machine breaks or is broken into, copies on it are gone too.
 2. A backup holds customer data and the keys of the site. Encrypt it, or keep it where only you can go.
@@ -81,7 +81,7 @@ Only when a key leaked or for another clear reason.
 4. Once the command says it is done and no secret is unreadable, remove the line `GP247_SECRET_PREVIOUS_KEY` and restart once more.
 
 If the old key leaked, changing it is not enough: also change the secrets it protected, see
-[when a key leaked](incidents.en.md#when-a-key-leaked).
+[when a key leaked](incidents.md#when-a-key-leaked).
 
 ### Changing the database password
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Updates the site of this server while it stays open, or takes it back to the version before. For the installation with
-# systemd and nginx (docs/install/systemd.en.md). Take the script of the new version:
+# systemd and nginx (docs/install/systemd.md). Take the script of the new version:
 #
 #   sudo sh site.sh upgrade s-cart-1.1.0-linux-amd64.tar.gz
 #   sudo sh site.sh rollback

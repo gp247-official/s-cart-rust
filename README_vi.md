@@ -2,13 +2,13 @@
 
 # S-Cart Rust
 
-[English](README.md) · [日本語](README.ja.md)
+[English](README.md) · [日本語](README_ja.md)
 
 S-Cart Rust là phần mềm bán hàng trực tuyến mã nguồn mở, miễn phí, xây dựng trên GP247 và Laravel for Rust. Bạn có đủ một cửa hàng trực tuyến và trang
 quản trị trong một chương trình duy nhất, chạy trên máy chủ của mình.
 
 > **Đây là bản beta.** Hãy dùng để thử, hoặc cho một cửa hàng mới, nhỏ, có người rành kỹ thuật hỗ trợ và được sao lưu mỗi ngày. Bản 1.0 sẽ ra khi chính Laravel for Rust lên 1.0. Những gì chưa có được ghi ở
-> [ghi chú phát hành](docs/releases/beta.vi.md).
+> [ghi chú phát hành](docs/releases/beta_vi.md).
 
 ## Có gì trong này
 
@@ -32,29 +32,29 @@ Bạn cần một máy chủ Linux (x86-64) có Docker và một tên miền. T�
 2. Tạo file cấu hình bằng một lệnh; khoá và mật khẩu được tạo sẵn cho bạn.
 3. Chạy lệnh cài rồi khởi động site. Site tự xin chứng chỉ HTTPS.
 
-Đủ các lệnh nằm ở [hướng dẫn Docker](docs/install/docker.vi.md). Không dùng Docker thì theo [hướng dẫn systemd](docs/install/systemd.vi.md). Chưa biết
-chọn cách nào, cần máy chủ cỡ nào? Đọc [Bắt đầu](docs/getting-started.vi.md).
+Đủ các lệnh nằm ở [hướng dẫn Docker](docs/install/docker_vi.md). Không dùng Docker thì theo [hướng dẫn systemd](docs/install/systemd_vi.md). Chưa biết
+chọn cách nào, cần máy chủ cỡ nào? Đọc [Bắt đầu](docs/getting-started_vi.md).
 
 ## Phát triển
 
-Bạn cần Rust, Node.js và Docker. Sau khi [chuẩn bị lần đầu](docs/development.vi.md#chạy-lần-đầu), một lệnh chạy mọi thứ:
+Bạn cần Rust, Node.js và Docker. Sau khi [chuẩn bị lần đầu](docs/development_vi.md#chạy-lần-đầu), một lệnh chạy mọi thứ:
 
 ```sh
 npm run dev
 ```
 
-Rồi mở <http://localhost:8000>. Trang [Dành cho lập trình viên](docs/development.vi.md) nói về cách chuẩn bị, chạy test và mã nằm ở đâu.
+Rồi mở <http://localhost:8000>. Trang [Dành cho lập trình viên](docs/development_vi.md) nói về cách chuẩn bị, chạy test và mã nằm ở đâu.
 
 ## Tài liệu
 
 | Trang | Tiếng Việt | English |
 |---|---|---|
-| Bắt đầu | [Đọc](docs/getting-started.vi.md) | [Read](docs/getting-started.en.md) |
-| Cài bằng Docker | [Đọc](docs/install/docker.vi.md) | [Read](docs/install/docker.en.md) |
-| Cài không dùng Docker | [Đọc](docs/install/systemd.vi.md) | [Read](docs/install/systemd.en.md) |
-| Sổ tay bảo mật | [Đọc](docs/security/index.vi.md) | [Read](docs/security/index.en.md) |
-| Dành cho lập trình viên | [Đọc](docs/development.vi.md) | [Read](docs/development.en.md) |
-| Ghi chú bản beta | [Đọc](docs/releases/beta.vi.md) | [Read](docs/releases/beta.en.md) |
+| Bắt đầu | [Đọc](docs/getting-started_vi.md) | [Read](docs/getting-started.md) |
+| Cài bằng Docker | [Đọc](docs/install/docker_vi.md) | [Read](docs/install/docker.md) |
+| Cài không dùng Docker | [Đọc](docs/install/systemd_vi.md) | [Read](docs/install/systemd.md) |
+| Sổ tay bảo mật | [Đọc](docs/security/index_vi.md) | [Read](docs/security/index.md) |
+| Dành cho lập trình viên | [Đọc](docs/development_vi.md) | [Read](docs/development.md) |
+| Ghi chú bản beta | [Đọc](docs/releases/beta_vi.md) | [Read](docs/releases/beta.md) |
 
 ## Bảo mật
 

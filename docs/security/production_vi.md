@@ -1,6 +1,6 @@
 # Cấu hình an toàn
 
-[English](production.en.md) · [Sổ tay bảo mật](index.vi.md)
+[English](production.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này cho biết giá trị nào trong file cấu hình ảnh hưởng tới an toàn, sai thì sao, và cách tự kiểm site trong 5 phút.
 
@@ -14,7 +14,7 @@ hết các dòng dưới đây; bảng này để bạn kiểm lại, và để 
 | `APP_ENV` | `production`, viết thường | Site không coi mình là site thật nên bớt cảnh báo. Docker: luôn đúng, không phụ thuộc file |
 | `APP_DEBUG` | `false` | Trang lỗi cho khách thấy cấu hình và mã nguồn. Docker: luôn đúng |
 | `APP_URL` | Địa chỉ thật, bắt đầu bằng `https://` | Cookie đăng nhập đi qua đường không mã hoá; link trong email trỏ sai; tên miền không có trong đây hoặc trong một cửa hàng thì không vào được |
-| `APP_KEY` | Khoá riêng của site, do `gp247:env-init` tạo | Thiếu: mọi trang đều lỗi. Lộ: phải đổi ngay, xem [lộ từng loại khoá](incidents.vi.md#lộ-từng-loại-khoá) |
+| `APP_KEY` | Khoá riêng của site, do `gp247:env-init` tạo | Thiếu: mọi trang đều lỗi. Lộ: phải đổi ngay, xem [lộ từng loại khoá](incidents_vi.md#lộ-từng-loại-khoá) |
 | `GP247_SECRET_KEY` | Khoá riêng của site, khác `APP_KEY` | Thiếu hoặc sai: không đọc được mật khẩu SMTP và các khoá đã lưu |
 | `SESSION_ENCRYPT` | `true` | Ai đọc được database thì đọc được tên, địa chỉ, giỏ hàng của khách trong phiên |
 | `SESSION_SECURE_COOKIE` | Không cần ghi; tự đúng khi `APP_URL` là `https://` | `false`: cookie đăng nhập đi cả qua HTTP |
@@ -24,7 +24,7 @@ hết các dòng dưới đây; bảng này để bạn kiểm lại, và để 
 | `GP247_TRUSTED_PROXIES` (systemd) | `127.0.0.1`, tức nginx trên cùng máy | Như trên. Site không nhận `*` |
 | `SERVER_HOST` (systemd) | `127.0.0.1` | `0.0.0.0`: khách vào thẳng, bỏ qua nginx và HTTPS |
 | `SCART_HTTP_PORT`, `SCART_HTTPS_PORT` (Docker) | `80` và `443`; có proxy riêng thì `127.0.0.1:<cổng>` | Cổng mở ra Internet kể cả khi tường lửa đang chặn, vì Docker đi vòng qua tường lửa |
-| `GP247_SECURITY_HEADERS` | Không cần ghi | `0`: tắt mọi [header bảo mật](headers.vi.md). Chỉ dùng tạm khi khẩn cấp |
+| `GP247_SECURITY_HEADERS` | Không cần ghi | `0`: tắt mọi [header bảo mật](headers_vi.md). Chỉ dùng tạm khi khẩn cấp |
 | `GP247_ADMIN_LOG` | Không cần ghi | `0`: không còn biết ai đã sửa gì |
 
 Quyền đọc file cũng quan trọng: chỉ chủ site đọc được, không đưa vào Git, không để trong thư mục `public`. Đừng chép `.env.example` lên máy chủ; nó bật
@@ -58,12 +58,12 @@ debug và dành cho máy của lập trình viên.
 | `cache_store`, `cache_connection` | Bộ nhớ đệm dùng sai loại, hoặc không trả lời |
 | `content_cache` | Redis không trả lời. Trang chậm hơn, mọi thứ khác vẫn chạy |
 | `queue_worker`, `scheduler` | Tiến trình nền đã dừng: email và việc dọn dẹp đang chờ. Ngay sau khi cài hãy đợi vài phút |
-| `secret_decryptable` | Có bí mật không đọc được nữa, thường vì `GP247_SECRET_KEY` đã bị đổi. Xem [khoá](keys-and-accounts.vi.md#hai-khoá-của-site) |
+| `secret_decryptable` | Có bí mật không đọc được nữa, thường vì `GP247_SECRET_KEY` đã bị đổi. Xem [khoá](keys-and-accounts_vi.md#hai-khoá-của-site) |
 | `password_policy` | Quản trị viên được phép đặt mật khẩu dưới 12 ký tự |
 | `login_failures` | Nhiều lần đăng nhập sai trong một ngày, có thể ai đó đang dò mật khẩu |
 | `mail_delivery` | Site không gửi được email |
 | `security_headers`, `source_maps` | Header bị tắt, hoặc bản build lộ mã nguồn giao diện |
-| `extension_integrity` | File của một tiện ích đang chạy bị sửa hoặc không còn chữ ký tin cậy. Hãy coi là nghiêm trọng, xem [khi nghi bị xâm nhập](incidents.vi.md#khi-nghi-bị-xâm-nhập) |
+| `extension_integrity` | File của một tiện ích đang chạy bị sửa hoặc không còn chữ ký tin cậy. Hãy coi là nghiêm trọng, xem [khi nghi bị xâm nhập](incidents_vi.md#khi-nghi-bị-xâm-nhập) |
 | `template_sandbox`, `extension_storage_writable` | Giao diện và plugin cài thêm không hiện, hoặc không cài được |
 | `extension_services` | Một dịch vụ ngoài không trả lời hoặc cần xem lại |
 

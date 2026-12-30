@@ -1,15 +1,15 @@
 # Sổ tay bảo mật
 
-[English](index.en.md) · [Bắt đầu](../getting-started.vi.md)
+[English](index.md) · [Bắt đầu](../getting-started_vi.md)
 
 S-Cart tự lo một phần an toàn cho cửa hàng, phần còn lại chỉ bạn làm được. Trang này nói rõ ranh giới đó và có danh sách việc để bạn đánh dấu.
 
 | Trang | Dùng khi |
 |---|---|
-| [Cấu hình an toàn](production.vi.md) | Vừa cài xong, hoặc muốn tự kiểm site trong 5 phút |
-| [Khoá, sao lưu và tài khoản](keys-and-accounts.vi.md) | Thêm nhân viên, chuyển máy chủ, đổi khoá |
-| [Cập nhật và xử lý sự cố](incidents.vi.md) | Có bản vá, hoặc nghi site bị xâm nhập |
-| [Header bảo mật](headers.vi.md) | Trang bị nhúng, HSTS, tiện ích ngừng hoạt động |
+| [Cấu hình an toàn](production_vi.md) | Vừa cài xong, hoặc muốn tự kiểm site trong 5 phút |
+| [Khoá, sao lưu và tài khoản](keys-and-accounts_vi.md) | Thêm nhân viên, chuyển máy chủ, đổi khoá |
+| [Cập nhật và xử lý sự cố](incidents_vi.md) | Có bản vá, hoặc nghi site bị xâm nhập |
+| [Header bảo mật](headers_vi.md) | Trang bị nhúng, HSTS, tiện ích ngừng hoạt động |
 
 ## Ai lo việc gì
 
@@ -42,22 +42,22 @@ S-Cart tự lo một phần an toàn cho cửa hàng, phần còn lại chỉ b�
 
 **Ngay sau khi cài**
 
-- [ ] Chép file cấu hình ra nơi an toàn ngoài máy chủ ([vì sao](keys-and-accounts.vi.md#hai-khoá-của-site))
+- [ ] Chép file cấu hình ra nơi an toàn ngoài máy chủ ([vì sao](keys-and-accounts_vi.md#hai-khoá-của-site))
 - [ ] Cất mật khẩu quản trị vào trình quản lý mật khẩu
-- [ ] Chạy `gp247:doctor` và đọc cả các dòng cảnh báo ([cách đọc](production.vi.md#tự-kiểm-trong-5-phút))
-- [ ] Đặt máy chủ gửi mail và gửi một thư thử ([mở cổng](production.vi.md#mở-cổng-gửi-mail))
+- [ ] Chạy `gp247:doctor` và đọc cả các dòng cảnh báo ([cách đọc](production_vi.md#tự-kiểm-trong-5-phút))
+- [ ] Đặt máy chủ gửi mail và gửi một thư thử ([mở cổng](production_vi.md#mở-cổng-gửi-mail))
 
 **Trước khi mở bán**
 
 - [ ] `APP_URL` là `https://`, mở `http://` thì tự chuyển sang `https://`
-- [ ] Nếu đứng sau Cloudflare hoặc proxy khác: đã khai proxy ([bảng](production.vi.md#biến-giá-trị-nếu-sai))
-- [ ] Đã đặt lịch sao lưu và thử khôi phục một lần ([sao lưu](keys-and-accounts.vi.md#cần-sao-lưu-gì))
-- [ ] Mỗi nhân viên một tài khoản, quyền vừa đủ ([phân quyền](keys-and-accounts.vi.md#nhân-viên-và-quyền))
+- [ ] Nếu đứng sau Cloudflare hoặc proxy khác: đã khai proxy ([bảng](production_vi.md#biến-giá-trị-nếu-sai))
+- [ ] Đã đặt lịch sao lưu và thử khôi phục một lần ([sao lưu](keys-and-accounts_vi.md#cần-sao-lưu-gì))
+- [ ] Mỗi nhân viên một tài khoản, quyền vừa đủ ([phân quyền](keys-and-accounts_vi.md#nhân-viên-và-quyền))
 - [ ] Bật captcha nếu form bị robot gửi
 
 **Mỗi tháng**
 
-- [ ] Cập nhật S-Cart, và hệ điều hành ([cách làm](incidents.vi.md#cài-bản-vá))
+- [ ] Cập nhật S-Cart, và hệ điều hành ([cách làm](incidents_vi.md#cài-bản-vá))
 - [ ] Xem Cảnh báo hệ thống và Đăng nhập sai
 - [ ] Kiểm bản sao lưu mới nhất còn đọc được
 
@@ -65,17 +65,17 @@ S-Cart tự lo một phần an toàn cho cửa hàng, phần còn lại chỉ b�
 
 - [ ] Nhân viên nghỉ: khoá tài khoản ngay hôm đó, đổi các mật khẩu dùng chung
 - [ ] Chuyển máy chủ: mang theo file cấu hình cũ, **không tạo khoá mới**
-- [ ] Nghi bị xâm nhập: làm theo [trình tự này](incidents.vi.md#khi-nghi-bị-xâm-nhập)
+- [ ] Nghi bị xâm nhập: làm theo [trình tự này](incidents_vi.md#khi-nghi-bị-xâm-nhập)
 
 ## Lỗi hay gặp
 
 | Lỗi | Hậu quả | Cách tránh |
 |---|---|---|
-| Chỉ sao lưu database, quên file cấu hình | Khôi phục xong nhưng không đọc được mật khẩu SMTP và các khoá | Sao lưu đủ ba thứ, xem [bảng](keys-and-accounts.vi.md#cần-sao-lưu-gì) |
-| Tạo khoá mới trên site đang chạy | Mọi người bị đăng xuất; bí mật đã lưu không đọc được | Chỉ đổi khoá theo [trình tự](keys-and-accounts.vi.md#đổi-khoá) |
+| Chỉ sao lưu database, quên file cấu hình | Khôi phục xong nhưng không đọc được mật khẩu SMTP và các khoá | Sao lưu đủ ba thứ, xem [bảng](keys-and-accounts_vi.md#cần-sao-lưu-gì) |
+| Tạo khoá mới trên site đang chạy | Mọi người bị đăng xuất; bí mật đã lưu không đọc được | Chỉ đổi khoá theo [trình tự](keys-and-accounts_vi.md#đổi-khoá) |
 | Dùng `.env.example` trên máy chủ | Bật debug, trang lỗi lộ cấu hình | Tạo file bằng `gp247:env-init` |
 | Chạy `docker compose down -v` | Xoá toàn bộ cửa hàng | Dùng `docker compose stop` hoặc `down` không có `-v` |
 | Có bản sao lưu nhưng chưa từng thử | Đến lúc cần mới biết không dùng được | Thử khôi phục trên máy khác mỗi quý |
-| Không khai proxy | Vài lần đăng nhập sai khoá mọi người | Khai theo [bảng](production.vi.md#biến-giá-trị-nếu-sai) |
+| Không khai proxy | Vài lần đăng nhập sai khoá mọi người | Khai theo [bảng](production_vi.md#biến-giá-trị-nếu-sai) |
 | Cho nhân viên dùng chung tài khoản quản trị | Không biết ai làm gì, không khoá riêng được | Mỗi người một tài khoản |
 <!-- recheck: table of layers -->

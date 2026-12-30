@@ -1,6 +1,6 @@
 # Install S-Cart without Docker
 
-[Tiếng Việt](systemd.vi.md) · [With Docker](docker.en.md) · [Not sure which one?](../getting-started.en.md)
+[Tiếng Việt](systemd_vi.md) · [With Docker](docker.md) · [Not sure which one?](../getting-started.md)
 
 S-Cart is one program. systemd runs it three times: as web server, as queue worker and as scheduler. PostgreSQL holds the data, the
 queue, the cache and the sessions; nginx handles HTTPS. This takes more steps than Docker and uses less of the server.
@@ -27,7 +27,7 @@ queue, the cache and the sessions; nginx handles HTTPS. This takes more steps th
   ```
 
 - To send e-mail: the server can reach the outside on port 465 or 587. Many VPS providers block them, see
-  [how to check and open the port](../security/production.en.md#open-the-port-for-mail).
+  [how to check and open the port](../security/production.md#open-the-port-for-mail).
 
 ## Rocky Linux
 
@@ -169,7 +169,7 @@ They install the packages, let S-Cart sign in to PostgreSQL with its password, l
    sudo -u s-cart ./s-cart gp247:ext-enable plugin CashPayment
    ```
 
-   Before you open the shop, go through the [checklist](../security/index.en.md#checklist) of the security handbook.
+   Before you open the shop, go through the [checklist](../security/index.md#checklist) of the security handbook.
 
 Run every `gp247:` command as the user `s-cart` and in `/opt/s-cart/current`, or it will not find the settings.
 
@@ -181,7 +181,7 @@ They are in `/etc/s-cart/s-cart.env`. After a change: `sudo systemctl restart s-
 |---|---|
 | `APP_ENV`, `APP_DEBUG` | Keep `production` and `false`. Debugging shows secrets to visitors |
 | `APP_URL` | Address of the site. It answers to this name and to the domains of its stores; any other, `www.` included, gets error 400. Forward `www.` to the address of the shop at your domain provider |
-| `APP_KEY`, `GP247_SECRET_KEY` | Keys of this site. Never share them; change them only for a reason, by [these steps](../security/keys-and-accounts.en.md#changing-a-key) |
+| `APP_KEY`, `GP247_SECRET_KEY` | Keys of this site. Never share them; change them only for a reason, by [these steps](../security/keys-and-accounts.md#changing-a-key) |
 | `DATABASE_URL` | PostgreSQL. For a database on another machine, add `?sslmode=verify-full` |
 | `CACHE_STORE`, `SESSION_DRIVER` | Keep `database`. Never `memory` or `file`: the three processes must share them |
 | `GP247_CONTENT_CACHE` | Empty, or `redis` to keep copies of page content in Redis, plus `REDIS_URL=redis://:password@127.0.0.1:6379`. While Redis is down, pages are slower and everything keeps working |
@@ -202,7 +202,7 @@ They are in `/etc/s-cart/s-cart.env`. After a change: `sudo systemctl restart s-
 
 Put a value that contains `$` in single quotes. Behind Cloudflare, also tell nginx who the visitor is with its `real_ip` module.
 
-Security headers (protection against clickjacking, HTTPS only, …) are chosen in the admin area under System config › Security headers; `GP247_SECURITY_HEADERS=0` switches them all off in an emergency. See [Security headers](../security/headers.en.md).
+Security headers (protection against clickjacking, HTTPS only, …) are chosen in the admin area under System config › Security headers; `GP247_SECURITY_HEADERS=0` switches them all off in an emergency. See [Security headers](../security/headers.md).
 
 The operation log (System config › Log access) keeps who changed what in the admin area, and what was refused, for 365 days; failed sign-ins (System config › Login failures) are kept for 30 days. The scheduler removes older rows every day **for good**, so back up the database first if you need them longer. `GP247_ADMIN_LOG_KEEP_DAYS` (at least 90) and `GP247_LOGIN_FAILURE_KEEP_DAYS` change the time, `GP247_ADMIN_LOG=0` stops the operation log. What administrators type about customers (names, addresses, email) is part of the log; passwords and keys never are, and `GP247_ADMIN_LOG_EXCEPT=field1,field2` masks more fields.
 
@@ -253,7 +253,7 @@ minutes and about 150 MB of memory more.
 
 Do not run `migrate` or `migrate:fresh` yourself: they ask for no backup, and the second one deletes the whole shop.
 
-Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.en.md#embedding).
+Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.md#embedding).
 
 ### Go back to the version before
 

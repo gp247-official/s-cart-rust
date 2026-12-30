@@ -1,6 +1,6 @@
 # S-Cart Rust をはじめる
 
-[English](getting-started.en.md) · [Tiếng Việt](getting-started.vi.md)
+[English](getting-started.md) · [Tiếng Việt](getting-started_vi.md)
 
 インストールの前によくある質問にお答えします。読み終えると、自分に合うインストール方法と、必要なサーバーがわかります。
 
@@ -42,8 +42,8 @@ S-Cart は **1 つのプログラム**です。動かすために、サーバー
 
 迷ったら **Docker** を選んでください。どちらも同じプログラムで、機能も同じです。
 
-- [Docker でインストール](install/docker.ja.md)
-- [Docker を使わずにインストール（英語）](install/systemd.en.md)
+- [Docker でインストール](install/docker_ja.md)
+- [Docker を使わずにインストール（英語）](install/systemd.md)
 
 ## `.env` で変えるところ
 
@@ -54,10 +54,10 @@ S-Cart は **1 つのプログラム**です。動かすために、サーバー
 2. ファイルを、サーバーの外の安全な場所にコピーする。
 
 よくある例外は、ドメインが **Cloudflare** などのプロキシを通る場合です。そのプロキシを設定に書かないと、サインインに数回失敗しただけで
-全員が入れなくなります。[Cloudflare などのプロキシを使う場合](install/docker.ja.md#cloudflare-などのプロキシを使う場合)をご覧ください。
+全員が入れなくなります。[Cloudflare などのプロキシを使う場合](install/docker_ja.md#cloudflare-などのプロキシを使う場合)をご覧ください。
 
 サーバーで `.env.example` を使わないでください。開発者のパソコン用です。メールを送る SMTP サーバーは `.env` ではなく管理画面で設定します。
-設定の意味はインストールガイドに、安全に関わる設定は[安全な設定（英語）](security/production.en.md)にあります。
+設定の意味はインストールガイドに、安全に関わる設定は[安全な設定（英語）](security/production.md)にあります。
 
 ## nginx は必要ですか
 
@@ -86,7 +86,7 @@ S-Cart は **1 つのプログラム**です。動かすために、サーバー
 Windows での**開発とお試し**用です。Windows でビルドすると作られます。PostgreSQL が必要で、ソースのフォルダーから実行します。実際のショップは Linux サーバーで動かします。
 インストールガイド、更新スクリプト、プロセスの保護はすべて Linux 用です。
 
-自分のパソコンで見てみるだけなら Docker Desktop を使ってください。[自分のパソコンで試す](install/docker.ja.md#自分のパソコンで試す)をご覧ください。
+自分のパソコンで見てみるだけなら Docker Desktop を使ってください。[自分のパソコンで試す](install/docker_ja.md#自分のパソコンで試す)をご覧ください。
 Windows では、コマンドを PowerShell ではなく WSL で実行します。この場合も一度はビルドが必要です（メモリ 4 GB、ディスク 15 GB）。
 
 ## S-Cart PHP から移行できますか
@@ -97,7 +97,7 @@ Windows では、コマンドを PowerShell ではなく WSL で実行します�
 
 | したいこと | ページ |
 |---|---|
-| ショップをインストールする | [Docker](install/docker.ja.md) · [systemd（英語）](install/systemd.en.md) |
-| ショップを安全に保つ | [セキュリティハンドブック（英語）](security/index.en.md) |
-| コードを変える、プラグインを作る | [開発者向けガイド（英語）](development.en.md) |
-| ベータ版にあるもの、ないものを知る | [ベータ版のリリースノート](releases/beta.ja.md) |
+| ショップをインストールする | [Docker](install/docker_ja.md) · [systemd（英語）](install/systemd.md) |
+| ショップを安全に保つ | [セキュリティハンドブック（英語）](security/index.md) |
+| コードを変える、プラグインを作る | [開発者向けガイド（英語）](development.md) |
+| ベータ版にあるもの、ないものを知る | [ベータ版のリリースノート](releases/beta_ja.md) |

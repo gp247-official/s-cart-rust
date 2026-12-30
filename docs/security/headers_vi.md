@@ -1,6 +1,6 @@
 # Header bảo mật
 
-[English](headers.en.md) · [日本語](headers.ja.md) · [Sổ tay bảo mật](index.vi.md)
+[English](headers.md) · [日本語](headers_ja.md) · [Sổ tay bảo mật](index_vi.md)
 
 Cùng với mỗi trang, S-Cart gửi kèm vài chỉ dẫn cho trình duyệt của khách để chặn các kiểu tấn công thường gặp. Chúng hoạt
 động mà không cần cấu hình web server, và bạn đổi được trong trang quản trị ở **Cấu hình hệ thống › Header bảo mật** (chỉ Administrator).

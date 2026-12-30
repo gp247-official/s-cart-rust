@@ -1,6 +1,6 @@
 # Cài S-Cart không dùng Docker
 
-[English](systemd.en.md) · [Dùng Docker](docker.vi.md) · [Chưa biết chọn cách nào?](../getting-started.vi.md)
+[English](systemd.md) · [Dùng Docker](docker_vi.md) · [Chưa biết chọn cách nào?](../getting-started_vi.md)
 
 S-Cart là một chương trình duy nhất. systemd chạy nó ba lần: web server, tiến trình chạy hàng đợi (worker) và bộ lập lịch (scheduler).
 PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; nginx lo HTTPS. Cách này nhiều bước hơn Docker nhưng tốn ít tài nguyên hơn.
@@ -27,7 +27,7 @@ PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; ngin
   ```
 
 - Muốn gửi email: máy chủ gọi ra ngoài được ở cổng 465 hoặc 587. Nhiều nhà cung cấp VPS chặn sẵn, xem
-  [cách kiểm và mở cổng](../security/production.vi.md#mở-cổng-gửi-mail).
+  [cách kiểm và mở cổng](../security/production_vi.md#mở-cổng-gửi-mail).
 
 ## Rocky Linux
 
@@ -169,7 +169,7 @@ Các lệnh này cài gói, cho S-Cart đăng nhập PostgreSQL bằng mật kh�
    sudo -u s-cart ./s-cart gp247:ext-enable plugin CashPayment
    ```
 
-   Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index.vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
+   Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index_vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
 
 Mọi lệnh `gp247:` đều phải chạy bằng người dùng `s-cart` và trong `/opt/s-cart/current`, nếu không chương trình không tìm thấy cấu hình.
 
@@ -181,7 +181,7 @@ Nằm trong `/etc/s-cart/s-cart.env`. Sửa xong thì chạy `sudo systemctl res
 |---|---|
 | `APP_ENV`, `APP_DEBUG` | Giữ `production` và `false`. Bật debug là để lộ bí mật cho khách |
 | `APP_URL` | Địa chỉ của site. Site chỉ trả lời tên này và tên miền của các cửa hàng; tên khác, kể cả `www.`, nhận lỗi 400. Hãy chuyển hướng `www.` về địa chỉ cửa hàng ở nhà cung cấp tên miền |
-| `APP_KEY`, `GP247_SECRET_KEY` | Khoá của riêng site này. Đừng chia sẻ; chỉ đổi khi có lý do, theo [trình tự này](../security/keys-and-accounts.vi.md#đổi-khoá) |
+| `APP_KEY`, `GP247_SECRET_KEY` | Khoá của riêng site này. Đừng chia sẻ; chỉ đổi khi có lý do, theo [trình tự này](../security/keys-and-accounts_vi.md#đổi-khoá) |
 | `DATABASE_URL` | PostgreSQL. Database ở máy khác thì thêm `?sslmode=verify-full` |
 | `CACHE_STORE`, `SESSION_DRIVER` | Giữ `database`. Không bao giờ dùng `memory` hay `file`: ba tiến trình phải dùng chung |
 | `GP247_CONTENT_CACHE` | Để trống, hoặc `redis` để giữ bản lưu tạm của nội dung trang trong Redis, kèm `REDIS_URL=redis://:mật-khẩu@127.0.0.1:6379`. Khi Redis tắt, trang chậm hơn nhưng mọi chức năng vẫn chạy |
@@ -202,7 +202,7 @@ Nằm trong `/etc/s-cart/s-cart.env`. Sửa xong thì chạy `sudo systemctl res
 
 Giá trị có ký tự `$` thì đặt trong dấu nháy đơn. Đứng sau Cloudflare thì cần cho nginx biết địa chỉ thật của khách bằng module `real_ip`.
 
-Header bảo mật (ngăn website khác nhúng trang của bạn để lừa khách bấm, chỉ dùng HTTPS, …) được chọn trong trang quản trị ở Cấu hình hệ thống › Header bảo mật; `GP247_SECURITY_HEADERS=0` tắt toàn bộ khi khẩn cấp. Xem [Header bảo mật](../security/headers.vi.md).
+Header bảo mật (ngăn website khác nhúng trang của bạn để lừa khách bấm, chỉ dùng HTTPS, …) được chọn trong trang quản trị ở Cấu hình hệ thống › Header bảo mật; `GP247_SECURITY_HEADERS=0` tắt toàn bộ khi khẩn cấp. Xem [Header bảo mật](../security/headers_vi.md).
 
 Nhật ký thao tác (Cấu hình hệ thống › Nhật ký truy cập) lưu ai đã đổi gì trong trang quản trị và những lần bị từ chối, trong 365 ngày; lần đăng nhập sai (Cấu hình hệ thống › Đăng nhập sai) lưu 30 ngày. Mỗi ngày bộ lập lịch **xoá hẳn** dòng cũ hơn, nên hãy sao lưu cơ sở dữ liệu nếu cần giữ lâu hơn. `GP247_ADMIN_LOG_KEEP_DAYS` (ít nhất 90) và `GP247_LOGIN_FAILURE_KEEP_DAYS` đổi thời hạn, `GP247_ADMIN_LOG=0` tắt nhật ký thao tác. Dữ liệu khách hàng do quản trị viên nhập (tên, địa chỉ, email) có trong nhật ký; mật khẩu và khoá thì không bao giờ, và `GP247_ADMIN_LOG_EXCEPT=truong1,truong2` che thêm trường.
 
@@ -252,7 +252,7 @@ của bản mới cho chắc, rồi mới chuyển khách sang. Việc này mấ
 
 Đừng tự chạy `migrate` hay `migrate:fresh`: chúng không đòi bản sao lưu, và lệnh thứ hai xoá toàn bộ cửa hàng.
 
-Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers.vi.md#embedding).
+Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers_vi.md#embedding).
 
 ### Quay lại bản trước
 

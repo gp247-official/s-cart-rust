@@ -1,6 +1,6 @@
 # Safe settings
 
-[Tiếng Việt](production.vi.md) · [Security handbook](index.en.md)
+[Tiếng Việt](production_vi.md) · [Security handbook](index.md)
 
 This page tells which settings affect safety, what goes wrong when they are wrong, and how to check your site in 5 minutes.
 
@@ -14,7 +14,7 @@ for almost every line below; the table lets you check them, and tells what happe
 | `APP_ENV` | `production`, in lower case | The site does not take itself for a live site and warns less. Docker: always right, whatever the file says |
 | `APP_DEBUG` | `false` | Error pages show settings and source code to visitors. Docker: always right |
 | `APP_URL` | The real address, starting with `https://` | Sign-in cookies travel unencrypted; links in e-mails point to the wrong place; a domain that is neither here nor in a store does not open the site |
-| `APP_KEY` | A key of this site only, made by `gp247:env-init` | Missing: every page fails. Leaked: change it at once, see [when a key leaked](incidents.en.md#when-a-key-leaked) |
+| `APP_KEY` | A key of this site only, made by `gp247:env-init` | Missing: every page fails. Leaked: change it at once, see [when a key leaked](incidents.md#when-a-key-leaked) |
 | `GP247_SECRET_KEY` | A key of this site only, different from `APP_KEY` | Missing or wrong: the SMTP password and other saved keys cannot be read |
 | `SESSION_ENCRYPT` | `true` | Whoever reads the database reads the names, addresses and carts in the sessions of visitors |
 | `SESSION_SECURE_COOKIE` | Leave it out; it is right by itself when `APP_URL` is `https://` | `false`: the sign-in cookie also travels over HTTP |
@@ -24,7 +24,7 @@ for almost every line below; the table lets you check them, and tells what happe
 | `GP247_TRUSTED_PROXIES` (systemd) | `127.0.0.1`, the nginx on the same machine | As above. The site refuses `*` |
 | `SERVER_HOST` (systemd) | `127.0.0.1` | `0.0.0.0`: visitors get in directly, past nginx and HTTPS |
 | `SCART_HTTP_PORT`, `SCART_HTTPS_PORT` (Docker) | `80` and `443`; behind a proxy of your own `127.0.0.1:<port>` | The port is open to the Internet even if the firewall blocks it, because Docker goes around the firewall |
-| `GP247_SECURITY_HEADERS` | Leave it out | `0`: every [security header](headers.en.md) is off. For emergencies only, and not for long |
+| `GP247_SECURITY_HEADERS` | Leave it out | `0`: every [security header](headers.md) is off. For emergencies only, and not for long |
 | `GP247_ADMIN_LOG` | Leave it out | `0`: nobody can tell who changed what |
 
 Who can read the file matters too: only the owner of the site, never Git, never the `public` folder. Do not copy `.env.example` to a server; it
@@ -59,12 +59,12 @@ turns debugging on and is meant for a developer's computer.
 | `cache_store`, `cache_connection` | The cache is of the wrong kind, or does not answer |
 | `content_cache` | Redis does not answer. Pages are slower, everything else works |
 | `queue_worker`, `scheduler` | A background process has stopped: e-mails and clean-up are waiting. Right after installing, give it a few minutes |
-| `secret_decryptable` | Some secrets cannot be read any more, usually because `GP247_SECRET_KEY` was changed. See [the keys](keys-and-accounts.en.md#the-two-keys-of-the-site) |
+| `secret_decryptable` | Some secrets cannot be read any more, usually because `GP247_SECRET_KEY` was changed. See [the keys](keys-and-accounts.md#the-two-keys-of-the-site) |
 | `password_policy` | Administrators may choose passwords of fewer than 12 characters |
 | `login_failures` | Many failed sign-ins in a day; somebody may be guessing passwords |
 | `mail_delivery` | The site cannot send e-mail |
 | `security_headers`, `source_maps` | Headers are switched off, or the build gives away the source of the frontend |
-| `extension_integrity` | Files of a running extension were changed or no longer carry a trusted signature. Take it seriously, see [when you suspect a break-in](incidents.en.md#when-you-suspect-a-break-in) |
+| `extension_integrity` | Files of a running extension were changed or no longer carry a trusted signature. Take it seriously, see [when you suspect a break-in](incidents.md#when-you-suspect-a-break-in) |
 | `template_sandbox`, `extension_storage_writable` | Templates and plugins you added are not shown, or cannot be installed |
 | `extension_services` | An external service does not answer or needs a look |
 

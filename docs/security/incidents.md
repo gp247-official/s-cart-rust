@@ -1,17 +1,17 @@
 # Updates and incidents
 
-[Tiếng Việt](incidents.vi.md) · [Security handbook](index.en.md)
+[Tiếng Việt](incidents_vi.md) · [Security handbook](index.md)
 
 This page tells how to keep the site patched, and what to do first and next when you suspect that somebody broke in.
 
-The `gp247:` commands are written short; what goes in front of them is in [Keys, backups and accounts](keys-and-accounts.en.md).
+The `gp247:` commands are written short; what goes in front of them is in [Keys, backups and accounts](keys-and-accounts.md).
 
 ## Installing patches
 
 | What to patch | Docker | systemd |
 |---|---|---|
-| S-Cart | `git pull`, then `sh site.sh upgrade` ([details](../install/docker.en.md#update)) | Make the archive of the new version, copy it over, run `site.sh upgrade` ([details](../install/systemd.en.md#update)) |
-| PostgreSQL, Redis, proxy | `docker compose pull --ignore-buildable`, then `docker compose up -d --wait` ([details](../install/docker.en.md#security-patches-between-versions)) | Update the packages of the operating system |
+| S-Cart | `git pull`, then `sh site.sh upgrade` ([details](../install/docker.md#update)) | Make the archive of the new version, copy it over, run `site.sh upgrade` ([details](../install/systemd.md#update)) |
+| PostgreSQL, Redis, proxy | `docker compose pull --ignore-buildable`, then `docker compose up -d --wait` ([details](../install/docker.md#security-patches-between-versions)) | Update the packages of the operating system |
 | Operating system | Update the packages of the operating system | Same as on the left |
 | Installed extensions | Admin area › Extensions | Same as on the left |
 
@@ -60,9 +60,9 @@ you sell.
 
 | What leaked | What somebody can do with it | What to do |
 |---|---|---|
-| `APP_KEY` | Forge links that confirm an e-mail; with a copy of the database, sign-ins as well | [Change the key](keys-and-accounts.en.md#changing-app_key) at once, and do **not** put the old one in `APP_PREVIOUS_KEYS`. Everybody has to sign in again |
-| `GP247_SECRET_KEY` | Read the saved secrets, given the database or a backup as well | [Change the key](keys-and-accounts.en.md#changing-gp247_secret_key), then change every secret: SMTP password, keys of external services and plugins |
-| Database password | Read and change all data, if they can reach the database | [Change the password](keys-and-accounts.en.md#changing-the-database-password). Check again that the database is not open to the Internet |
+| `APP_KEY` | Forge links that confirm an e-mail; with a copy of the database, sign-ins as well | [Change the key](keys-and-accounts.md#changing-app_key) at once, and do **not** put the old one in `APP_PREVIOUS_KEYS`. Everybody has to sign in again |
+| `GP247_SECRET_KEY` | Read the saved secrets, given the database or a backup as well | [Change the key](keys-and-accounts.md#changing-gp247_secret_key), then change every secret: SMTP password, keys of external services and plugins |
+| Database password | Read and change all data, if they can reach the database | [Change the password](keys-and-accounts.md#changing-the-database-password). Check again that the database is not open to the Internet |
 | SMTP password, Resend key | Send letters in the name of your shop | Change it at the mail provider first, then enter the new one in the admin area or the settings file |
 | Key of an external service (payment, shipping) | Forge messages of that service | Get a new key from the provider and enter it at once under **Extensions**. Without a new key, remove the service; turning it off is not enough, because messages about payments under way are still accepted |
 | Signing key of your own extensions, or of a publisher you added | Make extensions your site trusts | Revoke it under **Trusted keys** or with `gp247:ext-key-revoke <key id>`, then check the extensions installed with that key |
