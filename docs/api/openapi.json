@@ -1,0 +1,6248 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "S-Cart Rust REST API v2",
+    "version": "1.0.0-beta.1",
+    "description": "What applications read from a shop, and how administrators sign in. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
+  },
+  "servers": [
+    {
+      "url": "https://{domain}",
+      "variables": {
+        "domain": {
+          "default": "shop.example.com"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Front · Site info",
+      "description": "What the site offers: API version, installed packages, languages and store."
+    },
+    {
+      "name": "Front · Catalog",
+      "description": "Products, categories and brands the storefront of the calling domain shows."
+    },
+    {
+      "name": "Front · Content",
+      "description": "Banners and content pages of the storefront."
+    },
+    {
+      "name": "Admin · Sign-in & sessions",
+      "description": "Administrator sign-in, token refresh, two-step sign-in, own account and signed-in devices."
+    },
+    {
+      "name": "Admin · Catalog",
+      "description": "Products, categories, brands and suppliers as the admin screens show them; product changes."
+    },
+    {
+      "name": "Admin · Content",
+      "description": "Banners and content pages as the admin screens show them."
+    },
+    {
+      "name": "Admin · Customers",
+      "description": "Customer accounts and locking or unlocking an account."
+    },
+    {
+      "name": "Admin · Orders",
+      "description": "Orders, their status, delivery details and notes."
+    }
+  ],
+  "paths": {
+    "/api/v2/core/banner/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Banner",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one banner (admin)",
+        "description": "Returns one banner of the admin's store, including the click counter. Requires an admin token allowed to open the Banners screen; a banner of another store answers 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminBannerDetail",
+        "x-gp247-error-codes": [
+          "not_found"
+        ],
+        "x-gp247-screen": "banner"
+      }
+    },
+    "/api/v2/core/banner/list": {
+      "get": {
+        "tags": [
+          "Admin · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Banner"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List banners (admin)",
+        "description": "Returns the banners of the admin's store, page by page, including the click counter. Requires an admin token allowed to open the Banners screen. Filter by type, sort by sort or created_at, search by name.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminBannerList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "banner"
+      }
+    },
+    "/api/v2/core/brand/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Brand",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one brand (admin)",
+        "description": "Returns one brand of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[brand]=a,b.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminBrandDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "brand"
+      }
+    },
+    "/api/v2/core/brand/list": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Brand"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List brands (admin)",
+        "description": "Returns the brands of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Filter by status, sort by sort or name, search by name. Accepts fields[brand]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminBrandList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "brand"
+      }
+    },
+    "/api/v2/core/category/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Category",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one category (admin)",
+        "description": "Returns one category of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[category]=a,b.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminCategoryDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "category"
+      }
+    },
+    "/api/v2/core/category/list": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List categories (admin)",
+        "description": "Returns the categories of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Text fields in the language given by ?lang=. Filter by parent or status, sort by sort or created_at, search by name. Accepts fields[category]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminCategoryList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "category"
+      }
+    },
+    "/api/v2/core/customer/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Customers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Customer",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one customer (admin)",
+        "description": "Returns one customer of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[customer]=a,b.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminCustomerDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "customer"
+      }
+    },
+    "/api/v2/core/customer/list": {
+      "get": {
+        "tags": [
+          "Admin · Customers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Customer"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List customers (admin)",
+        "description": "Returns the customers of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Includes the admin-only fields store_id and email_verified_at; never the password. Filter by status or group, sort by created_at or email, search by e-mail, phone or name. Accepts fields[customer]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminCustomerList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "customer"
+      }
+    },
+    "/api/v2/core/info": {
+      "get": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminInfo",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "password_change_required: the account must choose a new password on the admin screen first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "Signed-in admin profile",
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "adminInfo",
+        "description": "Returns the profile and role slugs of the admin who owns the token. Any active admin token may call it; no screen permission is needed.",
+        "x-gp247-error-codes": [
+          "password_change_required"
+        ]
+      }
+    },
+    "/api/v2/core/login": {
+      "post": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SessionToken",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong credentials, or an inactive or locked account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "password_change_required: the account was flagged by a restore after a security incident; choose a new password on the admin screen first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many login attempts (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admin sign-in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginV2"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "operationId": "adminLogin",
+        "description": "Signs an active admin in with username and password and returns a bearer token. With with_refresh=true the answer adds a refresh token and the access token lives a short time. Failed attempts are limited per account and IP.",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "unauthenticated",
+          "too_many_attempts",
+          "password_change_required"
+        ]
+      }
+    },
+    "/api/v2/core/logout": {
+      "post": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Token revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminLogoutResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admin sign-out",
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminLogout",
+        "description": "Signs the current session out: its access token stops working and its refresh token can no longer be used. Any active admin token may call it. An account that must choose a new password may call it too."
+      }
+    },
+    "/api/v2/core/order/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Order",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one order (admin)",
+        "description": "Returns one order of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[order]=a,b and include=transactions,histories.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): transactions (payment ledger), histories (processing history, plain text). Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminOrderDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "order"
+      }
+    },
+    "/api/v2/core/order/list": {
+      "get": {
+        "tags": [
+          "Admin · Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Order"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List orders (admin)",
+        "description": "Returns the orders of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Each order carries its lines (details) and totals, plus admin-only request data (ip, user_agent, device_type, domain, transaction). Filters: status, payment_status, shipping_status, customer_id; sort by created_at or total; search by order id, e-mail or phone; include=transactions,histories. Accepts fields[order]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): transactions (payment ledger), histories (processing history, plain text). Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminOrderList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "order"
+      }
+    },
+    "/api/v2/core/page/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Page",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one CMS page (admin)",
+        "description": "Returns one CMS page of the admin's store with its HTML body, in the language given by ?lang=. Requires access to the Pages screen.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminPageDetail",
+        "x-gp247-error-codes": [
+          "not_found"
+        ],
+        "x-gp247-screen": "page"
+      }
+    },
+    "/api/v2/core/page/list": {
+      "get": {
+        "tags": [
+          "Admin · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Page"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List CMS pages (admin)",
+        "description": "Returns the CMS pages of the admin's store, page by page, without the HTML body. Text fields are in the language given by ?lang= (site default otherwise). Requires access to the Pages screen. Sort by created_at, search by title.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminPageList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "page"
+      }
+    },
+    "/api/v2/core/product/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one product (admin)",
+        "description": "Returns one product of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[product]=a,b and include=images,brand,categories.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): images, brand, categories. Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminProductDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "product"
+      }
+    },
+    "/api/v2/core/product/list": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Product"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List products (admin)",
+        "description": "Returns the products of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Includes inventory and moderation fields (cost, stock, sold, status, approve, supplier_id, view) and every product whatever its status. Filters: category_id, brand_id, kind, product_type, price_min, price_max, status, approve, supplier_id; sort by price, created_at, sort or sku; search by SKU or name; include=images,brand,categories. Accepts fields[product]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): images, brand, categories. Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminProductList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "product"
+      }
+    },
+    "/api/v2/core/refresh": {
+      "post": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "summary": "Refresh admin access token",
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SessionToken",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "refresh_token_invalid, refresh_token_reused (session signed out) or unauthenticated (account inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "refresh_in_progress: the token was used seconds ago; retry with the new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "operationId": "adminRefresh",
+        "description": "Exchanges a refresh token for a new access token and a new refresh token; each refresh token works once. Using a spent token again signs the whole session out (refresh_token_reused), except within 10 seconds of its use (refresh_in_progress).",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "refresh_token_invalid",
+          "refresh_token_reused",
+          "refresh_in_progress",
+          "unauthenticated"
+        ]
+      }
+    },
+    "/api/v2/core/sessions": {
+      "get": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "summary": "List admin sessions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      },
+                      "description": "Sessions (array directly under data, no meta/links)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "password_change_required: the account must choose a new password on the admin screen first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "adminSessions",
+        "description": "Returns the live API sessions (devices) of the signed-in admin, newest first, with the current one flagged. No token material is returned. Not paginated.",
+        "x-gp247-error-codes": [
+          "password_change_required"
+        ]
+      }
+    },
+    "/api/v2/core/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Admin · Sign-in & sessions"
+        ],
+        "summary": "Sign one admin session out",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminSessionsDeleteResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "password_change_required: the account must choose a new password on the admin screen first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminSessionsDelete",
+        "description": "Signs one of the admin's own sessions out (its access and refresh token). Another owner's session id answers 404.",
+        "x-gp247-error-codes": [
+          "not_found",
+          "password_change_required"
+        ]
+      }
+    },
+    "/api/v2/core/supplier/detail/{id}": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Supplier",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one supplier (admin)",
+        "description": "Returns one supplier of the admin's store with the admin-only fields. A record of another store answers 404. Accepts fields[supplier]=a,b.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminSupplierDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ],
+        "x-gp247-screen": "supplier"
+      }
+    },
+    "/api/v2/core/supplier/list": {
+      "get": {
+        "tags": [
+          "Admin · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Supplier"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin lacks the permission of the matching admin screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List suppliers (admin)",
+        "description": "Returns the suppliers of the admin's store, page by page. Requires an admin token allowed to open the matching admin screen. Filter by status, sort by sort or name, search by name or e-mail. Accepts fields[supplier]=a,b to return only some fields.",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminSupplierList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ],
+        "x-gp247-screen": "supplier"
+      }
+    },
+    "/api/v2/front/banner/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Banner",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one banner",
+        "description": "Returns one banner visible on the storefront of the calling domain. Public; a hidden banner answers 404.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontBannerDetail",
+        "x-gp247-error-codes": [
+          "not_found"
+        ]
+      }
+    },
+    "/api/v2/front/banner/list": {
+      "get": {
+        "tags": [
+          "Front · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Banner"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List banners",
+        "description": "Returns the banners the storefront of the calling domain shows, page by page. Public. Filter by type, sort by sort or created_at, search by name.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontBannerList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/brand/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Brand",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one brand",
+        "description": "Returns one enabled brand. Public; a disabled brand answers 404.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontBrandDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/brand/list": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Brand"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List brands",
+        "description": "Returns the enabled brands, page by page. Sort by sort or name, search by name. Public.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontBrandList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/category/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Category",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one category",
+        "description": "Returns one category visible on the storefront. Public.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontCategoryDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/category/list": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List categories",
+        "description": "Returns the categories the storefront shows, page by page, in the language given by ?lang=. Filter by parent or top, sort by sort or created_at, search by name. Public.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontCategoryList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/meta": {
+      "get": {
+        "tags": [
+          "Front · Site info"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Meta",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "API description",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "frontMeta",
+        "description": "Returns the API version, the installed GP247 packages (names only), the active languages, the default language and the store that answers for the calling domain. Public."
+      }
+    },
+    "/api/v2/front/page/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Page",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one CMS page",
+        "description": "Returns one visible CMS page with its HTML body, in the language given by ?lang=. Public.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontPageDetail",
+        "x-gp247-error-codes": [
+          "not_found"
+        ]
+      }
+    },
+    "/api/v2/front/page/list": {
+      "get": {
+        "tags": [
+          "Front · Content"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Page"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List CMS pages",
+        "description": "Returns the CMS pages visible on the storefront, page by page, without the HTML body. Text in the language given by ?lang=. Public. Sort by created_at, search by title.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "operationId": "frontPageList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/product/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one product",
+        "description": "Returns one product sold on the storefront with its HTML body, extra images, attribute choices and stock status. Public; a hidden product answers 404.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): images, brand (enabled brands only), categories (visible categories only). Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "frontProductDetail",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/product/list": {
+      "get": {
+        "tags": [
+          "Front · Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControlPublic"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Product"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name, a value of another kind, or a price filter where the store hides its prices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List products",
+        "description": "Returns the products the storefront of the calling domain sells, page by page, with the price it charges (price_final), attribute choices and stock status (never the stock count). Prices are null when the store hides them. Filters: category_id, brand_id, kind, product_type, price_min, price_max; sort by price, created_at, sort or sku; search by SKU or name; fields[product] and include=images,brand,categories. Public and cacheable. Where the store hides its prices, price_min, price_max and sort=price answer 422.",
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated related records to embed (one level, at most 3): images, brand (enabled brands only), categories (visible categories only). Anything else = 422.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "frontProductList",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token from POST login; expires (7 days by default, 30 with remember_me; 60 minutes when signed in with with_refresh on v2)."
+      },
+      "apiConnection": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "apiconnection",
+        "description": "Only when the site enables api_connection_required."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "apikey",
+        "description": "Only when the site enables api_connection_required."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "msg",
+          "code"
+        ],
+        "properties": {
+          "error": {
+            "type": "integer",
+            "const": 1,
+            "description": "Always 1 on an error."
+          },
+          "msg": {
+            "type": "string",
+            "description": "Human-readable message (English); show it to a developer, not to a shopper."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "unauthenticated",
+              "api_connection_invalid",
+              "forbidden",
+              "not_found",
+              "api_disabled",
+              "validation_failed",
+              "too_many_attempts",
+              "method_not_allowed",
+              "http_error",
+              "server_error",
+              "refresh_token_invalid",
+              "refresh_token_reused",
+              "refresh_in_progress",
+              "password_change_required"
+            ],
+            "description": "Machine-readable error code; branch on this, not on msg."
+          },
+          "errors": {
+            "type": "object",
+            "description": "Field errors, only with validation_failed",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AdminLoginV2": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Username of the administrator."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password of the administrator."
+          },
+          "remember_me": {
+            "type": "boolean",
+            "description": "Longer-lived token."
+          },
+          "with_refresh": {
+            "type": "boolean",
+            "description": "Also issue a rotating refresh token; the access token then lives 60 minutes"
+          },
+          "device_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Shown in the sessions list"
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "description": "Refresh token from login or from the previous refresh; each one works once."
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Product id (UUID).",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "sku": {
+            "type": "string",
+            "description": "Stock keeping unit code.",
+            "example": "TSHIRT-RED-M"
+          },
+          "alias": {
+            "type": "string",
+            "description": "URL slug of the product.",
+            "example": "red-t-shirt"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product name in the requested language (falls back to the first language).",
+            "example": "Red T-shirt"
+          },
+          "keyword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SEO keywords in the requested language.",
+            "example": "t-shirt, red"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Short description in the requested language.",
+            "example": "Soft cotton T-shirt."
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "HTML body in the requested language; detail answers only (not in lists). Visitors get it cleaned of scripts.",
+            "example": "<p>Soft cotton T-shirt.</p>",
+            "x-gp247-detail-only": true
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Main image path as stored.",
+            "example": "/data/product/tshirt.jpg"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Paths of the extra images; filled on detail answers or with include=images, empty array in lists otherwise.",
+            "example": [
+              "/data/product/tshirt-2.jpg"
+            ]
+          },
+          "price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "List price; null when the store hides prices on the storefront (admins always see it).",
+            "example": 200000.0
+          },
+          "price_final": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Price the storefront charges (promotion applied); null when the store hides prices.",
+            "example": 180000.0
+          },
+          "tax_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tax rule id; '0' = no tax, 'auto' = the store's default tax.",
+            "example": "auto"
+          },
+          "kind": {
+            "type": "integer",
+            "description": "Product kind: 0 single, 1 build (made of components), 2 group.",
+            "example": 0
+          },
+          "product_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product type, e.g. physical or digital.",
+            "example": "physical"
+          },
+          "brand_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Brand id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the product's categories (storefront: only categories the storefront shows).",
+            "example": [
+              "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+            ]
+          },
+          "minimum": {
+            "type": "number",
+            "description": "Minimum quantity per order.",
+            "example": 1
+          },
+          "weight": {
+            "type": "number",
+            "description": "Weight.",
+            "example": 0.3
+          },
+          "weight_class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Weight unit.",
+            "example": "kg"
+          },
+          "length": {
+            "type": "number",
+            "description": "Length.",
+            "example": 30
+          },
+          "width": {
+            "type": "number",
+            "description": "Width.",
+            "example": 20
+          },
+          "height": {
+            "type": "number",
+            "description": "Height.",
+            "example": 2
+          },
+          "length_class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Length unit.",
+            "example": "cm"
+          },
+          "date_available": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date the product becomes available (Y-m-d, raw column value).",
+            "example": "2026-11-01"
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store that owns the product.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "image_sizes": {
+            "type": "object",
+            "description": "Absolute URLs of the main image: {original, thumb} (site placeholder when there is no image).",
+            "example": {
+              "original": "https://shop.example.com/data/product/tshirt.jpg",
+              "thumb": "https://shop.example.com/data/product/thumb/tshirt.jpg"
+            }
+          },
+          "stock_status": {
+            "type": "string",
+            "description": "in_stock or out_of_stock; always in_stock when the shop does not track stock or sells out of stock.",
+            "example": "in_stock"
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeGroup"
+            },
+            "description": "Attribute groups the buyer must choose to add the product to the cart.",
+            "example": [
+              {
+                "group_id": "1",
+                "name": "Color",
+                "required": true,
+                "options": [
+                  {
+                    "value": "Red",
+                    "add_price": 0.0
+                  }
+                ]
+              }
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "description": "admin only. Cost price.",
+            "example": 120000.0,
+            "x-gp247-admin-only": true
+          },
+          "stock": {
+            "type": "number",
+            "description": "admin only. Units in stock.",
+            "example": 15,
+            "x-gp247-admin-only": true
+          },
+          "sold": {
+            "type": "number",
+            "description": "admin only. Units sold.",
+            "example": 42,
+            "x-gp247-admin-only": true
+          },
+          "status": {
+            "type": "integer",
+            "description": "admin only. 1 = enabled, 0 = disabled.",
+            "example": 1,
+            "x-gp247-admin-only": true
+          },
+          "approve": {
+            "type": "integer",
+            "description": "admin only. Moderation flag: 1 = approved.",
+            "example": 1,
+            "x-gp247-admin-only": true
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Supplier id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f",
+            "x-gp247-admin-only": true
+          },
+          "view": {
+            "type": "integer",
+            "description": "admin only. Number of views.",
+            "example": 310,
+            "x-gp247-admin-only": true
+          },
+          "brand": {
+            "$ref": "#/components/schemas/Brand",
+            "description": "Only with include=brand: the brand (storefront: only an enabled brand).",
+            "x-gp247-include": true
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "description": "Only with include=categories: the categories in full.",
+            "example": [],
+            "x-gp247-include": true
+          }
+        }
+      },
+      "ProductAttributeGroup": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "description": "Attribute group id; the cart takes the choice as options[group_id].",
+            "example": "1"
+          },
+          "name": {
+            "type": "string",
+            "description": "Group name, e.g. Color.",
+            "example": "Color"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Always true: every group must be chosen.",
+            "example": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Choices of the group: {value, add_price}; add_price is the surcharge, null when prices are hidden.",
+            "example": [
+              {
+                "value": "Red",
+                "add_price": 0.0
+              }
+            ]
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Category id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "alias": {
+            "type": "string",
+            "description": "URL slug.",
+            "example": "t-shirts"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name in the requested language.",
+            "example": "T-shirts"
+          },
+          "keyword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SEO keywords in the requested language.",
+            "example": "t-shirt"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Description in the requested language.",
+            "example": "All our T-shirts."
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Image path.",
+            "example": "/data/category/tshirts.jpg"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parent category id.",
+            "example": null
+          },
+          "top": {
+            "type": "integer",
+            "description": "1 = shown in the top menu.",
+            "example": 1
+          },
+          "sort": {
+            "type": "integer",
+            "description": "Sort order.",
+            "example": 0
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = enabled.",
+            "example": 1
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store id.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "Brand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Brand id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "name": {
+            "type": "string",
+            "description": "Brand name.",
+            "example": "Acme"
+          },
+          "alias": {
+            "type": "string",
+            "description": "URL slug.",
+            "example": "acme"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Logo path.",
+            "example": "/data/brand/acme.png"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Brand website.",
+            "example": "https://acme.example.com"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "Sort order.",
+            "example": 0
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = enabled.",
+            "example": 1
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store id.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "Supplier": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Supplier id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "name": {
+            "type": "string",
+            "description": "Supplier name.",
+            "example": "Acme Supply"
+          },
+          "alias": {
+            "type": "string",
+            "description": "URL slug.",
+            "example": "acme-supply"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Contact e-mail.",
+            "example": "sales@acme.example.com"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Contact phone.",
+            "example": "+84 28 1234 5678"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Logo path.",
+            "example": null
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postal address.",
+            "example": "1 Main St, Ho Chi Minh City"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Website.",
+            "example": null
+          },
+          "sort": {
+            "type": "integer",
+            "description": "Sort order.",
+            "example": 0
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = enabled.",
+            "example": 1
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store id.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Customer id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name.",
+            "example": "An"
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name.",
+            "example": "Nguyen"
+          },
+          "first_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name in kana (Japanese stores).",
+            "example": null
+          },
+          "last_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name in kana (Japanese stores).",
+            "example": null
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail address (sign-in name).",
+            "example": "an@example.com"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone number.",
+            "example": "0901234567"
+          },
+          "sex": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "0 = female, 1 = male (raw column value).",
+            "example": 1
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Birthday (Y-m-d, raw column value).",
+            "example": "1990-05-20"
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company.",
+            "example": null
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country code.",
+            "example": "VN"
+          },
+          "postcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postcode.",
+            "example": "700000"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "City.",
+            "example": "Ho Chi Minh City"
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "District.",
+            "example": "District 1"
+          },
+          "ward": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ward.",
+            "example": "Ben Nghe"
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 1.",
+            "example": "1 Le Loi"
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 2.",
+            "example": null
+          },
+          "address3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 3.",
+            "example": null
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = active, 0 = locked.",
+            "example": 1
+          },
+          "group": {
+            "type": "integer",
+            "description": "Customer group (raw column value).",
+            "example": 1
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Store of the account.",
+            "example": "1",
+            "x-gp247-admin-only": true
+          },
+          "email_verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. When the e-mail address was confirmed (ISO 8601); null before.",
+            "example": "2026-10-01T08:00:00+00:00",
+            "x-gp247-admin-only": true
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Order id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Customer id ('0' or empty for a guest order).",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "status": {
+            "type": "integer",
+            "description": "Order status id (statuses configured on the admin order screen).",
+            "example": 1
+          },
+          "payment_status": {
+            "type": "integer",
+            "description": "Payment status id.",
+            "example": 1
+          },
+          "shipping_status": {
+            "type": "integer",
+            "description": "Shipping status id.",
+            "example": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency of the order.",
+            "example": "VND"
+          },
+          "exchange_rate": {
+            "type": "number",
+            "description": "Exchange rate used for the order.",
+            "example": 1.0
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "Sum of the lines.",
+            "example": 360000.0
+          },
+          "tax": {
+            "type": "number",
+            "description": "Tax.",
+            "example": 36000.0
+          },
+          "shipping": {
+            "type": "number",
+            "description": "Shipping fee.",
+            "example": 30000.0
+          },
+          "discount": {
+            "type": "number",
+            "description": "Discount.",
+            "example": 0.0
+          },
+          "other_fee": {
+            "type": "number",
+            "description": "Other fees.",
+            "example": 0.0
+          },
+          "total": {
+            "type": "number",
+            "description": "Amount to pay.",
+            "example": 426000.0
+          },
+          "received": {
+            "type": "number",
+            "description": "Amount received so far.",
+            "example": 0.0
+          },
+          "balance": {
+            "type": "number",
+            "description": "Amount still due.",
+            "example": 426000.0
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Delivery first name.",
+            "example": "An"
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Delivery last name.",
+            "example": "Nguyen"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Buyer e-mail.",
+            "example": "an@example.com"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Buyer phone.",
+            "example": "0901234567"
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company.",
+            "example": null
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country code.",
+            "example": "VN"
+          },
+          "postcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postcode.",
+            "example": "700000"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "City.",
+            "example": "Ho Chi Minh City"
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "District.",
+            "example": "District 1"
+          },
+          "ward": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ward.",
+            "example": "Ben Nghe"
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 1.",
+            "example": "1 Le Loi"
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 2.",
+            "example": null
+          },
+          "address3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 3.",
+            "example": null
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Buyer's note.",
+            "example": "Call before delivery"
+          },
+          "payment_method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Payment plugin key.",
+            "example": "Cash"
+          },
+          "shipping_method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shipping plugin key.",
+            "example": "ShippingStandard"
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store of the order.",
+            "example": "1"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            },
+            "description": "Order lines.",
+            "example": []
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderTotal"
+            },
+            "description": "Total rows in display order.",
+            "example": []
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. IP address the order came from.",
+            "example": "203.0.113.5",
+            "x-gp247-admin-only": true
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Browser / app user agent.",
+            "example": "MyShopApp/1.0",
+            "x-gp247-admin-only": true
+          },
+          "device_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Device type (desktop, phone, tablet, other).",
+            "example": "phone",
+            "x-gp247-admin-only": true
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Site domain the order was placed on.",
+            "example": "shop.example.com",
+            "x-gp247-admin-only": true
+          },
+          "transaction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "admin only. Legacy transaction reference.",
+            "example": null,
+            "x-gp247-admin-only": true
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderTransaction"
+            },
+            "description": "admin only, with include=transactions: money movements of the order.",
+            "example": [],
+            "x-gp247-admin-only": true,
+            "x-gp247-include": true
+          },
+          "histories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderHistory"
+            },
+            "description": "admin only, with include=histories: order history lines (plain text).",
+            "example": [],
+            "x-gp247-admin-only": true,
+            "x-gp247-include": true
+          }
+        }
+      },
+      "OrderLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Line id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "product_id": {
+            "type": "string",
+            "description": "Product id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SKU at order time.",
+            "example": "TSHIRT-RED-M"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product name at order time.",
+            "example": "Red T-shirt"
+          },
+          "price": {
+            "type": "number",
+            "description": "Unit price.",
+            "example": 180000.0
+          },
+          "qty": {
+            "type": "number",
+            "description": "Quantity.",
+            "example": 2
+          },
+          "discount": {
+            "type": "number",
+            "description": "Line discount.",
+            "example": 0.0
+          },
+          "tax": {
+            "type": "number",
+            "description": "Line tax.",
+            "example": 36000.0
+          },
+          "tax_rate": {
+            "type": "number",
+            "description": "Tax rate in percent.",
+            "example": 10.0
+          },
+          "total_price": {
+            "type": "number",
+            "description": "Line total.",
+            "example": 360000.0
+          },
+          "attribute": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Chosen attributes as a JSON-encoded string {group_id: 'name__price[__slug]'}, raw column value.",
+            "example": "{\"1\":\"Red__0__red\"}"
+          }
+        }
+      },
+      "OrderTotal": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Row code, e.g. subtotal, tax, shipping, discount, total.",
+            "example": "total"
+          },
+          "title": {
+            "type": "string",
+            "description": "Row label.",
+            "example": "Total"
+          },
+          "value": {
+            "type": "number",
+            "description": "Amount.",
+            "example": 426000.0
+          },
+          "text": {
+            "type": "string",
+            "description": "Amount formatted for display.",
+            "example": "426,000 VND"
+          }
+        }
+      },
+      "OrderTransaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Transaction id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "type": {
+            "type": "string",
+            "description": "Kind of money movement (e.g. payment, refund).",
+            "example": "payment"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount.",
+            "example": 426000.0
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency.",
+            "example": "VND"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Payment method key.",
+            "example": "Cash"
+          },
+          "gateway_transaction_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reference at the payment gateway.",
+            "example": null
+          },
+          "paid_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it was paid (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it was recorded (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "OrderHistory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "History line id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "content": {
+            "type": "string",
+            "description": "Text of the history line (HTML removed).",
+            "example": "Change status from '1' to '2' (API)"
+          },
+          "order_status_id": {
+            "type": "integer",
+            "description": "Order status at the time of the line.",
+            "example": 2
+          },
+          "admin_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Admin who wrote it.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Customer who wrote it.",
+            "example": null
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it was written (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "Banner": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Banner id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Banner name.",
+            "example": "Autumn sale"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Image path.",
+            "example": "/data/banner/autumn.jpg"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Link target.",
+            "example": "https://shop.example.com/sale"
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Link target window, e.g. _self or _blank.",
+            "example": "_self"
+          },
+          "html": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional HTML content. Visitors get it cleaned of scripts.",
+            "example": null
+          },
+          "type": {
+            "type": "string",
+            "description": "Banner position/type code.",
+            "example": "banner"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "Sort order.",
+            "example": 0
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = enabled.",
+            "example": 1
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store id.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "click": {
+            "type": "integer",
+            "description": "admin only. Number of clicks.",
+            "example": 57,
+            "x-gp247-admin-only": true
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Page id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "alias": {
+            "type": "string",
+            "description": "URL slug.",
+            "example": "about-us"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Image path.",
+            "example": null
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Title in the requested language.",
+            "example": "About us"
+          },
+          "keyword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SEO keywords.",
+            "example": "about"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Short description.",
+            "example": "Who we are."
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "HTML body; detail answers only (not in lists). Visitors get it cleaned of scripts.",
+            "example": "<p>Who we are.</p>",
+            "x-gp247-detail-only": true
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = enabled.",
+            "example": 1
+          },
+          "store_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store id.",
+            "example": "1"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "description": "Always '2'.",
+            "example": "2"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Installed GP247 packages (names only, no versions).",
+            "example": [
+              "gp247/core",
+              "gp247/front",
+              "gp247/shop"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codes of the active languages.",
+            "example": [
+              "en",
+              "vi"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "description": "Default language of the site.",
+            "example": "en"
+          },
+          "store_id": {
+            "type": "string",
+            "description": "Store answering for the calling domain.",
+            "example": "1"
+          }
+        }
+      },
+      "AdminInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Admin user id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "username": {
+            "type": "string",
+            "description": "Sign-in name.",
+            "example": "admin"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name.",
+            "example": "Administrator"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "E-mail.",
+            "example": "admin@example.com"
+          },
+          "avatar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Avatar path.",
+            "example": null
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = active.",
+            "example": 1
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Role slugs.",
+            "example": [
+              "administrator"
+            ]
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          }
+        }
+      },
+      "SessionToken": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "Bearer token to send as Authorization: Bearer <token>.",
+            "example": "gp247_at_…"
+          },
+          "token_type": {
+            "type": "string",
+            "description": "Always Bearer.",
+            "example": "Bearer"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Abilities of the token.",
+            "example": [
+              "admin"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the access token expires (ISO 8601).",
+            "example": "2026-11-03T09:00:00+00:00"
+          },
+          "expires_in": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Seconds until the access token expires.",
+            "example": 3600
+          },
+          "session_id": {
+            "type": "string",
+            "description": "API session id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Only when with_refresh=true: single-use refresh token, shown once.",
+            "example": "gp247_rt_…"
+          },
+          "refresh_expires_at": {
+            "type": "string",
+            "description": "Only when with_refresh=true: when the refresh token expires (ISO 8601).",
+            "example": "2026-12-03T08:00:00+00:00"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Session id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Device name sent at sign-in, else the user agent.",
+            "example": "Pixel 8"
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IP address at sign-in.",
+            "example": "203.0.113.5"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sign-in time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last use (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "refreshable": {
+            "type": "boolean",
+            "description": "Whether the session has a refresh token.",
+            "example": true
+          },
+          "refresh_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the refresh window ends (ISO 8601).",
+            "example": "2026-11-30T08:00:00+00:00"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the session of the calling token.",
+            "example": true
+          }
+        }
+      },
+      "ListMeta": {
+        "type": "object",
+        "properties": {
+          "current_page": {
+            "type": "integer",
+            "description": "Page number.",
+            "example": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "Page size (default 20, max 100).",
+            "example": 20
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of matching records.",
+            "example": 135
+          },
+          "last_page": {
+            "type": "integer",
+            "description": "Last page number.",
+            "example": 7
+          }
+        }
+      },
+      "ListLinks": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "type": "string",
+            "description": "URL of the first page.",
+            "example": "https://shop.example.com/api/v2/front/product/list?page%5Bnumber%5D=1&page%5Bsize%5D=20"
+          },
+          "last": {
+            "type": "string",
+            "description": "URL of the last page.",
+            "example": "https://shop.example.com/api/v2/front/product/list?page%5Bnumber%5D=7&page%5Bsize%5D=20"
+          },
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL of the previous page, null on the first.",
+            "example": null
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL of the next page, null on the last.",
+            "example": "https://shop.example.com/api/v2/front/product/list?page%5Bnumber%5D=2&page%5Bsize%5D=20"
+          }
+        }
+      },
+      "ListEnvelope": {
+        "type": "object",
+        "description": "Paged list: data plus paging (meta) and page links (links).",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ListMeta",
+            "description": "Paging information."
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks",
+            "description": "Links to other pages."
+          }
+        }
+      },
+      "AdminLogoutResult": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "AdminSessionsDeleteResult": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Fields": {
+        "name": "fields",
+        "in": "query",
+        "style": "deepObject",
+        "explode": true,
+        "description": "fields[<type>]=a,b keeps only those fields (and id) of the record and of included records. Unknown type or field = 422. Without it the body is unchanged.",
+        "schema": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "IfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "description": "ETag of a previous answer; 304 with an empty body when nothing changed.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "Weak ETag hashed from the body (W/\"<sha256>\") — send it back in If-None-Match.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CacheControlPublic": {
+        "description": "Without a token: public, max-age=<GP247_API_PUBLIC_MAX_AGE, default 0> + Vary: Authorization; with a token: no-store, private.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "NotModified": {
+        "description": "Not modified: the If-None-Match ETag still matches; empty body.",
+        "headers": {
+          "ETag": {
+            "$ref": "#/components/headers/ETag"
+          }
+        }
+      }
+    }
+  }
+}

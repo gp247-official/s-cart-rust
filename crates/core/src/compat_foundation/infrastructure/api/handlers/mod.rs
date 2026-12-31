@@ -3,4 +3,5 @@
 // @aidlc-story US-CMP-api-v2-contract
 
 pub mod account;
+pub mod reading;
 pub mod screen;

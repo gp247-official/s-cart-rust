@@ -8,6 +8,7 @@ use gp247_core::admin_shell::AdminUser;
 use gp247_core::rbac::application::seed::{assign_role, seed_rbac};
 use gp247_front::FrontServiceProvider;
 use gp247_shop::ShopServiceProvider;
+use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::inertia::{self, RootPage};
 use laravel::testing::prelude::*;
@@ -122,6 +123,29 @@ pub async fn admin(username: &str, role: Option<&str>) -> AdminUser {
             .expect("known administrator and role");
     }
     user
+}
+
+/// Gives `user` a permission of its own with `http_uri`.
+pub async fn grant(user: &AdminUser, http_uri: &str) {
+    let slug = format!("test.{}", user.username);
+    let id = db::query!(
+        "INSERT INTO gp247_admin_permission (name, slug, http_uri) VALUES ({slug}, {slug}, {http_uri}) RETURNING id"
+    )
+    .scalar::<i32>()
+    .await
+    .expect("insert permission")
+    .expect("permission id");
+    let user = user.id.as_str();
+    db::query!("INSERT INTO gp247_admin_user_permission (user_id, permission_id) VALUES ({user}, {id})")
+        .update()
+        .await
+        .expect("grant permission");
+    laravel::resolve::<gp247_core::rbac::application::snapshot::RbacStore>()
+        .await
+        .expect("RBAC store")
+        .invalidate()
+        .await
+        .expect("bump RBAC version");
 }
 
 /// An administrator holding the `administrator` role.

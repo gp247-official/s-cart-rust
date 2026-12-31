@@ -380,6 +380,23 @@ pub async fn make_thumbnail(path: &str) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Address of the small picture made of the one at `url`; `None` when there is none, or when the picture is not in the
+/// library.
+///
+/// # Errors
+///
+/// Storage failures.
+///
+/// AI-DLC: unit admin-shell · story US-admin-shell-media-manager
+pub async fn thumbnail_url(url: &str) -> laravel::Result<Option<String>> {
+    let Some(path) = url.strip_prefix(MEDIA_ROOT).and_then(|rest| rest.strip_prefix('/')) else {
+        return Ok(None);
+    };
+    let thumb = crate::admin_shell::domain::media_library::thumb_of(path);
+    let made = !thumb.contains("..") && disk()?.exists(&thumb).await?;
+    Ok(made.then(|| format!("{MEDIA_ROOT}/{thumb}")))
+}
+
 /// Whether contents of type `mime` are a zip archive, which an office file is too: the first bytes do not tell them apart
 /// reliably, so the archive itself is asked.
 fn is_archive(mime: &str) -> bool {

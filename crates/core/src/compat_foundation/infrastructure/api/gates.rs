@@ -4,9 +4,9 @@
 // @aidlc-story US-CMP-api-throttle-per-account
 // @aidlc-story US-CMP-api-connection-key-hashing
 // @aidlc-story US-CMP-api-deprecation-policy
+// @aidlc-story US-CMP-api-public-cache-control
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 
-use laravel::http::middleware::Throttle;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::time::civil::Date;
 
@@ -15,9 +15,10 @@ use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::connections;
 use crate::compat_foundation::application::api::failure::ApiFailure;
 use crate::compat_foundation::application::api::switches::{ApiState, CONNECTION_REQUIRED};
+use crate::compat_foundation::application::minute_counter::{MinuteCounter, until_next_minute};
 
-/// Name of the counter shared by every API route.
-const BUCKET: &str = "gp247-api";
+/// Networks counted within one minute.
+const MAX_STRANGERS: usize = 50_000;
 /// Longest header of an application's name or key that is looked at.
 const HEADER_MAX: usize = 200;
 
@@ -38,25 +39,52 @@ pub async fn api_switched_on(mut request: Request, next: Next, group: &'static s
     Ok(next.run(request).await)
 }
 
+/// Requests of this minute. Accounts are counted apart, so a flood of strangers never shuts one out.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-throttle-per-account
+#[derive(Debug)]
+pub struct ApiRequests {
+    strangers: MinuteCounter<String>,
+    accounts: MinuteCounter<String>,
+}
+
+impl Default for ApiRequests {
+    fn default() -> Self {
+        Self {
+            strangers: MinuteCounter::new(MAX_STRANGERS),
+            accounts: MinuteCounter::new(usize::MAX),
+        }
+    }
+}
+
 /// Counts the request for its account, or for its network while nobody is recognized: a made-up token opens no new count.
 ///
 /// # Errors
 ///
-/// `429` past the limit; cache failures.
+/// None of its own; past the limit the answer is `429`.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-throttle-per-account
 #[middleware]
 pub async fn api_limit(request: Request, next: Next) -> laravel::Result<Response> {
-    let caller = request.extension::<ApiCaller>().map_or_else(
-        || format!("ip:{}", request.ip_network()),
-        |caller| format!("{}:{}", caller.audience.as_str(), caller.owner_id),
-    );
-    let per_minute = laravel::config().section::<ApiConfig>().throttle.max(1);
-    Throttle::per_minute(per_minute)
-        .bucket(BUCKET)
-        .by(caller)
-        .handle(request, next)
-        .await
+    let requests = laravel::resolve::<ApiRequests>().await?;
+    let limit = laravel::config().section::<ApiConfig>().throttle.max(1);
+    let second = laravel::now().timestamp().as_second();
+    let left = match request.extension::<ApiCaller>() {
+        Some(caller) => {
+            let account = format!("{}:{}", caller.audience.as_str(), caller.owner_id);
+            requests.accounts.take(account, limit, second)
+        }
+        None => requests.strangers.take(request.ip_network().to_string(), limit, second),
+    };
+    let answer = match left {
+        Some(_) => next.run(request).await,
+        None => ApiFailure::TOO_MANY
+            .into_response()
+            .with_header("retry-after", until_next_minute(second).to_string()),
+    };
+    Ok(answer
+        .with_header("x-ratelimit-limit", limit.to_string())
+        .with_header("x-ratelimit-remaining", left.unwrap_or(0).to_string()))
 }
 
 /// Lets only known applications through when the owner asks for it (`apiconnection` and `apikey` headers).
@@ -85,6 +113,34 @@ pub async fn api_known_application(request: Request, next: Next) -> laravel::Res
         }
     }
     Ok(next.run(request).await)
+}
+
+/// Lets a shared cache keep the answer of a route that answers everybody the same. An answer to somebody who sent a token,
+/// or from a site that only answers applications it knows, is never kept: the cache would hand it to those it was not for.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-public-cache-control
+#[middleware]
+pub async fn api_shared_cache(request: Request, next: Next) -> laravel::Result<Response> {
+    let guarded = match request.extension::<ApiState>() {
+        Some(state) => state.is_on(CONNECTION_REQUIRED),
+        None => ApiState::read().await?.is_on(CONNECTION_REQUIRED),
+    };
+    let personal = guarded || request.header("authorization").is_some();
+    let response = next.run(request).await;
+    if personal {
+        return Ok(response.with_header("cache-control", "private, no-store"));
+    }
+    if !response.status().is_success() {
+        return Ok(response);
+    }
+    let seconds = laravel::config().section::<ApiConfig>().public_max_age;
+    Ok(response
+        .with_header("cache-control", format!("public, max-age={seconds}"))
+        .with_header("vary", "Authorization"))
 }
 
 /// The end of a route or of a way to call it.

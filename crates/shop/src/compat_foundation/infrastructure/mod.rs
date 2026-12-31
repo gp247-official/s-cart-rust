@@ -2,4 +2,5 @@
 // @aidlc-unit compat-foundation
 // @aidlc-story US-CMP-jpy-default-currency
 
+pub mod api;
 pub mod currency_seed;

@@ -35,6 +35,8 @@ impl ApiFailure {
         "api_connection_invalid",
         "The apiconnection and apikey headers name no active connection",
     );
+    /// The caller asked too often this minute.
+    pub const TOO_MANY: Self = Self::new(429, "too_many_attempts", "Too many requests");
     /// The account must choose a new password first.
     pub const PASSWORD_CHANGE: Self = Self::new(
         403,
@@ -79,6 +81,7 @@ impl ApiFailure {
         Json(body(self.code, self.message))
             .into_response()
             .with_status(self.status)
+            .with_header("cache-control", "private, no-store")
     }
 }
 

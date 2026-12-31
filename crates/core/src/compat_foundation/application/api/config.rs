@@ -36,6 +36,12 @@ pub struct ApiConfig {
     /// Days an administrator's refresh token can be exchanged, counted from the sign-in.
     #[env("GP247_API_REFRESH_ADMIN_DAYS", default = 7)]
     pub admin_refresh_days: i64,
+    /// Seconds a shared cache may keep a public answer; `0` has it ask every time.
+    #[env("GP247_API_PUBLIC_MAX_AGE", default = 0)]
+    pub public_max_age: u32,
+    /// Kinds of record one request may include.
+    #[env("GP247_API_MAX_INCLUDE", default = 3)]
+    pub max_include: usize,
 }
 
 /// How long the tokens of a new session live, in seconds.
@@ -93,6 +99,8 @@ mod tests {
             admin_remember_days: 30,
             access_minutes: 60,
             admin_refresh_days: 7,
+            public_max_age: 0,
+            max_include: 3,
         }
     }
 

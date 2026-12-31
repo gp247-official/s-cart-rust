@@ -122,6 +122,9 @@ impl ServiceProvider for ShopServiceProvider {
         shop_address::infrastructure::provider::register(app);
         shop_shipping::infrastructure::provider::register(app);
         payment_request::infrastructure::provider::register(app);
+        if config.routes_enabled {
+            compat_foundation::infrastructure::api::register(app);
+        }
         storefront::infrastructure::unpaid_jobs::register(app);
         storefront::infrastructure::search_command::register(app);
     }

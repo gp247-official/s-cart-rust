@@ -11,7 +11,7 @@
 mod api;
 mod support;
 
-use api::{PASSWORD, assert_refused, core, data, open_admin_api, sign_in, text, token};
+use api::{PASSWORD, assert_described, assert_refused, core, data, open_admin_api, sign_in, text, token};
 use gp247_core::admin_shell::AdminUser;
 use gp247_core::compat_foundation::application::api::sessions::prune;
 use laravel::db;
@@ -51,6 +51,7 @@ async fn an_application_signs_an_administrator_in_and_asks_who_it_is(app: Applic
     let answer = info(&app, &text(&signed_in, "access_token")).await;
     answer.assert_ok();
     let who = data(&answer);
+    assert_described(&who, "AdminInfo");
     assert_eq!(
         (&who["username"], &who["roles"]),
         (&json!("owner"), &json!(["administrator"]))
@@ -234,6 +235,8 @@ async fn an_administrator_sees_and_ends_their_sessions(app: Application) {
             .cloned()
             .expect("listed")
     };
+    assert_described(&till, "SessionToken");
+    assert_described(&of("Till"), "Session");
     assert_eq!(
         (&of("Till")["current"], &of("Till")["refreshable"]),
         (&json!(true), &json!(true))

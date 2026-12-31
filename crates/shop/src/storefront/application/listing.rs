@@ -63,18 +63,29 @@ pub struct ListingPage {
     pub total: u64,
 }
 
-/// Products of `store` matching `filter` (active, approved, with a text in `lang`).
-fn matching(store: &str, lang: &str, filter: &ListingFilter) -> db::Builder {
-    let (store, lang) = (store.to_string(), lang.to_string());
-    let description_lang = lang.clone();
-    let mut rows = db::table("gp247_shop_product")
-        .select([db::Selection::from(col("id"))])
-        .filter(col("store_id").eq(store))
+/// Products a visitor of `store` may see: active, approved, with a text in `lang`, and in stock when `in_stock_only`.
+///
+/// AI-DLC: unit storefront · story US-storefront-catalog-listing-scales
+pub fn visible(store: &str, lang: &str, in_stock_only: bool) -> db::Builder {
+    let lang = lang.to_string();
+    let rows = db::table("gp247_shop_product")
+        .filter(col("store_id").eq(store.to_string()))
         .filter(col("status").eq(1))
         .filter(col("approve").eq(1))
         .filter(db::raw!(
-            "EXISTS (SELECT 1 FROM gp247_shop_product_description d WHERE d.product_id = gp247_shop_product.id AND d.lang = {description_lang})"
+            "EXISTS (SELECT 1 FROM gp247_shop_product_description d WHERE d.product_id = gp247_shop_product.id AND d.lang = {lang})"
         ));
+    if in_stock_only {
+        rows.filter(db::raw!("COALESCE(stock, 0) > 0"))
+    } else {
+        rows
+    }
+}
+
+/// Products of `store` matching `filter` (active, approved, with a text in `lang`).
+fn matching(store: &str, lang: &str, filter: &ListingFilter) -> db::Builder {
+    let lang = lang.to_string();
+    let mut rows = visible(store, &lang, filter.in_stock_only).select([db::Selection::from(col("id"))]);
     if let Some(categories) = filter.categories.clone() {
         rows = rows.filter(db::raw!(
             "EXISTS (SELECT 1 FROM gp247_shop_product_category pc WHERE pc.product_id = gp247_shop_product.id AND pc.category_id IN ({...categories}))"
@@ -101,9 +112,6 @@ fn matching(store: &str, lang: &str, filter: &ListingFilter) -> db::Builder {
                  AND (COALESCE(d.name, '') ILIKE {pattern}::text ESCAPE '!' OR COALESCE(d.keyword, '') ILIKE {pattern}::text ESCAPE '!'
                       OR COALESCE(d.description, '') ILIKE {pattern}::text ESCAPE '!')))"
         ));
-    }
-    if filter.in_stock_only {
-        rows = rows.filter(db::raw!("COALESCE(stock, 0) > 0"));
     }
     rows
 }

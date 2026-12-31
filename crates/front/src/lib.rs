@@ -14,6 +14,7 @@ use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 use laravel::routing::Router;
 
+pub mod api;
 pub mod front_admin;
 pub mod frontend_template_dev;
 pub mod install;
@@ -101,6 +102,9 @@ impl ServiceProvider for FrontServiceProvider {
             config.routes_enabled,
             frontend_template_dev::infrastructure::provider::routes,
         );
+        if config.routes_enabled {
+            api::register(app);
+        }
         front_admin::infrastructure::provider::register(app);
         storefront::infrastructure::provider::register(app);
         seo::infrastructure::provider::register(app);

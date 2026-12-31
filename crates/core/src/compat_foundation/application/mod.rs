@@ -9,6 +9,7 @@ pub mod cache_version;
 pub mod config_repository;
 pub mod content_cache;
 pub mod keyed_mac;
+pub mod minute_counter;
 pub mod outbound;
 pub mod session_limit;
 pub mod session_upkeep;

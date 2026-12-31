@@ -22,6 +22,7 @@ use laravel::container::Registrar;
 use laravel::db;
 use laravel::foundation::ServiceProvider;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 use serde_json::json;
 
 /// A crate with a route for everybody, one that breaks and one that answers nothing useful.
@@ -172,6 +173,7 @@ async fn the_form_and_the_api_count_the_same_tries(app: Application) {
 /// An account counts as one caller wherever it calls from; two accounts behind one address do not share a count.
 #[laravel::test(app = with_small_limit)]
 async fn the_limit_counts_accounts_not_addresses(app: Application) {
+    app.freeze_time();
     for name in ["ada", "bob"] {
         support::staff(name).await;
     }
@@ -191,16 +193,25 @@ async fn the_limit_counts_accounts_not_addresses(app: Application) {
             .header("authorization", format!("Bearer {token}"))
             .await
     };
-    for ip in ["198.51.100.1", "198.51.100.2", "198.51.100.3"] {
-        info(&ada, ip).await.assert_ok();
+    for (ip, left) in [("198.51.100.1", "2"), ("198.51.100.2", "1"), ("198.51.100.3", "0")] {
+        info(&ada, ip)
+            .await
+            .assert_ok()
+            .assert_header("x-ratelimit-limit", "3")
+            .assert_header("x-ratelimit-remaining", left);
     }
-    assert_refused(&info(&ada, "198.51.100.4").await, 429, "too_many_attempts");
+    let refused = info(&ada, "198.51.100.4").await;
+    assert_refused(&refused, 429, "too_many_attempts");
+    refused.assert_header_present("retry-after");
     info(&bob, "198.51.100.1").await.assert_ok();
+    app.travel(1.minute());
+    info(&ada, "198.51.100.4").await.assert_ok();
 }
 
 /// A made-up token opens no count of its own: the address pays for it.
 #[laravel::test(app = with_small_limit)]
 async fn made_up_tokens_are_counted_by_address(app: Application) {
+    app.freeze_time();
     open_admin_api().await;
     let guess = async |n: u32| {
         app.get(core("/info"))

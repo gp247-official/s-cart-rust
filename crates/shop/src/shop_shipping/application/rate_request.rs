@@ -21,7 +21,9 @@ use crate::shop_shipping::contract::{Money, RateRequest, ShippingAddress};
 const PHP_TRIM: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 
 /// One pass of PHP `htmlspecialchars_decode(…, ENT_QUOTES)`: stored addresses are HTML-escaped, typed ones are not.
-fn html_decode(text: &str) -> String {
+///
+/// AI-DLC: unit shop-shipping · story US-shop-shipping-provider-contract
+pub fn html_decode(text: &str) -> String {
     const ENTITIES: [(&str, char); 7] = [
         ("&amp;", '&'),
         ("&quot;", '"'),

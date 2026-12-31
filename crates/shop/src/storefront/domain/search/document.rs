@@ -118,7 +118,9 @@ fn first_words(description: &str) -> String {
 
 /// Removes HTML tags and comments without adding spaces, like PHP `strip_tags` (quoted `>` inside a tag does not
 /// end it).
-fn strip_tags(html: &str) -> String {
+///
+/// AI-DLC: unit storefront · story US-storefront-product-search-index
+pub fn strip_tags(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
     while let Some(start) = rest.find('<') {

@@ -239,8 +239,14 @@ fn card(
     }
 }
 
-/// Promotions of `ids`.
-async fn promotions(ids: &[String]) -> laravel::Result<HashMap<String, Promotion>> {
+/// Promotions of the products `ids`, running or not.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit storefront · story US-LW-order-line-effective-price
+pub async fn promotions(ids: &[String]) -> laravel::Result<HashMap<String, Promotion>> {
     if ids.is_empty() {
         return Ok(HashMap::new());
     }

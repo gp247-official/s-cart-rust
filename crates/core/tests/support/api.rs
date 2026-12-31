@@ -2,6 +2,9 @@
 // @aidlc-unit compat-foundation
 // @aidlc-story US-CMP-api-v2-contract
 
+// WHY: every test file that shares this module uses its own part of it.
+#![allow(dead_code)]
+
 use gp247_core::compat_foundation::application::api::switches::{CORE, turn};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -65,4 +68,59 @@ pub fn assert_refused(answer: &TestResponse, status: u16, code: &str) {
     );
     assert_eq!(body["error"], 1, "{body}");
     assert!(body["msg"].as_str().is_some_and(|msg| !msg.is_empty()), "{body}");
+}
+
+/// Asserts that `value` is what `docs/api/openapi.json` says of schema `name`: no other field, and each of its type.
+#[track_caller]
+pub fn assert_described(value: &Value, name: &str) {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/api/openapi.json");
+    let text = std::fs::read_to_string(path).expect("the description of the API");
+    let document: Value = serde_json::from_str(&text).expect("JSON");
+    let mut wrong = Vec::new();
+    let schema = json!({ "$ref": format!("#/components/schemas/{name}") });
+    check(&document, &schema, value, name, &mut wrong);
+    assert!(wrong.is_empty(), "{wrong:#?}\n{value:#}");
+}
+
+/// Adds to `wrong` where `value`, found at `at`, is not what `schema` of `document` says.
+fn check(document: &Value, schema: &Value, value: &Value, at: &str, wrong: &mut Vec<String>) {
+    if let Some(target) = schema["$ref"].as_str() {
+        let found = document
+            .pointer(target.trim_start_matches('#'))
+            .expect("the schema named");
+        // A record that may be missing is told by its field, not by its schema.
+        if !value.is_null() {
+            check(document, found, value, at, wrong);
+        }
+        return;
+    }
+    let is = |kind: &Value| match kind.as_str() {
+        Some("null") => value.is_null(),
+        Some("string") => value.is_string(),
+        Some("integer") => value.is_i64(),
+        Some("number") => value.is_number(),
+        Some("boolean") => value.is_boolean(),
+        Some("array") => value.is_array(),
+        Some("object") => value.is_object(),
+        _ => false,
+    };
+    let fits = match &schema["type"] {
+        Value::Array(kinds) => kinds.iter().any(is),
+        kind => is(kind),
+    };
+    if !fits {
+        wrong.push(format!("{at} is not {}: {value}", schema["type"]));
+    }
+    for item in value.as_array().into_iter().flatten() {
+        check(document, &schema["items"], item, &format!("{at}[]"), wrong);
+    }
+    let Some(properties) = schema["properties"].as_object() else {
+        return;
+    };
+    for (name, field) in value.as_object().into_iter().flatten() {
+        match properties.get(name) {
+            Some(property) => check(document, property, field, &format!("{at}.{name}"), wrong),
+            None => wrong.push(format!("{at}.{name} is not described")),
+        }
+    }
 }

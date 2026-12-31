@@ -3,6 +3,7 @@
 // @aidlc-story US-CMP-atomic-stock-movement
 // @aidlc-story US-CMP-base-currency-explicit
 
+pub mod api;
 pub mod currency;
 pub mod currency_rebase;
 pub mod settings;

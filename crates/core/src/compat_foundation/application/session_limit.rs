@@ -7,9 +7,9 @@
 // @aidlc-story US-compat-foundation-visitor-session-limit
 // @aidlc-adr ADR-compat-foundation-visitor-session-limit
 
-use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr};
-use std::sync::{Mutex, PoisonError};
+
+use super::minute_counter::MinuteCounter;
 
 /// Networks counted within one minute. Beyond it the minute is a flood from everywhere, and no unseen network is let in,
 /// so neither the disk nor this list grows without end.
@@ -22,14 +22,7 @@ const MAX_NETWORKS: usize = 50_000;
 #[derive(Debug)]
 pub struct NewSessions {
     per_minute: u32,
-    window: Mutex<Window>,
-}
-
-/// The minute being counted.
-#[derive(Debug, Default)]
-struct Window {
-    minute: i64,
-    started: HashMap<IpAddr, u32>,
+    started: MinuteCounter<IpAddr>,
 }
 
 impl NewSessions {
@@ -37,7 +30,7 @@ impl NewSessions {
     pub fn new(per_minute: u32) -> Self {
         Self {
             per_minute,
-            window: Mutex::default(),
+            started: MinuteCounter::new(MAX_NETWORKS),
         }
     }
 
@@ -45,32 +38,7 @@ impl NewSessions {
     ///
     /// AI-DLC: unit compat-foundation · story US-compat-foundation-visitor-session-limit
     pub fn admits(&self, ip: IpAddr, second: i64) -> bool {
-        if self.per_minute == 0 {
-            return true;
-        }
-        let minute = second.div_euclid(60);
-        // WHY not fail: a poisoned lock only means another request panicked; the counts are still counts.
-        let mut window = self.window.lock().unwrap_or_else(PoisonError::into_inner);
-        if window.minute != minute {
-            *window = Window {
-                minute,
-                started: HashMap::new(),
-            };
-        }
-        let network = network_of(ip);
-        let full = window.started.len() >= MAX_NETWORKS;
-        match window.started.get_mut(&network) {
-            Some(count) if *count >= self.per_minute => false,
-            Some(count) => {
-                *count += 1;
-                true
-            }
-            None if full => false,
-            None => {
-                window.started.insert(network, 1);
-                true
-            }
-        }
+        self.per_minute == 0 || self.started.take(network_of(ip), self.per_minute, second).is_some()
     }
 }
 

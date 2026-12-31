@@ -270,6 +270,34 @@ pub fn score_expression(terms: &[Vec<i32>], mode: SearchMode, lang: &str) -> db:
     )
 }
 
+/// Products matching every term, with their score as `found.score`, to join a product query with: worked out once for the
+/// whole query. `lang` leaves out the texts in other languages; without it every language is searched.
+///
+/// AI-DLC: unit storefront · story US-storefront-product-search-index
+pub fn found_with_scores(terms: &[Vec<i32>], lang: Option<&str>) -> db::Raw {
+    let any_language = lang.is_none();
+    let langs = languages(SearchMode::Admin, lang.unwrap_or(NEUTRAL_LANG));
+    let mut term_ids = Vec::new();
+    let mut term_numbers = Vec::new();
+    for (number, ids) in terms.iter().enumerate() {
+        for id in ids {
+            term_ids.push(id.to_string());
+            term_numbers.push(number.to_string());
+        }
+    }
+    let wanted = i64::try_from(terms.len()).unwrap_or(i64::MAX);
+    db::raw!(
+        "(SELECT d.product_id, SUM(s.w)::bigint AS score FROM (
+            SELECT p.doc_id, x.n, MAX(p.weight) AS w
+            FROM unnest(ARRAY[{...term_ids}]::text[], ARRAY[{...term_numbers}]::text[]) AS x(t, n)
+            JOIN gp247_shop_search_posting p ON p.term_id = x.t::integer
+            WHERE {any_language}::boolean OR p.lang IN ({...langs})
+            GROUP BY p.doc_id, x.n) s
+          JOIN gp247_shop_search_doc d ON d.id = s.doc_id
+          GROUP BY d.product_id HAVING COUNT(*) = {wanted}) AS found"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::like_pattern;

@@ -11,7 +11,7 @@ use laravel::http::middleware::CacheHeaders;
 use laravel::routing::Router;
 
 use super::admin_gate::{api_administrator, api_screen_permission};
-use super::gates::{api_known_application, api_limit, api_switched_on};
+use super::gates::{api_known_application, api_limit, api_shared_cache, api_switched_on};
 use super::guard::AdminApiGuard;
 use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::switches::{CORE, FRONT};
@@ -42,6 +42,14 @@ impl ApiRouter<'_> {
             .middleware(api_known_application)
             .group(routes);
         self
+    }
+
+    /// Routes under `/api/v2/front` that answer every visitor the same, so a shared cache may keep the answers for as long as
+    /// `GP247_API_PUBLIC_MAX_AGE` says.
+    pub fn public(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
+        self.front(|route| {
+            route.middleware(api_shared_cache).group(routes);
+        })
     }
 
     /// Routes under `/api/v2/core` standing for the admin screen of `access`: whoever may open the screen may read here, and

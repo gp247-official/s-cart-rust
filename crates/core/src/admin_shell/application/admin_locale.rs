@@ -55,7 +55,13 @@ pub async fn active_languages() -> laravel::Result<Vec<AdminLanguage>> {
 }
 
 /// Language set on `store`, if any.
-async fn store_language(store: &StoreId) -> laravel::Result<Option<String>> {
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit admin-shell · story US-UI-007
+pub async fn store_language(store: &StoreId) -> laravel::Result<Option<String>> {
     let languages = db::table("gp247_admin_store")
         .filter(col("id").eq(store.as_str()))
         .pluck::<String>("language")

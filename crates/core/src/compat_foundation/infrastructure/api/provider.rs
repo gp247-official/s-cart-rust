@@ -11,6 +11,7 @@ use laravel::container::Registrar;
 use laravel::routing::Router;
 
 use super::errors;
+use super::gates::ApiRequests;
 use super::handlers::{account, screen};
 use super::mount::{ApiRouter, mount_api};
 use crate::CoreConfig;
@@ -53,6 +54,7 @@ pub fn configure(config: &mut Config) {
 /// AI-DLC: unit compat-foundation · story US-CMP-api-v2-contract
 pub fn register(app: &mut Registrar) {
     errors::register(app);
+    app.instance(ApiRequests::default());
     // WHY: a refused form comes back with what was typed, kept in the session; a key must not be.
     app.errors().dont_flash(["apikey"]);
     // WHY with the screens: an application that turned the core's admin area off has no screen to shut this door on.

@@ -387,7 +387,7 @@ pub async fn listing(
         price_min,
         price_max,
         sort,
-        in_stock_only: !shop.settings.list_out_of_stock && shop.settings.sale.manage_stock,
+        in_stock_only: shop.settings.hides_out_of_stock(),
         ..spec.pinned.clone()
     };
     if let Some(aliases) = query.brand.as_deref().filter(|value| !value.trim().is_empty()) {

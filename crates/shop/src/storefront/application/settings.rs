@@ -40,6 +40,15 @@ pub struct StorefrontSettings {
     pub compare: bool,
 }
 
+impl StorefrontSettings {
+    /// Whether products without stock are left out of the lists.
+    ///
+    /// AI-DLC: unit storefront · story US-LW-005
+    pub fn hides_out_of_stock(&self) -> bool {
+        !self.list_out_of_stock && self.sale.manage_stock
+    }
+}
+
 /// Settings of `store`.
 ///
 /// # Errors

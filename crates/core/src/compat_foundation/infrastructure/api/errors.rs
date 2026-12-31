@@ -26,7 +26,10 @@ pub fn register(app: &mut Registrar) {
             return response;
         }
         let status = response.status().as_u16();
-        let answer = response.with_body(Json(error_body(status, error)));
+        // WHY: a shared cache may keep a `404` that says nothing about it, and the product may be there a minute later.
+        let answer = response
+            .with_body(Json(error_body(status, error)))
+            .with_header("cache-control", "private, no-store");
         if status == 401 {
             answer.with_header("www-authenticate", "Bearer")
         } else {
