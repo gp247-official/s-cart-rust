@@ -26,6 +26,8 @@ pub struct Reader {
     pub store: StoreId,
     /// Store an administrator is kept to; `None` when they work on every store, and for visitors.
     pub only_store: Option<StoreId>,
+    /// The customer who reads what is theirs.
+    pub customer: Option<String>,
     /// Language of the store.
     pub site_locale: Locale,
     /// Language of the texts: the one asked for when the site has it, else the store's.

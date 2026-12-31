@@ -446,6 +446,45 @@ pub async fn revoke(audience: ApiAudience, owner_id: &str, id: &str) -> laravel:
     Ok(ended > 0)
 }
 
+/// Holds session `id` of `owner_id` until the transaction of the caller ends, so its tokens are not renewed meanwhile;
+/// `false` when it is signed out.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-customer-profile
+pub async fn lock(audience: ApiAudience, owner_id: &str, id: &str) -> laravel::Result<bool> {
+    let audience = audience.as_str();
+    let held = db::query!(
+        "SELECT id FROM gp247_api_session
+         WHERE id = {id} AND audience = {audience} AND tokenable_id = {owner_id} AND revoked_at IS NULL FOR UPDATE"
+    )
+    .scalar::<String>()
+    .await?;
+    Ok(held.is_some())
+}
+
+/// Lets session `id` of `owner` go on after its owner chose a new password; `owner` has the new one. Runs in the
+/// transaction that writes the password.
+///
+/// # Errors
+///
+/// Database failures; no valid `APP_KEY`.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-customer-profile
+pub async fn keep(owner: &ApiOwner, id: &str) -> laravel::Result<()> {
+    let (audience, owner_id, mark) = (owner.audience.as_str(), owner.id.as_str(), owner.mark()?);
+    db::query!(
+        "UPDATE gp247_api_access_token SET owner_mark = {mark}
+         WHERE session_id = (SELECT s.id FROM gp247_api_session s
+                             WHERE s.id = {id} AND s.audience = {audience} AND s.tokenable_id = {owner_id})"
+    )
+    .update()
+    .await?;
+    Ok(())
+}
+
 /// The live sessions of `owner`, newest first; `current` is the one asking.
 ///
 /// # Errors

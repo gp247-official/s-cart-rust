@@ -23,6 +23,8 @@ use crate::compat_foundation::application::api::failure::ApiFailure;
 use crate::compat_foundation::application::api::query::ApiQuery;
 use crate::compat_foundation::application::api::reading::{Matches, Page, Reader, Record, page, records};
 use crate::compat_foundation::application::api::resource::{Resource, View};
+use crate::compat_foundation::application::api::sessions::ApiAudience;
+use crate::compat_foundation::infrastructure::api::guard::ApiCaller;
 use crate::compat_foundation::infrastructure::store_context::current_store;
 use crate::kernel::{Locale, StoreId};
 
@@ -159,6 +161,10 @@ async fn reader<R: Readable>(request: &Request, view: View) -> laravel::Result<R
     Ok(Reader {
         store,
         only_store,
+        customer: request
+            .extension::<ApiCaller>()
+            .filter(|caller| caller.audience == ApiAudience::Customer)
+            .map(|caller| caller.owner_id.clone()),
         site_locale,
         locale,
         view,

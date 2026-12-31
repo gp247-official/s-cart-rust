@@ -381,10 +381,14 @@ pub(crate) async fn checked_address(
         .or_else(|| current.and_then(|c| c.get("country").map(String::as_str)))
         .filter(|country| !country.trim().is_empty());
     let set = field_set(&context, country, form).await?;
-    let data = match review_address(&set, input) {
+    let mut data = match review_address(&set, input) {
         Ok(data) => data,
         Err(problems) => return Ok(Err(problems)),
     };
+    if current.is_some() {
+        // WHY: an optional field that was not sent was not cleared by anybody; its value stays.
+        data.retain(|field, _| input.contains_key(field));
+    }
     Ok(apply_to(&context, &set, input, data, current).await.map_err(|errors| {
         errors
             .into_iter()
@@ -473,7 +477,8 @@ async fn password_to_store(
 /// Database failures.
 ///
 /// AI-DLC: unit shop-admin · story US-LW-password-change-revokes-api-sessions
-pub async fn store_password(id: &str, hash: &str, by: Actor) -> laravel::Result<()> {
+pub async fn store_password(id: &str, hash: &str, by: Actor, keep: Option<&str>) -> laravel::Result<()> {
+    let keep = keep.unwrap_or_default();
     db::table(TABLE)
         .filter(col("id").eq(id.to_string()))
         .update(values! { password: hash, remember_token: Option::<&str>::None, updated_at: laravel::now() })
@@ -482,7 +487,7 @@ pub async fn store_password(id: &str, hash: &str, by: Actor) -> laravel::Result<
     db::query!(
         "UPDATE gp247_api_session SET revoked_at = (now() AT TIME ZONE 'UTC')::timestamp(0),
                 updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0)
-         WHERE tokenable_id = {id}::text AND revoked_at IS NULL"
+         WHERE tokenable_id = {id}::text AND revoked_at IS NULL AND id <> {keep}::text"
     )
     .update()
     .await?;
@@ -753,7 +758,7 @@ pub async fn save(
                 }
                 update_row(&record.id, &store, &row, !shopper).await?;
                 if let Some(hash) = password.as_deref() {
-                    store_password(&record.id, hash, context.actor.clone()).await?;
+                    store_password(&record.id, hash, context.actor.clone(), None).await?;
                 }
                 let changed = row.changed(record);
                 if !changed.is_empty() {

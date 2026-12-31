@@ -82,6 +82,15 @@ impl Posted {
         self.0.get(field).map(text_of).unwrap_or_default()
     }
 
+    /// Text of `field`; when it was not sent, its `stored` value, unless the field is `required` and must be.
+    pub fn over(&self, field: &str, required: bool, stored: Option<&str>) -> String {
+        if self.0.contains_key(field) || required {
+            self.text(field)
+        } else {
+            stored.unwrap_or_default().to_owned()
+        }
+    }
+
     /// Whether the box `field` was ticked.
     pub fn ticked(&self, field: &str) -> bool {
         !matches!(self.text(field).as_str(), "" | "0" | "false" | "off")
@@ -122,9 +131,37 @@ impl Posted {
         }
     }
 
+    /// Fields holding a list or an object where one value belongs; custom fields, sent under `group`, may be lists.
+    pub fn not_single(&self, group: &str) -> Vec<String> {
+        let nested = |value: &Value| value.is_array() || value.is_object();
+        let mut wrong = Vec::new();
+        for (field, value) in &self.0 {
+            match value {
+                Value::Object(values) if field == group => {
+                    wrong.extend(values.iter().filter_map(|(code, value)| {
+                        let bad = match value {
+                            Value::Array(items) => items.iter().any(nested),
+                            value => value.is_object(),
+                        };
+                        bad.then(|| format!("{group}.{code}"))
+                    }));
+                }
+                Value::Null => {}
+                value if field == group || nested(value) => wrong.push(field.clone()),
+                _ => {}
+            }
+        }
+        wrong
+    }
+
     /// The custom field values.
     pub fn custom_fields(&self) -> BTreeMap<String, Submitted> {
-        let Some(Value::Object(values)) = self.0.get(CUSTOM_FIELDS) else {
+        self.custom_fields_in(CUSTOM_FIELDS)
+    }
+
+    /// The custom field values sent under `group`.
+    pub fn custom_fields_in(&self, group: &str) -> BTreeMap<String, Submitted> {
+        let Some(Value::Object(values)) = self.0.get(group) else {
             return BTreeMap::new();
         };
         values

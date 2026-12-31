@@ -5,13 +5,13 @@
 // @aidlc-story US-CMP-api-conditional-get
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 
-use laravel::auth::Authenticate;
+use laravel::auth::{Authenticate, RequestGuard};
 use laravel::container::Registrar;
 use laravel::http::middleware::CacheHeaders;
 use laravel::routing::Router;
 
 use super::admin_gate::{api_administrator, api_screen_permission};
-use super::gates::{api_known_application, api_limit, api_shared_cache, api_switched_on};
+use super::gates::{api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on};
 use super::guard::AdminApiGuard;
 use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::switches::{CORE, FRONT};
@@ -42,6 +42,26 @@ impl ApiRouter<'_> {
             .middleware(api_known_application)
             .group(routes);
         self
+    }
+
+    /// Routes under `/api/v2/front` that know the customer `G` recognizes, and answer a visitor without a token too.
+    pub fn customer_or_guest<G: RequestGuard + 'static>(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
+        self.0
+            .prefix(FRONT_PREFIX)
+            .middleware(api_switched_on(FRONT))
+            .middleware(CacheHeaders::new().private().no_cache().etag())
+            .middleware(Authenticate::via::<G>().optional())
+            .middleware(api_limit)
+            .middleware(api_known_application)
+            .group(routes);
+        self
+    }
+
+    /// Routes under `/api/v2/front` of the customer `G` recognizes.
+    pub fn customer<G: RequestGuard + 'static>(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
+        self.customer_or_guest::<G>(|route| {
+            route.middleware(api_signed_in).group(routes);
+        })
     }
 
     /// Routes under `/api/v2/front` that answer every visitor the same, so a shared cache may keep the answers for as long as

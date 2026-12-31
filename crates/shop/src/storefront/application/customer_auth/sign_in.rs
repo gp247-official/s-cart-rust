@@ -115,6 +115,23 @@ pub async fn guessed(id: &str, ip: &str) -> laravel::Result<()> {
         .await
 }
 
+/// Notes that customer `id` signed in now.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit storefront · story US-LW-customer-locked-login-block
+pub async fn note_sign_in(id: &str) -> laravel::Result<()> {
+    // WHY `updated_at` stays: signing in does not change the profile.
+    db::query!(
+        "UPDATE gp247_shop_customer SET last_login_at = (now() AT TIME ZONE 'UTC')::timestamp(0) WHERE id = {id}::text"
+    )
+    .update()
+    .await?;
+    Ok(())
+}
+
 /// What signing in left out of the joined lists.
 ///
 /// AI-DLC: unit storefront · story US-LW-004
@@ -155,13 +172,7 @@ pub async fn sign_in(session: &Session, account: &CustomerAccount) -> laravel::R
     for (kind, list) in &lists {
         product_lists::save(session, *kind, &list.list);
     }
-    let id = account.id.as_str();
-    // WHY `updated_at` stays: signing in does not change the profile.
-    db::query!(
-        "UPDATE gp247_shop_customer SET last_login_at = (now() AT TIME ZONE 'UTC')::timestamp(0) WHERE id = {id}::text"
-    )
-    .update()
-    .await?;
+    note_sign_in(&account.id).await?;
     tracing::info!(customer = %account.id, "customer signed in");
     Ok(LeftOut {
         cart: joined.left_out,

@@ -120,6 +120,8 @@ pub async fn find_account(id: &str) -> laravel::Result<Option<CustomerAccount>> 
                 COALESCE(store_id, '1') AS store_id, remember_token, (email_verified_at IS NOT NULL) AS verified
          FROM gp247_shop_customer WHERE id = {id}::text"
     )
+    // WHY: a copy of the database that lags behind would still let in a customer just locked.
+    .use_write_connection()
     .select_as::<Row>()
     .await?
     .into_iter()

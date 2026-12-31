@@ -129,6 +129,33 @@ async fn a_visitor_reads_a_product_as_the_shop_sells_it(app: Application) {
     }
 }
 
+/// A picture of the library comes with the small one made of it, or alone while there is none.
+#[laravel::test(app = create)]
+async fn a_picture_comes_with_its_small_one(app: Application) {
+    shop_ready().await;
+    product(ROOT, "shirt", "Shirt", "10").await;
+    run("UPDATE gp247_shop_product SET image = '/data/product/front.png'").await;
+    let disk = laravel::storage::fake("media").expect("fake media disk");
+    let sizes = async || read(&app, "/product/list").await["data"][0]["image_sizes"].clone();
+    let alone = sizes().await;
+    assert_eq!(alone["original"], alone["thumb"]);
+    disk.put("product/thumbs/front.png.jpg", "small")
+        .await
+        .expect("the small picture");
+    let both = sizes().await;
+    assert!(
+        both["original"]
+            .as_str()
+            .is_some_and(|url| url.ends_with("/data/product/front.png"))
+    );
+    assert!(
+        both["thumb"]
+            .as_str()
+            .is_some_and(|url| url.ends_with("/data/product/thumbs/front.png.jpg")),
+        "{both}"
+    );
+}
+
 /// Products of another shop, switched off, waiting for approval or without a text are not there, by list or by id.
 #[laravel::test(app = create)]
 async fn what_the_shop_does_not_show_is_not_there(app: Application) {

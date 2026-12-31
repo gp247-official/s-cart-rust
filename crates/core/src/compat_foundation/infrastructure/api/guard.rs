@@ -9,7 +9,7 @@ use laravel::container::singleton;
 use laravel::prelude::*;
 
 use crate::admin_shell::infrastructure::models::AdminUser;
-use crate::compat_foundation::application::api::sessions::{self, ApiAudience, ApiOwner};
+use crate::compat_foundation::application::api::sessions::{self, ApiAudience, ApiOwner, FoundSession};
 
 /// The recognized caller, for the middleware and handlers that follow.
 ///
@@ -33,6 +33,22 @@ impl From<&AdminUser> for ApiOwner {
             password_hash: user.password.as_str().to_owned(),
         }
     }
+}
+
+/// Notes who sent `request`: for the limit, the routes about the account itself, and the list of sessions.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
+pub async fn recognized(request: &mut Request, session: &FoundSession, owner: ApiOwner) {
+    sessions::touch(session).await;
+    let scopes: Scopes = [owner.audience.as_str()].into_iter().collect();
+    let extensions = request.extensions_mut();
+    extensions.insert(scopes);
+    extensions.insert(ApiCaller {
+        audience: owner.audience,
+        owner_id: owner.id.clone(),
+        session_id: session.id.clone(),
+    });
+    extensions.insert(owner);
 }
 
 /// The administrators' guard: an active account whose password is still the one the token was issued with.
@@ -62,14 +78,8 @@ impl RequestGuard for AdminApiGuard {
         if !session.accepts(&ApiOwner::from(&user))? {
             return Ok(None);
         }
-        sessions::touch(&session).await;
-        let scopes: Scopes = [ApiAudience::Admin.as_str()].into_iter().collect();
-        request.extensions_mut().insert(scopes);
-        request.extensions_mut().insert(ApiCaller {
-            audience: ApiAudience::Admin,
-            owner_id: user.id.clone(),
-            session_id: session.id,
-        });
+        let owner = ApiOwner::from(&user);
+        recognized(request, &session, owner).await;
         Ok(Some(user))
     }
 }

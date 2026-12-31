@@ -7,6 +7,7 @@
 // @aidlc-story US-CMP-api-public-cache-control
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 
+use laravel::http::middleware::Throttle;
 use laravel::http::{Next, Request, Response, middleware};
 use laravel::time::civil::Date;
 
@@ -82,9 +83,47 @@ pub async fn api_limit(request: Request, next: Next) -> laravel::Result<Response
             .into_response()
             .with_header("retry-after", until_next_minute(second).to_string()),
     };
+    if answer.headers().contains_key("x-ratelimit-limit") {
+        // A smaller limit of the route itself was told already.
+        return Ok(answer);
+    }
     Ok(answer
         .with_header("x-ratelimit-limit", limit.to_string())
         .with_header("x-ratelimit-remaining", left.unwrap_or(0).to_string()))
+}
+
+/// Limits what a network may do about accounts it is not signed in to: open one, have a link sent, set a password with one.
+/// Counted in the shared cache: these are few, and every web process must know of them.
+///
+/// # Errors
+///
+/// `429` past the limit; cache failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-customer-register
+#[middleware]
+pub async fn api_account_limit(request: Request, next: Next) -> laravel::Result<Response> {
+    let per_minute = laravel::config().section::<ApiConfig>().account_throttle.max(1);
+    let network = request.ip_network().to_string();
+    Throttle::per_minute(per_minute)
+        .bucket("gp247-api-account")
+        .by(network)
+        .handle(request, next)
+        .await
+}
+
+/// Lets nobody through whose token was not recognized.
+///
+/// # Errors
+///
+/// `401 unauthenticated`.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
+#[middleware]
+pub async fn api_signed_in(request: Request, next: Next) -> laravel::Result<Response> {
+    if request.extension::<ApiCaller>().is_none() {
+        return Err(ApiFailure::UNAUTHENTICATED.into_error());
+    }
+    Ok(next.run(request).await)
 }
 
 /// Lets only known applications through when the owner asks for it (`apiconnection` and `apikey` headers).

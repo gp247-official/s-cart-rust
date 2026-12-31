@@ -223,7 +223,11 @@ pub async fn validate(
     submitted: &BTreeMap<String, Submitted>,
     record: Option<&str>,
 ) -> laravel::Result<Result<Vec<CheckedValue>, Vec<ValueProblem>>> {
-    let definitions = active_definitions(entity).await?;
+    let mut definitions = active_definitions(entity).await?;
+    if record.is_some() {
+        // WHY: an optional field that was not sent was not on the form, or not known to the application; its value stays.
+        definitions.retain(|definition| definition.required || submitted.contains_key(&definition.code));
+    }
     let held = match record {
         Some(record) => stored_values(record, &definitions)
             .await?

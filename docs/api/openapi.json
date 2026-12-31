@@ -34,6 +34,18 @@
       "description": "Banners and content pages of the storefront."
     },
     {
+      "name": "Front · Sign-in & sessions",
+      "description": "Customer sign-in, token refresh, two-step sign-in and the list of signed-in devices."
+    },
+    {
+      "name": "Front · Customer account",
+      "description": "Registration, password recovery, profile, address book and email verification of the signed-in customer."
+    },
+    {
+      "name": "Front · Orders",
+      "description": "Orders of the customer (or of a guest with the order access token): list, detail, payment and cancellation."
+    },
+    {
       "name": "Admin · Sign-in & sessions",
       "description": "Administrator sign-in, token refresh, two-step sign-in, own account and signed-in devices."
     },
@@ -3683,6 +3695,1158 @@
         ]
       }
     },
+    "/api/v2/front/info": {
+      "get": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Customer",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "Signed-in customer (basic)",
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "frontInfo",
+        "description": "Returns the profile of the signed-in customer (no store or verification fields). member/profile returns the same plus verification state and default address."
+      }
+    },
+    "/api/v2/front/login": {
+      "post": {
+        "tags": [
+          "Front · Sign-in & sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SessionToken",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong credentials, or an inactive or locked account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many login attempts (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Customer sign-in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLoginV2"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "operationId": "frontLogin",
+        "description": "Signs an active customer in with e-mail and password and returns a bearer token (with with_refresh=true also a refresh token). Failed attempts are limited.",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "unauthenticated",
+          "too_many_attempts"
+        ]
+      }
+    },
+    "/api/v2/front/logout": {
+      "post": {
+        "tags": [
+          "Front · Sign-in & sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Token revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontLogoutResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Customer sign-out",
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontLogout",
+        "description": "Signs the current session out (access and refresh token)."
+      }
+    },
+    "/api/v2/front/member/address": {
+      "post": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Add an address",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAddress",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Address"
+              }
+            }
+          }
+        },
+        "operationId": "frontMemberAddress",
+        "description": "Adds an address with the store's address field rules; default: true makes it the default. Answers 201 with the address.",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/member/address/list": {
+      "get": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "List my addresses",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerAddress"
+                      },
+                      "description": "Addresses (array directly under data)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "frontMemberAddressList",
+        "description": "Returns the signed-in customer's address book, oldest first, with the default one flagged. Not paginated."
+      }
+    },
+    "/api/v2/front/member/address/{id}": {
+      "put": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Update an address",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAddress",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Address"
+              }
+            }
+          }
+        },
+        "operationId": "frontMemberAddressUpdate",
+        "description": "Updates one of the customer's own addresses. Another customer's id answers 404. An optional field that is not sent keeps its value.",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Delete an address",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontMemberAddressDeleteResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontMemberAddressDelete",
+        "description": "Deletes one of the customer's own addresses. The default address cannot be deleted (422).",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/member/email/verify": {
+      "post": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Resend verification e-mail",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontMemberEmailVerifyResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontMemberEmailVerify",
+        "description": "Sends the e-mail verification link again when the store requires verification; sent is false when it does not."
+      }
+    },
+    "/api/v2/front/member/order/detail/{id}": {
+      "get": {
+        "tags": [
+          "Front · Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Order",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "422": {
+            "description": "Unknown fields type/name or include",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one of my orders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the record (UUID)."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontMemberOrderDetail",
+        "description": "Returns one order of the signed-in customer with lines and totals. Another customer's order answers 404.",
+        "x-gp247-error-codes": [
+          "not_found",
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/member/order/list": {
+      "get": {
+        "tags": [
+          "Front · Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ListEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Order"
+                          },
+                          "description": "Records of this page."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown filter or sort name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "summary": "List my orders",
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Page to read, from 1."
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Rows per page (default 20, max 100)."
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true,
+            "description": "filter[<name>]=value: the names are in the description of the route; an unknown name or a value of another kind = 422",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "<name> ascending, -<name> descending; unknown name = 422",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of names/descriptions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontMemberOrderList",
+        "description": "Returns the signed-in customer's own orders, page by page, with lines and totals but without admin request data. Filter by status, sort by created_at or total; fields[order] accepted.",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/member/password": {
+      "put": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Change my password",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontMemberPasswordUpdateResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePassword"
+              }
+            }
+          }
+        },
+        "operationId": "frontMemberPasswordUpdate",
+        "description": "Changes the password after checking the old one (a wrong old password is a 422). This session stays signed in; every other session is signed out.",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "too_many_attempts"
+        ]
+      }
+    },
+    "/api/v2/front/member/profile": {
+      "get": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Get my profile",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerProfile",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "frontMemberProfile",
+        "description": "Returns the signed-in customer's profile with e-mail verification state and the default address."
+      },
+      "put": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Update my profile",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerProfile",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          }
+        },
+        "operationId": "frontMemberProfileUpdate",
+        "description": "Updates the profile fields the store has turned on and answers the updated profile. An optional field that is not sent keeps its value, one sent empty is cleared; email and group are ignored.",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/member/sessions": {
+      "get": {
+        "tags": [
+          "Front · Sign-in & sessions"
+        ],
+        "summary": "List my sessions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      },
+                      "description": "Sessions (array directly under data)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "operationId": "frontMemberSessions",
+        "description": "Returns the live API sessions (devices) of the signed-in customer, current one flagged. Not paginated."
+      }
+    },
+    "/api/v2/front/member/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Front · Sign-in & sessions"
+        ],
+        "summary": "Sign one of my sessions out",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontMemberSessionsDeleteResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiConnection": [],
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "frontMemberSessionsDelete",
+        "description": "Signs one of the customer's own sessions out. Another owner's id answers 404.",
+        "x-gp247-error-codes": [
+          "not_found"
+        ]
+      }
+    },
     "/api/v2/front/meta": {
       "get": {
         "tags": [
@@ -4019,6 +5183,143 @@
         ]
       }
     },
+    "/api/v2/front/password/forgot": {
+      "post": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Send password-reset mail",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontPasswordForgotResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPassword"
+              }
+            }
+          }
+        },
+        "operationId": "frontPasswordForgot",
+        "description": "Sends the password-reset e-mail. The answer is the same whether or not the e-mail has an account, so it cannot be used to find accounts. Limited per IP.",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
+    },
+    "/api/v2/front/password/reset": {
+      "post": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Reset password with token",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontPasswordResetResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPassword"
+              }
+            }
+          }
+        },
+        "operationId": "frontPasswordReset",
+        "description": "Sets a new password with the token from the reset e-mail and signs every API session of the account out. It does not sign in; call login with the new password. A wrong or expired token is a 422 on the token field.",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "too_many_attempts"
+        ]
+      }
+    },
     "/api/v2/front/product/detail/{id}": {
       "get": {
         "tags": [
@@ -4303,6 +5604,166 @@
           "validation_failed"
         ]
       }
+    },
+    "/api/v2/front/refresh": {
+      "post": {
+        "tags": [
+          "Front · Sign-in & sessions"
+        ],
+        "summary": "Refresh customer access token",
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SessionToken",
+                      "description": "The record."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "refresh_token_invalid, refresh_token_reused (session signed out) or unauthenticated (account inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "refresh_in_progress: the token was used seconds ago; retry with the new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "operationId": "frontRefresh",
+        "description": "Exchanges a refresh token for a new access + refresh pair; each refresh token works once and a replay signs the session out.",
+        "x-gp247-error-codes": [
+          "validation_failed",
+          "refresh_token_invalid",
+          "refresh_token_reused",
+          "refresh_in_progress",
+          "unauthenticated"
+        ]
+      }
+    },
+    "/api/v2/front/register": {
+      "post": {
+        "tags": [
+          "Front · Customer account"
+        ],
+        "summary": "Register and sign in",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FrontRegisterResult",
+                      "description": "Result of the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Connection is enabled and apiconnection/apikey is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid fields (see \"errors\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiConnection": [],
+            "apiKey": []
+          },
+          []
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        },
+        "operationId": "frontRegister",
+        "description": "Creates a customer account with the store's own field rules (and captcha when enabled) and signs it in; answers 201 with the profile and the token data. Limited per IP.",
+        "x-gp247-error-codes": [
+          "validation_failed"
+        ]
+      }
     }
   },
   "components": {
@@ -4375,6 +5836,37 @@
           }
         }
       },
+      "CustomerLoginV2": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email of the customer account."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password of the account."
+          },
+          "remember_me": {
+            "type": "boolean",
+            "description": "Longer-lived token (same as \"remember me\" on the website)."
+          },
+          "with_refresh": {
+            "type": "boolean",
+            "description": "Also issue a rotating refresh token; the access token then lives 60 minutes"
+          },
+          "device_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Shown in the sessions list"
+          }
+        }
+      },
       "AdminLoginV2": {
         "type": "object",
         "required": [
@@ -4414,6 +5906,152 @@
           "refresh_token": {
             "type": "string",
             "description": "Refresh token from login or from the previous refresh; each one works once."
+          }
+        }
+      },
+      "Register": {
+        "type": "object",
+        "required": [
+          "first_name",
+          "email",
+          "password",
+          "password_confirmation"
+        ],
+        "additionalProperties": true,
+        "description": "Other customer fields as configured for the store (last_name, phone, address1…, custom fields, captcha field when enabled); with_refresh, device_name as for login",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "description": "First name."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email; also the sign-in name."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password (the site's password rules apply)."
+          },
+          "password_confirmation": {
+            "type": "string",
+            "description": "The same password again."
+          },
+          "with_refresh": {
+            "type": "boolean",
+            "description": "Also return a refresh token."
+          },
+          "device_name": {
+            "type": "string",
+            "description": "Name shown in the list of signed-in devices."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The shop's custom fields by code, e.g. {\"size\": \"M\"}; a list for a field with several choices. An optional one that is not sent keeps its answer. Errors are named fields.<code>."
+          }
+        }
+      },
+      "ForgotPassword": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email of the account; the answer is the same whether it exists or not."
+          }
+        },
+        "additionalProperties": true
+      },
+      "ResetPassword": {
+        "type": "object",
+        "required": [
+          "email",
+          "token",
+          "password",
+          "password_confirmation"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email of the account."
+          },
+          "token": {
+            "type": "string",
+            "description": "Token from the reset email."
+          },
+          "password": {
+            "type": "string",
+            "description": "New password."
+          },
+          "password_confirmation": {
+            "type": "string",
+            "description": "The same password again."
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Customer fields configured for the store; status and password are ignored",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "description": "First name."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The shop's custom fields by code, e.g. {\"size\": \"M\"}; a list for a field with several choices. An optional one that is not sent keeps its answer. Errors are named fields.<code>."
+          }
+        }
+      },
+      "ChangePassword": {
+        "type": "object",
+        "required": [
+          "password_old",
+          "password",
+          "password_confirmation"
+        ],
+        "properties": {
+          "password_old": {
+            "type": "string",
+            "description": "Current password."
+          },
+          "password": {
+            "type": "string",
+            "description": "New password."
+          },
+          "password_confirmation": {
+            "type": "string",
+            "description": "The same password again."
+          }
+        }
+      },
+      "Address": {
+        "type": "object",
+        "required": [
+          "first_name",
+          "address1"
+        ],
+        "additionalProperties": true,
+        "description": "Other address fields as configured for the store; \"default\": true makes it the default address",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "description": "First name of the recipient."
+          },
+          "address1": {
+            "type": "string",
+            "description": "First address line."
+          },
+          "default": {
+            "type": "boolean",
+            "description": "Make it the default address."
           }
         }
       },
@@ -5183,6 +6821,332 @@
             "description": "admin only. When the e-mail address was confirmed (ISO 8601); null before.",
             "example": "2026-10-01T08:00:00+00:00",
             "x-gp247-admin-only": true
+          }
+        }
+      },
+      "CustomerProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Customer id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name.",
+            "example": "An"
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name.",
+            "example": "Nguyen"
+          },
+          "first_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name in kana (Japanese stores).",
+            "example": null
+          },
+          "last_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name in kana (Japanese stores).",
+            "example": null
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail address (sign-in name).",
+            "example": "an@example.com"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone number.",
+            "example": "0901234567"
+          },
+          "sex": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "0 = female, 1 = male (raw column value).",
+            "example": 1
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Birthday (Y-m-d, raw column value).",
+            "example": "1990-05-20"
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company.",
+            "example": null
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country code.",
+            "example": "VN"
+          },
+          "postcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postcode.",
+            "example": "700000"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "City.",
+            "example": "Ho Chi Minh City"
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "District.",
+            "example": "District 1"
+          },
+          "ward": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ward.",
+            "example": "Ben Nghe"
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 1.",
+            "example": "1 Le Loi"
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 2.",
+            "example": null
+          },
+          "address3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 3.",
+            "example": null
+          },
+          "status": {
+            "type": "integer",
+            "description": "1 = active, 0 = locked.",
+            "example": 1
+          },
+          "group": {
+            "type": "integer",
+            "description": "Customer group (raw column value).",
+            "example": 1
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "email_verified": {
+            "type": "boolean",
+            "description": "Whether the e-mail address is verified.",
+            "example": true
+          },
+          "email_verification_required": {
+            "type": "boolean",
+            "description": "Whether the store requires e-mail verification.",
+            "example": false
+          },
+          "default_address_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the default address.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "default_address": {
+            "$ref": "#/components/schemas/CustomerAddress",
+            "description": "The default address (CustomerAddress shape), or null."
+          }
+        }
+      },
+      "CustomerAddress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Address id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name.",
+            "example": "An"
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name.",
+            "example": "Nguyen"
+          },
+          "first_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name in kana.",
+            "example": null
+          },
+          "last_name_kana": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name in kana.",
+            "example": null
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone.",
+            "example": "0901234567"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country code.",
+            "example": "VN"
+          },
+          "postcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postcode.",
+            "example": "700000"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "City.",
+            "example": "Ho Chi Minh City"
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "District.",
+            "example": "District 1"
+          },
+          "ward": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ward.",
+            "example": "Ben Nghe"
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 1.",
+            "example": "1 Le Loi"
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 2.",
+            "example": null
+          },
+          "address3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address line 3.",
+            "example": null
+          },
+          "is_default": {
+            "type": "boolean",
+            "description": "True for the customer's default address.",
+            "example": true
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Creation time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change time (ISO 8601).",
+            "example": "2026-10-31T08:00:00+00:00"
           }
         }
       },
@@ -6010,7 +7974,7 @@
             },
             "description": "Abilities of the token.",
             "example": [
-              "admin"
+              "customer"
             ]
           },
           "expires_at": {
@@ -6186,10 +8150,140 @@
           }
         }
       },
+      "FrontLogoutResult": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "FrontMemberSessionsDeleteResult": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
       "AdminSessionsDeleteResult": {
         "type": "object",
         "properties": {
           "revoked": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "FrontRegisterResult": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/CustomerProfile",
+            "description": "The new account."
+          },
+          "access_token": {
+            "type": "string",
+            "description": "Bearer token to send as Authorization: Bearer <token>.",
+            "example": "gp247_at_…"
+          },
+          "token_type": {
+            "type": "string",
+            "description": "Always Bearer.",
+            "example": "Bearer"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Abilities of the token.",
+            "example": [
+              "customer"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the access token expires (ISO 8601).",
+            "example": "2026-11-03T09:00:00+00:00"
+          },
+          "expires_in": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Seconds until the access token expires.",
+            "example": 3600
+          },
+          "session_id": {
+            "type": "string",
+            "description": "API session id.",
+            "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Only when with_refresh=true: single-use refresh token, shown once.",
+            "example": "gp247_rt_…"
+          },
+          "refresh_expires_at": {
+            "type": "string",
+            "description": "Only when with_refresh=true: when the refresh token expires (ISO 8601).",
+            "example": "2026-12-03T08:00:00+00:00"
+          }
+        }
+      },
+      "FrontPasswordForgotResult": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "FrontPasswordResetResult": {
+        "type": "object",
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "FrontMemberPasswordUpdateResult": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "boolean",
+            "description": "Always true.",
+            "example": true
+          }
+        }
+      },
+      "FrontMemberEmailVerifyResult": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "description": "True when a mail was sent (the store requires verification).",
+            "example": true
+          }
+        }
+      },
+      "FrontMemberAddressDeleteResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
             "type": "boolean",
             "description": "Always true.",
             "example": true

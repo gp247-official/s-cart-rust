@@ -24,6 +24,18 @@ pub struct ApiConfig {
     /// Requests per minute of an account, or of an address while nobody is signed in.
     #[env("GP247_API_THROTTLE", default = 1000)]
     pub throttle: u32,
+    /// Times a minute one network may open an account, ask for a link or set a password with one.
+    #[env("GP247_API_ACCOUNT_THROTTLE", default = 5)]
+    pub account_throttle: u32,
+    /// Days the token of a customer lives.
+    #[env("GP247_API_TOKEN_EXPIRE_DEFAULT", default = 7)]
+    pub customer_days: i64,
+    /// Days it lives when the application asks to be remembered.
+    #[env("GP247_API_REMEMBER", default = 30)]
+    pub customer_remember_days: i64,
+    /// Days a customer's refresh token can be exchanged, counted from the sign-in.
+    #[env("GP247_API_REFRESH_DAYS", default = 30)]
+    pub customer_refresh_days: i64,
     /// Days the token of an administrator lives.
     #[env("GP247_API_TOKEN_EXPIRE_ADMIN_DEFAULT", default = 7)]
     pub admin_days: i64,
@@ -58,19 +70,36 @@ pub struct TokenLife {
 impl ApiConfig {
     /// Life of the tokens of an administrator signing in.
     pub fn admin_life(&self, remember: bool, with_refresh: bool) -> TokenLife {
+        self.life(
+            [self.admin_days, self.admin_remember_days, self.admin_refresh_days],
+            remember,
+            with_refresh,
+        )
+    }
+
+    /// Life of the tokens of a customer signing in.
+    pub fn customer_life(&self, remember: bool, with_refresh: bool) -> TokenLife {
+        self.life(
+            [
+                self.customer_days,
+                self.customer_remember_days,
+                self.customer_refresh_days,
+            ],
+            remember,
+            with_refresh,
+        )
+    }
+
+    /// Life of new tokens, from the days a token lives, lives when remembered, and can be renewed.
+    fn life(&self, [plain, remembered, renewed]: [i64; 3], remember: bool, with_refresh: bool) -> TokenLife {
         if with_refresh {
             TokenLife {
                 access: self.renewed_access(),
-                refresh: Some(days(self.admin_refresh_days)),
+                refresh: Some(days(renewed)),
             }
         } else {
-            let life = if remember {
-                self.admin_remember_days
-            } else {
-                self.admin_days
-            };
             TokenLife {
-                access: days(life),
+                access: days(if remember { remembered } else { plain }),
                 refresh: None,
             }
         }
@@ -95,6 +124,10 @@ mod tests {
         ApiConfig {
             mode: true,
             throttle: 1000,
+            account_throttle: 5,
+            customer_days: 7,
+            customer_remember_days: 30,
+            customer_refresh_days: 30,
             admin_days: 7,
             admin_remember_days: 30,
             access_minutes: 60,
@@ -131,6 +164,8 @@ mod tests {
             renewed,
             "remembering changes nothing for a session that is renewed"
         );
+        assert_eq!(config().customer_life(true, false).access, 30 * DAY);
+        assert_eq!(config().customer_life(false, true).refresh, Some(30 * DAY));
     }
 
     #[test]

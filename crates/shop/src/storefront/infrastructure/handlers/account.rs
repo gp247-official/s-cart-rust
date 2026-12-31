@@ -249,6 +249,7 @@ pub async fn save_password(session: Session, customer: CurrentCustomer, request:
         &account,
         &posted.password("password"),
         &posted.password("password_confirmation"),
+        None,
     )
     .await?;
     match changed {

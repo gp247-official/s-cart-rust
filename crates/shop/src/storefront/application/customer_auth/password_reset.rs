@@ -6,6 +6,7 @@
 // @aidlc-story US-LW-customer-locked-login-block
 // @aidlc-adr ADR-storefront-customer-credentials
 
+use gp247_core::compat_foundation::application::api::sessions::{self, ApiAudience, ApiOwner};
 use gp247_core::compat_foundation::application::keyed_mac::keyed_mac;
 use laravel::cache;
 use laravel::db;
@@ -16,7 +17,7 @@ use laravel::time::ToSpan;
 use super::account::{CustomerAccount, find_account, find_by_email};
 use crate::shop_admin::application::context::Actor;
 use crate::shop_admin::application::customer::{chosen_password, store_password};
-use crate::shop_admin::domain::problems::CatalogProblem;
+use crate::shop_admin::domain::problems::{CatalogProblem, CatalogRule};
 
 /// Minutes a link works.
 pub const LIFETIME_MINUTES: i64 = 60;
@@ -166,7 +167,7 @@ pub async fn reset(
         let Some(account) = find_by_email(address).await? else {
             return Ok(None);
         };
-        store_password(&account.id, &hash, Actor::Shopper(Some(account.id.clone()))).await?;
+        store_password(&account.id, &hash, Actor::Shopper(Some(account.id.clone())), None).await?;
         Ok(Some(account.id))
     })
     .await?;
@@ -177,7 +178,8 @@ pub async fn reset(
 }
 
 /// Changes the password of `account`, who typed the current one. Returns the account with its new password, so the
-/// caller can keep this browser signed in; every other one is signed out.
+/// caller can keep this browser signed in; every other one is signed out, and every application except the one of API
+/// session `keep`.
 ///
 /// # Errors
 ///
@@ -188,13 +190,53 @@ pub async fn change(
     account: &CustomerAccount,
     password: &Password,
     confirmation: &Password,
+    keep: Option<&str>,
 ) -> laravel::Result<Result<CustomerAccount, Vec<CatalogProblem>>> {
     let hash = match chosen_password(password, confirmation).await? {
         Ok(hash) => hash,
         Err(problems) => return Ok(Err(problems)),
     };
-    db::transaction(async |_| store_password(&account.id, &hash, Actor::Shopper(Some(account.id.clone()))).await)
-        .await?;
+    let known = account.password.as_ref().map(|hash| hash.as_str().to_owned());
+    let changed = db::transaction(async |_| {
+        // WHY the session first: renewing its tokens locks it before it reads the password, and both must queue the same way.
+        if let Some(session) = keep
+            && !sessions::lock(ApiAudience::Customer, &account.id, session).await?
+        {
+            return Ok(false);
+        }
+        let id = account.id.as_str();
+        let stored: Option<Option<String>> =
+            db::query!("SELECT password FROM gp247_shop_customer WHERE id = {id}::text FOR UPDATE")
+                .select_as()
+                .await?
+                .into_iter()
+                .next();
+        // WHY asked again: the owner may have reset the password since the current one was checked, to shut out the very
+        // person asking.
+        if stored.flatten() != known {
+            return Ok(false);
+        }
+        store_password(&account.id, &hash, Actor::Shopper(Some(account.id.clone())), keep).await?;
+        if let Some(session) = keep {
+            let owner = ApiOwner {
+                audience: ApiAudience::Customer,
+                id: account.id.clone(),
+                password_hash: hash.clone(),
+            };
+            sessions::keep(&owner, session).await?;
+        }
+        Ok(true)
+    })
+    .await?;
+    if !changed {
+        return Ok(Err(vec![CatalogProblem::new(
+            "current_password",
+            CatalogRule::Explained {
+                key: "customer.password_old_notcorrect",
+                count: None,
+            },
+        )]));
+    }
     Ok(Ok(find_account(&account.id)
         .await?
         .ok_or_else(|| laravel::abort(404))?))

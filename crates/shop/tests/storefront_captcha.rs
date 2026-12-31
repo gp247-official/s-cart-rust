@@ -190,3 +190,31 @@ async fn the_doctor_names_stores_whose_confirmations_never_leave(_app: Applicati
     assert_eq!(report.level, HealthLevel::Warning);
     assert_eq!(report.items, ["root"]);
 }
+
+/// An application answers the same captcha as the form, and is refused by field when it does not.
+#[laravel::test(app = create)]
+async fn an_application_answers_the_captcha_too(app: Application) {
+    guard("Sum", r#"["register","forgot"]"#).await;
+    let sent = |answer: &str| {
+        let mut fields: serde_json::Map<String, serde_json::Value> = form(None)
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value.into()))
+            .collect();
+        fields.insert("sum-captcha".into(), answer.into());
+        serde_json::Value::Object(fields)
+    };
+    for path in ["register", "password/forgot"] {
+        let refused = app.post(format!("/api/v2/front/{path}")).json(sent("41")).await;
+        refused.assert_status(422);
+        assert!(refused.json()["errors"]["captcha_field"][0].is_string(), "{path}");
+    }
+    assert_eq!(customers().await, 0);
+    app.post("/api/v2/front/register")
+        .json(sent("42"))
+        .await
+        .assert_status(201);
+    app.post("/api/v2/front/password/forgot")
+        .json(sent("42"))
+        .await
+        .assert_ok();
+}

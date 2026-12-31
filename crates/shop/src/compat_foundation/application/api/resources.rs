@@ -209,6 +209,35 @@ pub static CUSTOMER: Resource = Resource {
     sorts: &["created_at", "email"],
 };
 
+/// An address of a customer.
+pub static CUSTOMER_ADDRESS: Resource = Resource {
+    kind: "address",
+    table: "gp247_shop_customer_address",
+    texts: None,
+    fields: &[
+        Field::text("id"),
+        Field::text("first_name"),
+        Field::text("last_name"),
+        Field::text("first_name_kana"),
+        Field::text("last_name_kana"),
+        Field::text("phone"),
+        Field::text("country"),
+        Field::text("postcode"),
+        Field::text("city"),
+        Field::text("district"),
+        Field::text("ward"),
+        Field::text("address1"),
+        Field::text("address2"),
+        Field::text("address3"),
+        Field::made("is_default", &[]),
+        Field::time("created_at"),
+        Field::time("updated_at"),
+    ],
+    includes: &[],
+    filters: &[],
+    sorts: &[],
+};
+
 /// An order.
 pub static ORDER: Resource = Resource {
     kind: "order",
@@ -273,9 +302,9 @@ pub static ORDER: Resource = Resource {
     ],
     filters: &[
         Filter::new("status", Test::IntegerIs("status")),
-        Filter::new("payment_status", Test::IntegerIs("payment_status")),
-        Filter::new("shipping_status", Test::IntegerIs("shipping_status")),
-        Filter::new("customer_id", Test::TextIs("customer_id")),
+        Filter::new("payment_status", Test::IntegerIs("payment_status")).only_for(Audience::Admin),
+        Filter::new("shipping_status", Test::IntegerIs("shipping_status")).only_for(Audience::Admin),
+        Filter::new("customer_id", Test::TextIs("customer_id")).only_for(Audience::Admin),
     ],
     sorts: &["created_at", "total"],
 };

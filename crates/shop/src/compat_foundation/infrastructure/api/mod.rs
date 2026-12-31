@@ -5,13 +5,24 @@
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 // @aidlc-adr ADR-compat-foundation-api-resource-contract
 
+pub mod address;
+pub mod guard;
+pub mod member;
+pub mod told;
+
+use gp247_core::compat_foundation::application::api::failure::ApiFailure;
 use gp247_core::compat_foundation::application::api::reading::{Matches, Reader, Record, contains};
 use gp247_core::compat_foundation::application::api::resource::Resource;
+use gp247_core::compat_foundation::infrastructure::api::gates::api_account_limit;
+use gp247_core::compat_foundation::infrastructure::api::handlers::account;
 use gp247_core::compat_foundation::infrastructure::api::handlers::reading::{Readable, read};
 use gp247_core::compat_foundation::infrastructure::api::mount_api;
 use gp247_core::rbac::domain::api_access::ApiRouteAccess;
 use laravel::container::Registrar;
 use laravel::db::{self, col};
+use laravel::validation::InvalidInput;
+
+use self::guard::CustomerApiGuard;
 
 use crate::compat_foundation::application::api::resources::{BRAND, CATEGORY, CUSTOMER, ORDER, PRODUCT, SUPPLIER};
 use crate::compat_foundation::application::api::{orders, products};
@@ -102,6 +113,31 @@ impl Readable for Orders {
     }
 }
 
+/// The orders of the customer who reads.
+pub struct MyOrders;
+
+impl Readable for MyOrders {
+    const RESOURCE: &'static Resource = &ORDER;
+
+    async fn rows(reader: &Reader) -> laravel::Result<db::Builder> {
+        let customer = reader
+            .customer
+            .as_deref()
+            .ok_or_else(|| ApiFailure::UNAUTHENTICATED.into_error())?;
+        Ok(db::table(ORDER.table).filter(col("customer_id").eq(customer)))
+    }
+
+    async fn search(_reader: &Reader, _rows: db::Builder, _term: &str) -> laravel::Result<Matches> {
+        let mut invalid = InvalidInput::new();
+        invalid.add("q", "This list cannot be searched.");
+        Err(invalid.into())
+    }
+
+    async fn complete(reader: &Reader, records: &mut [Record]) -> laravel::Result<()> {
+        orders::complete(reader, records).await
+    }
+}
+
 /// Mounts the routes.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-package-route-registration
@@ -111,6 +147,32 @@ pub fn register(app: &mut Registrar) {
             read::<Products, false>(route, "product");
             read::<Categories, false>(route, "category");
             read::<Brands, false>(route, "brand");
+        });
+        api.front(|route| {
+            route.post("/login", member::login);
+            route.post("/refresh", member::refresh);
+            route.middleware(api_account_limit).group(|route| {
+                route.post("/register", member::register);
+                route.post("/password/forgot", member::forgot);
+                route.post("/password/reset", member::reset);
+            });
+        });
+        api.customer::<CustomerApiGuard>(|route| {
+            route.post("/logout", account::logout);
+            route.get("/info", member::info);
+            route.get("/member/sessions", account::list_sessions);
+            route.delete("/member/sessions/{id}", account::revoke_session);
+            route.get("/member/profile", member::show_profile);
+            route.put("/member/profile", member::update_profile);
+            route.put("/member/password", member::change_password);
+            route
+                .post("/member/email/verify", member::resend_verification)
+                .middleware(api_account_limit);
+            route.get("/member/address/list", address::index);
+            route.post("/member/address", address::store);
+            route.put("/member/address/{id}", address::update);
+            route.delete("/member/address/{id}", address::destroy);
+            read::<MyOrders, false>(route, "member/order");
         });
         api.admin(ApiRouteAccess::read("product"), |route| {
             read::<Products, true>(route, "product")

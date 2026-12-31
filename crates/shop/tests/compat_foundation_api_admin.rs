@@ -253,6 +253,7 @@ async fn an_administrator_of_one_store_reads_only_its_records(_app: Application)
     let reader = |only_store| Reader {
         store: StoreId::root(),
         only_store,
+        customer: None,
         site_locale: Locale::fallback(),
         locale: Locale::fallback(),
         view,

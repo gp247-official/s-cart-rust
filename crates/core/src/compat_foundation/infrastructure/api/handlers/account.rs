@@ -21,13 +21,6 @@ use crate::compat_foundation::application::api::failure::ApiFailure;
 use crate::compat_foundation::application::api::sessions::{self, ApiAudience, ApiClient, ApiOwner, iso_time};
 use crate::compat_foundation::infrastructure::api::guard::ApiCaller;
 
-/// Too many sign-ins; the `Retry-After` header tells how long to wait.
-const TOO_MANY: ApiFailure = ApiFailure::new(
-    429,
-    "too_many_attempts",
-    "Too many login attempts; try again after the time in Retry-After",
-);
-
 /// What an application sends to sign an administrator in.
 #[laravel::input]
 #[validate(anyone)]
@@ -52,13 +45,24 @@ pub struct Renewal {
     refresh_token: String,
 }
 
+impl Renewal {
+    /// The refresh token sent.
+    pub fn token(&self) -> &str {
+        &self.refresh_token
+    }
+}
+
 /// `data` as the API answers it.
-fn data(value: impl serde::Serialize) -> Json<Value> {
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-v2-contract
+pub fn data(value: impl serde::Serialize) -> Json<Value> {
     Json(json!({ "data": value }))
 }
 
 /// Tokens, which nobody on the way may keep.
-fn tokens(value: impl serde::Serialize) -> Response {
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-token-lifetime
+pub fn tokens(value: impl serde::Serialize) -> Response {
     data(value).into_response().with_header("cache-control", "no-store")
 }
 
@@ -76,7 +80,7 @@ pub async fn login(input: ValidRequest<SignIn>) -> laravel::Result<Response> {
         Ok(user) => user,
         Err(SignInRefusal::Failed) => return Err(ApiFailure::UNAUTHENTICATED.into_error()),
         Err(SignInRefusal::Throttled(wait)) => {
-            return Err(TOO_MANY
+            return Err(ApiFailure::TOO_MANY_SIGN_INS
                 .into_error()
                 .with_header("retry-after", wait_seconds(wait).to_string()));
         }
@@ -118,7 +122,13 @@ pub async fn refresh(Valid(input): Valid<Renewal>) -> laravel::Result<Response> 
 }
 
 /// The session of the token, on a route behind the sign-in.
-fn caller(request: &Request) -> laravel::Result<ApiCaller> {
+///
+/// # Errors
+///
+/// `401` on a route that let nobody in particular through.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
+pub fn caller(request: &Request) -> laravel::Result<ApiCaller> {
     request
         .extension::<ApiCaller>()
         .cloned()
@@ -167,33 +177,32 @@ pub async fn info(Authenticated(user): Authenticated<AdminUser>) -> laravel::Res
     })))
 }
 
-/// `GET /sessions`: where the administrator is signed in.
+/// `GET /sessions`: where the owner of the token is signed in.
 ///
 /// # Errors
 ///
 /// Database failures.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
-pub async fn list_sessions(
-    Authenticated(user): Authenticated<AdminUser>,
-    request: Request,
-) -> laravel::Result<Json<Value>> {
+pub async fn list_sessions(request: Request) -> laravel::Result<Json<Value>> {
     let caller = caller(&request)?;
-    Ok(data(sessions::list(&ApiOwner::from(&user), &caller.session_id).await?))
+    let owner = request
+        .extension::<ApiOwner>()
+        .ok_or_else(|| ApiFailure::UNAUTHENTICATED.into_error())?;
+    Ok(data(sessions::list(owner, &caller.session_id).await?))
 }
 
-/// `DELETE /sessions/{id}`: signs one of the administrator's own sessions out.
+/// `DELETE /sessions/{id}`: signs one of the sessions of the owner of the token out.
 ///
 /// # Errors
 ///
 /// `404` for a session that is not theirs or is over; database failures.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
-pub async fn revoke_session(
-    Authenticated(user): Authenticated<AdminUser>,
-    Params(id): Params<String>,
-) -> laravel::Result<Json<Value>> {
-    if !sessions::revoke(ApiAudience::Admin, &user.id, &id).await? {
+pub async fn revoke_session(Params(id): Params<String>, request: Request) -> laravel::Result<Json<Value>> {
+    let caller = caller(&request)?;
+    // WHY: PostgreSQL refuses a text with this character, and no id has one.
+    if id.contains('\0') || !sessions::revoke(caller.audience, &caller.owner_id, &id).await? {
         return Err(ApiFailure::NOT_FOUND.into_error());
     }
     Ok(data(json!({ "revoked": true })))

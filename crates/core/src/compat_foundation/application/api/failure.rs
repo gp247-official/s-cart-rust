@@ -37,6 +37,12 @@ impl ApiFailure {
     );
     /// The caller asked too often this minute.
     pub const TOO_MANY: Self = Self::new(429, "too_many_attempts", "Too many requests");
+    /// Too many sign-ins or guesses; the `Retry-After` header tells how long to wait.
+    pub const TOO_MANY_SIGN_INS: Self = Self::new(
+        429,
+        "too_many_attempts",
+        "Too many login attempts; try again after the time in Retry-After",
+    );
     /// The account must choose a new password first.
     pub const PASSWORD_CHANGE: Self = Self::new(
         403,

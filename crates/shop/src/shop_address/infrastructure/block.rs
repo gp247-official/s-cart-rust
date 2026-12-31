@@ -84,7 +84,7 @@ pub async fn shop_countries() -> laravel::Result<Vec<CountryChoice>> {
 }
 
 /// Field => code from the stored codes, only when they come from the provider and country of the form now.
-fn codes(set: &AddressFieldSet, meta: Option<&AddressMeta>) -> BTreeMap<String, String> {
+pub fn codes(set: &AddressFieldSet, meta: Option<&AddressMeta>) -> BTreeMap<String, String> {
     let Some(meta) = meta.filter(|m| {
         set.provider.as_deref() == Some(m.provider.as_str()) && set.country.as_deref() == Some(m.country.as_str())
     }) else {

@@ -12,18 +12,20 @@ use std::path::Path;
 use gp247_core::compat_foundation::application::api::resource::{Kind, Resource, Source, View};
 use gp247_front::api::{BANNER, PAGE};
 use gp247_shop::compat_foundation::application::api::resources::{
-    BRAND, CATEGORY, CUSTOMER, HISTORY, ORDER, ORDER_LINE, ORDER_TOTAL, PRODUCT, SUPPLIER, TRANSACTION,
+    BRAND, CATEGORY, CUSTOMER, CUSTOMER_ADDRESS, HISTORY, ORDER, ORDER_LINE, ORDER_TOTAL, PRODUCT, SUPPLIER,
+    TRANSACTION,
 };
 use laravel::testing::prelude::*;
 use serde_json::{Map, Value};
 
 /// Each kind of record and its schema.
-const SCHEMAS: [(&Resource, &str); 12] = [
+const SCHEMAS: [(&Resource, &str); 13] = [
     (&PRODUCT, "Product"),
     (&CATEGORY, "Category"),
     (&BRAND, "Brand"),
     (&SUPPLIER, "Supplier"),
     (&CUSTOMER, "Customer"),
+    (&CUSTOMER_ADDRESS, "CustomerAddress"),
     (&ORDER, "Order"),
     (&ORDER_LINE, "OrderLine"),
     (&ORDER_TOTAL, "OrderTotal"),
@@ -40,6 +42,8 @@ const STAFF: View = View {
     admin: true,
     detail: true,
 };
+/// Told by S-Cart PHP in words only: the shop's custom fields, which it takes under the same name.
+const IN_WORDS: [(&str, &str); 2] = [("Register", "fields"), ("Profile", "fields")];
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 /// The JSON file at `path`.
@@ -197,7 +201,8 @@ fn everything_here_is_there_in_s_cart_php() {
     }
     for (name, schema) in ours["components"]["schemas"].as_object().expect("schemas") {
         for property in schema["properties"].as_object().into_iter().flat_map(Map::keys) {
-            assert!(properties(&theirs, name).contains_key(property), "{name}.{property}");
+            let known = properties(&theirs, name).contains_key(property);
+            assert!(known || IN_WORDS.contains(&(name, property)), "{name}.{property}");
         }
     }
     let codes = |document: &Value| -> BTreeSet<String> {
