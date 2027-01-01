@@ -1,6 +1,6 @@
 # Docker で S-Cart をインストールする
 
-[English](docker.en.md) · [Tiếng Việt](docker.vi.md) · [Docker を使わない（systemd、英語）](systemd.en.md) · [迷ったら](../getting-started.ja.md)
+[English](docker.md) · [Tiếng Việt](docker_vi.md) · [Docker を使わない（systemd、英語）](systemd.md) · [迷ったら](../getting-started_ja.md)
 
 1 つの Compose ファイルが、ショップに必要なものすべてを 1 台のサーバーで動かします。Web サーバー、キューワーカー、スケジューラー、PostgreSQL、Redis、
 そして前に立つ Caddy です。Caddy は HTTPS 証明書を自動で取得・更新します。
@@ -13,7 +13,7 @@
 - `A` レコードがサーバーを指すドメイン名と、開いている 80 番と 443 番のポート。`AAAA`（IPv6）レコードは追加しないでください。Docker は IPv6 の訪問者の
   アドレスを隠すため、サインイン失敗の制限が全員を 1 人として数えてしまいます。
 - メールを送る場合：サーバーから外の 465 番または 587 番ポートに接続できること。多くの VPS 事業者が最初は閉じています。
-  [ポートの確認と開け方（英語）](../security/production.en.md#open-the-port-for-mail)をご覧ください。
+  [ポートの確認と開け方（英語）](../security/production.md#open-the-port-for-mail)をご覧ください。
 
 ## インストール
 
@@ -89,7 +89,14 @@
    docker compose exec web s-cart gp247:doctor
    ```
 
-   ショップを公開する前に、セキュリティハンドブックの[チェックリスト（英語）](../security/index.en.md#checklist)を確認してください。
+   **販売を始める前に、支払い方法を有効にしてください。** 新しいショップでは何も有効になっていないので、まだ注文できません。管理画面で**拡張機能**を開き、
+   `CashPayment`（代金引換）の行の**有効にする**を押すか、次のコマンドを実行します。
+
+   ```sh
+   docker compose exec web s-cart gp247:ext-enable plugin CashPayment
+   ```
+
+   ショップを公開する前に、セキュリティハンドブックの[チェックリスト（英語）](../security/index.md#checklist)を確認してください。
 
 以下のコマンドは、すべて `deploy/docker` で実行します。
 
@@ -106,7 +113,7 @@ Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）�
 | 設定 | 意味 |
 |---|---|
 | `APP_URL` | サイトのアドレス |
-| `APP_KEY`、`GP247_SECRET_KEY` | このサイトの鍵。人に渡さないでください。変えるのは理由があるときだけで、[この手順（英語）](../security/keys-and-accounts.en.md#changing-a-key)で行います |
+| `APP_KEY`、`GP247_SECRET_KEY` | このサイトの鍵。人に渡さないでください。変えるのは理由があるときだけで、[この手順（英語）](../security/keys-and-accounts.md#changing-a-key)で行います |
 | `SCART_SITE_ADDRESS` | Caddy が応答するアドレス。ポートは書きません。複数のドメインは、コンマと空白で区切ります。どのドメインも、`APP_URL` のものか、いずれかのストアのドメインでなければなりません。それ以外はエラー 400 になります。`www.` も同じです。ドメイン事業者の設定で、ショップのアドレスへ転送してください |
 | `SCART_HTTP_PORT`、`SCART_HTTPS_PORT` | サーバーのポート。初期値は 80 と 443。`127.0.0.1:8080` と書くとサーバーの中からだけ接続できます。`127.0.0.1` がないと、ufw などのファイアウォールで閉じていてもインターネットに公開されます。Docker がファイアウォールを通らないためです |
 | `SCART_DB_PASSWORD` | データベースのパスワード。データベースを最初に作るときに決まります。あとからここだけ変えると、サイトが接続できなくなります |
@@ -129,7 +136,7 @@ Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）�
 
 ファイルに何が書かれていても、サイトは常に本番モードで、デバッグを切って動きます。`$` を含む値は、シングルクォートで囲んでください。
 
-ログの保存期間、通知、テンプレートの動く仕組み、システム警告、商品検索などの細かい説明は、[英語版の「Settings」](docker.en.md#settings)にあります。
+ログの保存期間、通知、テンプレートの動く仕組み、システム警告、商品検索などの細かい説明は、[英語版の「Settings」](docker.md#settings)にあります。
 
 ### アドレスの直下に置くファイル（`ads.txt`、確認用ファイル、`favicon.ico`）
 
@@ -168,7 +175,7 @@ docker save s-cart:local | gzip | ssh you@server 'gunzip | docker load && docker
 - **バックアップ**は、テーブルが変わるときに `deploy/docker/backups` に作られます。スクリプトは消さないので、古いものは自分で消してください。入っているのはデータベースだけです。
   画像と設定は[バックアップ](#バックアップ)をご覧ください。
 - **更新が古いデータの一部を消す必要があるとき**は、何も変えずに止まり、失われるものを表示します。この種の更新は、バックアップなしでは元に戻せません。受け入れる場合は
-  `sh site.sh upgrade --accept-breaking` を実行します。それが失敗したら、修正版を入手してもう一度実行するか、[バックアップを復元（英語）](docker.en.md#restore-the-backup-of-an-update)してください。
+  `sh site.sh upgrade --accept-breaking` を実行します。それが失敗したら、修正版を入手してもう一度実行するか、[バックアップを復元（英語）](docker.md#restore-the-backup-of-an-update)してください。
 - そのとき管理画面を開いていた人は、ページを一度読み込み直す必要があるかもしれません。
 
 PostgreSQL、Redis、Caddy の設定も変わったと表示されたら、すいている時間に、表示されたコマンドを実行してください。その間、ショップは数秒止まります。
@@ -244,7 +251,7 @@ docker compose up -d --wait
 > **危険：** `docker compose down` ではデータが残りますが、`docker compose down -v` と `docker volume prune -a` は**ショップ全体を消します**。
 > バックアップ以外に元に戻す方法はありません。
 
-データを消した更新が失敗し、`rollback` もできないときの手順は、[英語版](docker.en.md#restore-the-backup-of-an-update)をご覧ください。
+データを消した更新が失敗し、`rollback` もできないときの手順は、[英語版](docker.md#restore-the-backup-of-an-update)をご覧ください。
 
 ## 1 台のサーバーに複数のサイト
 

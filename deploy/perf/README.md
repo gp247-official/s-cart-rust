@@ -13,7 +13,7 @@ and after a change, on a machine that does nothing else. **Never aim them at a s
 ## Prepare a test site
 
 1. Build the image, and copy `compose.yaml`, `Caddyfile` and `switch` from `deploy/docker`, and `limits.yaml`, to an empty folder.
-   Go there and follow the [installation guide](../../docs/install/docker.en.md) from step 2, with `--url http://localhost:8091`.
+   Go there and follow the [installation guide](../../docs/install/docker.md) from step 2, with `--url http://localhost:8091`.
    Before you install, add to `.env`:
 
    ```sh

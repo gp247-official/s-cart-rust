@@ -21,4 +21,4 @@ Tell us, as far as you know:
 
 ## Keeping your own site safe
 
-See the [security handbook](docs/security/index.en.md).
+See the [security handbook](docs/security/index.md).

@@ -1,6 +1,6 @@
 # Ghi chú phát hành: S-Cart Rust beta
 
-[English](beta.en.md) · [日本語](beta.ja.md) · [Bắt đầu](../getting-started.vi.md)
+[English](beta.md) · [日本語](beta_ja.md) · [Bắt đầu](../getting-started_vi.md)
 
 **1.0.0-beta.1**, ngày 31/12/2026. Gói cài và mã kiểm SHA-256 ở [trang phát hành](https://github.com/gp247-official/s-cart-rust/releases); image là
 `ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1`. Xây dựng trên Laravel for Rust 0.7.0; đọc được manifest tiện ích phiên bản 1.
@@ -46,7 +46,7 @@ Rust lên 1.0.
 
 | Chưa có | Trong lúc chờ |
 |---|---|
-| Sao lưu tự động | Cho lệnh sao lưu chạy mỗi đêm, theo [hướng dẫn cài](../install/docker.vi.md#sao-lưu) |
+| Sao lưu tự động | Cho lệnh sao lưu chạy mỗi đêm, theo [hướng dẫn cài](../install/docker_vi.md#sao-lưu) |
 | Công cụ xuất và xoá dữ liệu cá nhân của khách | Xử lý từng yêu cầu bằng tay; hãy cân nhắc nếu luật nơi bạn bán hàng đòi hỏi |
 | REST API và máy chủ MCP | — |
 | Plugin có mã chạy riêng (WASM) | Dùng plugin khai báo hoặc dịch vụ ngoài |
@@ -57,9 +57,9 @@ Rust lên 1.0.
 ## Điều nên biết trước
 
 - **Trang không hiện được trong khung trên tên miền khác.** Nhờ vậy website khác không nhúng được trang của bạn để lừa khách bấm. Nếu bạn cố ý nhúng cửa hàng ở nơi khác, xem
-  [khi nào nên tắt header](../security/headers.vi.md#embedding).
+  [khi nào nên tắt header](../security/headers_vi.md#embedding).
 - **Cài từ marketplace trực tuyến chưa được thử với marketplace thật.** Cài tiện ích từ file thì đã thử.
-- **Site cài xong chưa gửi email.** Hãy đặt máy chủ mail trong trang quản trị và [kiểm cổng gửi mail](../security/production.vi.md#mở-cổng-gửi-mail).
+- **Site cài xong chưa gửi email.** Hãy đặt máy chủ mail trong trang quản trị và [kiểm cổng gửi mail](../security/production_vi.md#mở-cổng-gửi-mail).
 - **Chỉ mở được bằng đúng tên miền** trong `APP_URL` hoặc của một cửa hàng. Mở bằng địa chỉ IP thì không vào được: trình duyệt cảnh báo chứng chỉ hoặc site trả lỗi 400.
 - **Việc nền tự chạy lại sau sự cố.** Việc đang làm dở khi máy chủ tắt chạy lại sau khoảng 5 phút; việc bị mất khỏi hàng đợi thì sau 15–20 phút.
 - **Giới hạn truy cập với IPv6 tính theo cả mạng `/64`**, thường là một hộ gia đình hay một văn phòng, không phải từng máy.

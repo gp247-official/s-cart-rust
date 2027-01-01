@@ -1,6 +1,6 @@
 # Release notes: S-Cart Rust beta
 
-[Tiếng Việt](beta.vi.md) · [日本語](beta.ja.md) · [Getting started](../getting-started.en.md)
+[Tiếng Việt](beta_vi.md) · [日本語](beta_ja.md) · [Getting started](../getting-started.md)
 
 **1.0.0-beta.1**, 31 December 2026. The archives and their SHA-256 checksums are on the [release page](https://github.com/gp247-official/s-cart-rust/releases); the image is
 `ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1`. Built on Laravel for Rust 0.7.0; reads extension manifests of version 1.
@@ -46,7 +46,7 @@ Included, turn them on when you need them:
 
 | Missing | Until then |
 |---|---|
-| Automatic backups | Run the backup commands every night, as the [installation guide](../install/docker.en.md#back-up) tells |
+| Automatic backups | Run the backup commands every night, as the [installation guide](../install/docker.md#back-up) tells |
 | Tools to export and delete a customer's personal data | Handle each request by hand; think about it if the law where you sell asks for more |
 | REST API and MCP server | — |
 | Plugins with code of their own (WASM) | Use declarative plugins or an external service |
@@ -57,9 +57,9 @@ Included, turn them on when you need them:
 ## Good to know
 
 - **Pages are not shown in a frame on another domain.** That keeps other websites from embedding your pages to trick customers into clicking. If you embed your shop elsewhere on purpose, see
-  [when to switch a header off](../security/headers.en.md#embedding).
+  [when to switch a header off](../security/headers.md#embedding).
 - **Installing from the online marketplace has not been tried with the public marketplace yet.** Installing an extension from its file has.
-- **A new site sends no e-mail yet.** Set the mail server in the admin area and [check the port for mail](../security/production.en.md#open-the-port-for-mail).
+- **A new site sends no e-mail yet.** Set the mail server in the admin area and [check the port for mail](../security/production.md#open-the-port-for-mail).
 - **The site only answers to its own domain**, the one in `APP_URL` or of one of its stores. Opening it by IP address does not work: the browser warns about the
   certificate, or the site answers with error 400.
 - **Background work starts again by itself after a failure.** Work that was under way when the server went down runs again after about 5 minutes, work that was

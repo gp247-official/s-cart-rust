@@ -1,6 +1,6 @@
 # Bắt đầu với S-Cart Rust
 
-[English](getting-started.en.md) · [日本語](getting-started.ja.md)
+[English](getting-started.md) · [日本語](getting-started_ja.md)
 
 Trang này trả lời những câu người mới hay hỏi trước khi cài. Đọc xong bạn biết nên chọn cách cài nào và cần máy chủ ra sao.
 
@@ -42,8 +42,8 @@ Lúc build cần tải thêm bộ công cụ và thư viện, nên hãy chừa 1
 
 Chưa chắc thì chọn **Docker**. Cả hai chạy cùng một chương trình và có đủ chức năng như nhau.
 
-- [Cài bằng Docker](install/docker.vi.md)
-- [Cài không dùng Docker](install/systemd.vi.md)
+- [Cài bằng Docker](install/docker_vi.md)
+- [Cài không dùng Docker](install/systemd_vi.md)
 
 ## Phải sửa gì trong `.env`
 
@@ -54,10 +54,10 @@ ngẫu nhiên. Bạn chỉ cần:
 2. Chép file ra một nơi an toàn ngoài máy chủ.
 
 Ngoại lệ hay gặp nhất: tên miền chạy qua **Cloudflare** hoặc một proxy khác thì phải khai proxy đó, nếu không vài lần đăng nhập sai sẽ khoá tất cả mọi người.
-Xem [Đứng sau Cloudflare hoặc proxy khác](install/docker.vi.md#đứng-sau-cloudflare-hoặc-proxy-khác).
+Xem [Đứng sau Cloudflare hoặc proxy khác](install/docker_vi.md#đứng-sau-cloudflare-hoặc-proxy-khác).
 
 Đừng dùng `.env.example` cho máy chủ: file đó dành cho máy của lập trình viên. Máy chủ gửi mail SMTP được đặt trong trang quản trị, không phải trong
-`.env`. Ý nghĩa từng biến nằm trong hướng dẫn cài; giá trị nào ảnh hưởng tới an toàn thì xem [Cấu hình an toàn](security/production.vi.md).
+`.env`. Ý nghĩa từng biến nằm trong hướng dẫn cài; giá trị nào ảnh hưởng tới an toàn thì xem [Cấu hình an toàn](security/production_vi.md).
 
 ## Có cần nginx không
 
@@ -86,7 +86,7 @@ truyền internet.
 Để **phát triển và chạy thử** trên máy Windows. File này có khi bạn tự build trên Windows; nó cần PostgreSQL và phải chạy từ thư mục mã nguồn. Cửa
 hàng thật chạy trên máy chủ Linux: hướng dẫn cài, script cập nhật và phần bảo vệ tiến trình đều dành cho Linux.
 
-Chỉ muốn xem thử trên máy của mình thì dùng Docker Desktop, theo mục [Chạy thử trên máy của bạn](install/docker.vi.md#chạy-thử-trên-máy-của-bạn). Trên
+Chỉ muốn xem thử trên máy của mình thì dùng Docker Desktop, theo mục [Chạy thử trên máy của bạn](install/docker_vi.md#chạy-thử-trên-máy-của-bạn). Trên
 Windows, các lệnh đó chạy trong WSL chứ không phải PowerShell, và vẫn phải build một lần (4 GB RAM, 15 GB đĩa).
 
 ## Chuyển từ S-Cart PHP sang được không
@@ -97,7 +97,7 @@ Không. S-Cart Rust dành cho site mới và không có công cụ chuyển dữ
 
 | Bạn muốn | Xem |
 |---|---|
-| Cài cửa hàng | [Docker](install/docker.vi.md) · [systemd](install/systemd.vi.md) |
-| Giữ cửa hàng an toàn | [Sổ tay bảo mật](security/index.vi.md) |
-| Sửa mã, viết plugin | [Dành cho lập trình viên](development.vi.md) |
-| Biết bản beta có gì, chưa có gì | [Ghi chú bản beta](releases/beta.vi.md) |
+| Cài cửa hàng | [Docker](install/docker_vi.md) · [systemd](install/systemd_vi.md) |
+| Giữ cửa hàng an toàn | [Sổ tay bảo mật](security/index_vi.md) |
+| Sửa mã, viết plugin | [Dành cho lập trình viên](development_vi.md) |
+| Biết bản beta có gì, chưa có gì | [Ghi chú bản beta](releases/beta_vi.md) |

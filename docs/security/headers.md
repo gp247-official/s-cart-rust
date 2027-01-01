@@ -1,6 +1,6 @@
 # Security headers
 
-[Tiếng Việt](headers.vi.md) · [日本語](headers.ja.md) · [Security handbook](index.en.md)
+[Tiếng Việt](headers_vi.md) · [日本語](headers_ja.md) · [Security handbook](index.md)
 
 With every page, S-Cart sends a few instructions to the visitor's browser that block common attacks. They work without
 any setting on the web server, and you can change them in the admin area under **System config › Security headers** (administrators

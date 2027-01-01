@@ -499,12 +499,12 @@ fn commands(guide: &str) -> Vec<String> {
 fn both_languages_of_a_guide_give_the_same_commands() {
     for (english, vietnamese) in [
         (
-            include_str!("../docs/install/docker.en.md"),
-            include_str!("../docs/install/docker.vi.md"),
+            include_str!("../docs/install/docker.md"),
+            include_str!("../docs/install/docker_vi.md"),
         ),
         (
-            include_str!("../docs/install/systemd.en.md"),
-            include_str!("../docs/install/systemd.vi.md"),
+            include_str!("../docs/install/systemd.md"),
+            include_str!("../docs/install/systemd_vi.md"),
         ),
     ] {
         let commands_en = commands(english);

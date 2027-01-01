@@ -1,6 +1,6 @@
 # Cài S-Cart bằng Docker
 
-[English](docker.en.md) · [日本語](docker.ja.md) · [Không dùng Docker (systemd)](systemd.vi.md) · [Chưa biết chọn cách nào?](../getting-started.vi.md)
+[English](docker.md) · [日本語](docker_ja.md) · [Không dùng Docker (systemd)](systemd_vi.md) · [Chưa biết chọn cách nào?](../getting-started_vi.md)
 
 Một file Compose khởi động mọi thứ một cửa hàng cần trên một máy chủ: web server, tiến trình chạy hàng đợi (worker), bộ lập lịch
 (scheduler), PostgreSQL, Redis, và Caddy đứng trước để tự xin và tự gia hạn chứng chỉ HTTPS.
@@ -13,7 +13,7 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
 - Tên miền có bản ghi `A` trỏ về máy chủ, cổng 80 và 443 đã mở. Đừng thêm bản ghi `AAAA` (IPv6): Docker che địa chỉ của khách dùng
   IPv6, nên giới hạn số lần đăng nhập sai sẽ tính tất cả họ là một người.
 - Muốn gửi email: máy chủ gọi ra ngoài được ở cổng 465 hoặc 587. Nhiều nhà cung cấp VPS chặn sẵn, xem
-  [cách kiểm và mở cổng](../security/production.vi.md#mở-cổng-gửi-mail).
+  [cách kiểm và mở cổng](../security/production_vi.md#mở-cổng-gửi-mail).
 
 ## Cài đặt
 
@@ -91,7 +91,14 @@ Một file Compose khởi động mọi thứ một cửa hàng cần trên mộ
    docker compose exec web s-cart gp247:doctor
    ```
 
-   Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index.vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
+   **Bật cách thanh toán trước khi bán.** Shop mới chưa bật cách nào, nên khách chưa đặt hàng được. Trong trang quản trị, mở **Tiện ích mở rộng** và bấm
+   **Kích hoạt** ở dòng `CashPayment` (trả tiền khi nhận hàng), hoặc chạy:
+
+   ```sh
+   docker compose exec web s-cart gp247:ext-enable plugin CashPayment
+   ```
+
+   Trước khi mở bán, hãy đi hết [danh sách việc cần làm](../security/index_vi.md#danh-sách-việc-cần-làm) của sổ tay bảo mật.
 
 Mọi lệnh bên dưới đều chạy trong thư mục `deploy/docker`.
 
@@ -108,7 +115,7 @@ Nằm trong `deploy/docker/.env`. Sửa xong thì chạy `docker compose up -d -
 | Biến | Ý nghĩa |
 |---|---|
 | `APP_URL` | Địa chỉ của site |
-| `APP_KEY`, `GP247_SECRET_KEY` | Khoá của riêng site này. Đừng chia sẻ; chỉ đổi khi có lý do, theo [trình tự này](../security/keys-and-accounts.vi.md#đổi-khoá) |
+| `APP_KEY`, `GP247_SECRET_KEY` | Khoá của riêng site này. Đừng chia sẻ; chỉ đổi khi có lý do, theo [trình tự này](../security/keys-and-accounts_vi.md#đổi-khoá) |
 | `SCART_SITE_ADDRESS` | Các địa chỉ Caddy phục vụ, không kèm cổng. Nhiều tên miền thì cách nhau bằng dấu phẩy và dấu cách. Mỗi tên phải là tên trong `APP_URL` hoặc tên miền của một cửa hàng; tên khác sẽ nhận lỗi 400. `www.` cũng vậy: hãy chuyển hướng nó về địa chỉ cửa hàng ở nhà cung cấp tên miền |
 | `SCART_HTTP_PORT`, `SCART_HTTPS_PORT` | Cổng trên máy chủ này, mặc định 80 và 443. Viết `127.0.0.1:8080` thì chỉ chính máy chủ gọi được cổng đó. Thiếu `127.0.0.1`, cổng mở ra Internet kể cả khi tường lửa như ufw đang chặn, vì Docker đi vòng qua tường lửa |
 | `SCART_DB_PASSWORD` | Mật khẩu database. Chỉ có tác dụng lúc database được tạo lần đầu; đổi ở đây về sau chỉ làm site không vào được database |
@@ -131,7 +138,7 @@ Nằm trong `deploy/docker/.env`. Sửa xong thì chạy `docker compose up -d -
 
 Site luôn chạy ở chế độ production và tắt debug, dù file này ghi gì. Giá trị có ký tự `$` thì đặt trong dấu nháy đơn.
 
-Header bảo mật (ngăn website khác nhúng trang của bạn để lừa khách bấm, chỉ dùng HTTPS, …) được chọn trong trang quản trị ở Cấu hình hệ thống › Header bảo mật; `GP247_SECURITY_HEADERS=0` tắt toàn bộ khi khẩn cấp. Xem [Header bảo mật](../security/headers.vi.md).
+Header bảo mật (ngăn website khác nhúng trang của bạn để lừa khách bấm, chỉ dùng HTTPS, …) được chọn trong trang quản trị ở Cấu hình hệ thống › Header bảo mật; `GP247_SECURITY_HEADERS=0` tắt toàn bộ khi khẩn cấp. Xem [Header bảo mật](../security/headers_vi.md).
 
 Nhật ký thao tác (Cấu hình hệ thống › Nhật ký truy cập) lưu ai đã đổi gì trong trang quản trị và những lần bị từ chối, trong 365 ngày; lần đăng nhập sai (Cấu hình hệ thống › Đăng nhập sai) lưu 30 ngày. Mỗi ngày bộ lập lịch **xoá hẳn** dòng cũ hơn, nên hãy sao lưu cơ sở dữ liệu nếu cần giữ lâu hơn. `GP247_ADMIN_LOG_KEEP_DAYS` (ít nhất 90) và `GP247_LOGIN_FAILURE_KEEP_DAYS` đổi thời hạn, `GP247_ADMIN_LOG=0` tắt nhật ký thao tác. Dữ liệu khách hàng do quản trị viên nhập (tên, địa chỉ, email) có trong nhật ký; mật khẩu và khoá thì không bao giờ, và `GP247_ADMIN_LOG_EXCEPT=truong1,truong2` che thêm trường.
 
@@ -194,7 +201,7 @@ ngừng vài giây.
 Hãy dùng `site.sh` thay cho các lệnh bên trong nó. Đừng tự chạy `migrate` hay `migrate:fresh`: chúng không đòi bản sao lưu, và lệnh thứ
 hai xoá toàn bộ cửa hàng.
 
-Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers.vi.md#embedding).
+Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers_vi.md#embedding).
 
 ### Quay lại bản trước
 

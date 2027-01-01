@@ -2,14 +2,14 @@
 
 # S-Cart Rust
 
-[English](README.md) · [Tiếng Việt](README.vi.md)
+[English](README.md) · [Tiếng Việt](README_vi.md)
 
 S-Cart Rust は、GP247 と Laravel for Rust で構築された無料のオープンソース EC ソフトウェアです。オンラインショップと管理画面のすべてが
 1 つのプログラムにまとまっており、自分のサーバーで動かせます。
 
 > **これはベータ版です。** お試し用、または技術に詳しい人が身近にいて毎日バックアップを取れる、新しく小さなショップでお使いください。
 > バージョン 1.0 は、Laravel for Rust が 1.0 になった時点で公開します。まだない機能は
-> [リリースノート](docs/releases/beta.ja.md)をご覧ください。
+> [リリースノート](docs/releases/beta_ja.md)をご覧ください。
 
 ## できること
 
@@ -33,30 +33,30 @@ Docker が入った Linux サーバー（x86-64）とドメイン名が必要で
 2. コマンド 1 つで設定ファイルを作ります。鍵とパスワードは自動で作られます。
 3. インストーラーを実行し、サイトを起動します。HTTPS 証明書は自動で取得されます。
 
-すべてのコマンドは [Docker ガイド](docs/install/docker.ja.md)にあります。Docker を使わない場合は
-[systemd ガイド（英語）](docs/install/systemd.en.md)をご覧ください。どちらを選ぶか、どのくらいのサーバーが必要か迷ったら、
-[はじめに](docs/getting-started.ja.md)をお読みください。
+すべてのコマンドは [Docker ガイド](docs/install/docker_ja.md)にあります。Docker を使わない場合は
+[systemd ガイド（英語）](docs/install/systemd.md)をご覧ください。どちらを選ぶか、どのくらいのサーバーが必要か迷ったら、
+[はじめに](docs/getting-started_ja.md)をお読みください。
 
 ## 開発
 
-Rust、Node.js、Docker が必要です。[最初の準備（英語）](docs/development.en.md#the-first-run)が済んだら、次のコマンドですべてが動きます。
+Rust、Node.js、Docker が必要です。[最初の準備（英語）](docs/development.md#the-first-run)が済んだら、次のコマンドですべてが動きます。
 
 ```sh
 npm run dev
 ```
 
-<http://localhost:8000> を開いてください。準備、テスト、コードの場所は[開発者向けガイド（英語）](docs/development.en.md)で説明しています。
+<http://localhost:8000> を開いてください。準備、テスト、コードの場所は[開発者向けガイド（英語）](docs/development.md)で説明しています。
 
 ## ドキュメント
 
 | ページ | 日本語 | English |
 |---|---|---|
-| はじめに | [読む](docs/getting-started.ja.md) | [Read](docs/getting-started.en.md) |
-| Docker でインストール | [読む](docs/install/docker.ja.md) | [Read](docs/install/docker.en.md) |
-| Docker を使わずにインストール | — | [Read](docs/install/systemd.en.md) |
-| セキュリティハンドブック | — | [Read](docs/security/index.en.md) |
-| 開発者向けガイド | — | [Read](docs/development.en.md) |
-| ベータ版のリリースノート | [読む](docs/releases/beta.ja.md) | [Read](docs/releases/beta.en.md) |
+| はじめに | [読む](docs/getting-started_ja.md) | [Read](docs/getting-started.md) |
+| Docker でインストール | [読む](docs/install/docker_ja.md) | [Read](docs/install/docker.md) |
+| Docker を使わずにインストール | — | [Read](docs/install/systemd.md) |
+| セキュリティハンドブック | — | [Read](docs/security/index.md) |
+| 開発者向けガイド | — | [Read](docs/development.md) |
+| ベータ版のリリースノート | [読む](docs/releases/beta_ja.md) | [Read](docs/releases/beta.md) |
 
 ## セキュリティ
 

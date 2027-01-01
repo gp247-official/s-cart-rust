@@ -7,9 +7,9 @@
 // @aidlc-story US-security-headers-no-source-maps
 // @aidlc-adr ADR-security-headers-doctor-checks-and-probe
 
-const GUIDE_EN: &str = include_str!("../../../docs/security/headers.en.md");
-const GUIDE_VI: &str = include_str!("../../../docs/security/headers.vi.md");
-const GUIDE_JA: &str = include_str!("../../../docs/security/headers.ja.md");
+const GUIDE_EN: &str = include_str!("../../../docs/security/headers.md");
+const GUIDE_VI: &str = include_str!("../../../docs/security/headers_vi.md");
+const GUIDE_JA: &str = include_str!("../../../docs/security/headers_ja.md");
 const NGINX: &str = include_str!("../../../deploy/systemd/nginx.conf.example");
 const CADDY: &str = include_str!("../../../deploy/docker/Caddyfile");
 const VITE: &str = include_str!("../../../vite.config.ts");
@@ -42,20 +42,20 @@ fn every_guide_explains_every_header_the_emergency_switch_and_the_probe() {
 fn the_install_guides_point_to_the_security_headers_guide() {
     for (guide, target) in [
         (
-            include_str!("../../../docs/install/docker.en.md"),
-            "../security/headers.en.md",
+            include_str!("../../../docs/install/docker.md"),
+            "../security/headers.md",
         ),
         (
-            include_str!("../../../docs/install/systemd.en.md"),
-            "../security/headers.en.md",
+            include_str!("../../../docs/install/systemd.md"),
+            "../security/headers.md",
         ),
         (
-            include_str!("../../../docs/install/docker.vi.md"),
-            "../security/headers.vi.md",
+            include_str!("../../../docs/install/docker_vi.md"),
+            "../security/headers_vi.md",
         ),
         (
-            include_str!("../../../docs/install/systemd.vi.md"),
-            "../security/headers.vi.md",
+            include_str!("../../../docs/install/systemd_vi.md"),
+            "../security/headers_vi.md",
         ),
     ] {
         assert!(guide.contains(target) && guide.contains("#embedding"));
