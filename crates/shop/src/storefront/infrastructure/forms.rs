@@ -91,6 +91,14 @@ impl Posted {
         }
     }
 
+    /// The form with `stored` under every field that was not sent.
+    pub fn over_all(mut self, stored: BTreeMap<String, String>) -> Self {
+        for (field, value) in stored {
+            self.0.entry(field).or_insert(Value::String(value));
+        }
+        self
+    }
+
     /// Whether the box `field` was ticked.
     pub fn ticked(&self, field: &str) -> bool {
         !matches!(self.text(field).as_str(), "" | "0" | "false" | "off")

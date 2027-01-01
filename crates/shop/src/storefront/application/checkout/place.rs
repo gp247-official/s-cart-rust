@@ -14,7 +14,6 @@
 
 use gp247_core::kernel::StoreId;
 use laravel::numeric::Decimal;
-use laravel::prelude::Session;
 
 use super::draft::{forget, lines_mark, remember_order};
 use super::{Checkout, Draft};
@@ -27,6 +26,7 @@ use crate::shop_admin::domain::order::lines::OrderLine;
 use crate::shop_admin::domain::order::money::places_of;
 use crate::storefront::application::cart;
 use crate::storefront::application::priced_cart::{BlockedLine, LineBlock};
+use crate::storefront::application::visit::Visit;
 use crate::storefront::domain::cart::Cart;
 use crate::storefront::domain::checkout::Step;
 
@@ -101,7 +101,7 @@ fn order_lines(checkout: &Checkout) -> Result<Vec<OrderLine>, Vec<BlockedLine>> 
 ///
 /// AI-DLC: unit storefront · story US-LW-006
 pub async fn place(
-    session: &Session,
+    visit: &dyn Visit,
     checkout: &mut Checkout,
     quote_mark: &str,
     web: WebFacts,
@@ -117,11 +117,11 @@ pub async fn place(
     if needs.shipping
         && let Some(chosen) = checkout.draft.rate.clone()
     {
-        match checkout.settled_rate(session, chosen).await? {
+        match checkout.settled_rate(visit, chosen).await? {
             Some(rate) => checkout.draft.rate = Some(rate),
             None => {
                 checkout.draft.rate = None;
-                checkout.keep(session);
+                checkout.keep(visit);
                 return Ok(Err(NotPlaced::Step(Step::Shipping, "cart.shipping_rate_changed")));
             }
         }
@@ -135,7 +135,7 @@ pub async fn place(
             }),
             None => {
                 checkout.draft.payment = None;
-                checkout.keep(session);
+                checkout.keep(visit);
                 return Ok(Err(NotPlaced::Step(
                     Step::Payment,
                     "cart.validation.paymentMethod_required",
@@ -146,7 +146,7 @@ pub async fn place(
         None
     };
     if !checkout.quote_matches(quote_mark)? {
-        checkout.keep(session);
+        checkout.keep(visit);
         return Ok(Err(NotPlaced::Changed));
     }
     let lines = match order_lines(checkout) {
@@ -216,25 +216,25 @@ fn without(mut cart: Cart, ordered: &Cart) -> Cart {
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
 pub fn complete(
-    session: &Session,
+    visit: &dyn Visit,
     store: &StoreId,
     draft: &Draft,
     ordered: Option<&Cart>,
     id: &str,
 ) -> laravel::Result<()> {
-    let now = cart::load(session);
+    let now = cart::load(visit);
     match ordered {
-        Some(ordered) => cart::save(session, &without(now, ordered)),
+        Some(ordered) => cart::save(visit, &without(now, ordered)),
         // WHY by mark: the cart of another store, or one filled since, is not what was ordered.
         None if lines_mark(&now, store)? == draft.lines_mark => {
             let mut left = now;
             left.lines.retain(|_, line| line.store_id != store.as_str());
-            cart::save(session, &left);
+            cart::save(visit, &left);
         }
         None => {}
     }
-    forget(session, store);
-    remember_order(session, id, &draft.token);
+    forget(visit, store);
+    remember_order(visit, id, &draft.token);
     Ok(())
 }
 

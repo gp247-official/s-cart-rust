@@ -15,7 +15,6 @@ use std::collections::BTreeMap;
 use gp247_core::kernel::{Currency, Locale, StoreId};
 use laravel::db;
 use laravel::numeric::Decimal;
-use laravel::prelude::Session;
 use serde::Serialize;
 
 use super::catalog_read::{CatalogUrls, catalog_now, parse_time};
@@ -23,6 +22,7 @@ use super::display_currency::shown;
 use super::priced_cart::price_cart;
 pub use super::priced_cart::{CartItemView, OptionView};
 use super::settings::StorefrontSettings;
+use super::visit::Visit;
 use crate::compat_foundation::domain::stock_policy::{ProductForSale, ProductKind, is_for_sale};
 use crate::storefront::domain::cart::{
     CART_VERSION, Cart, CartLine, CartRule, ChosenOptions, ProductOptions, canonicalize, check_quantity,
@@ -70,16 +70,16 @@ impl CartError {
 /// Reads the cart of the session; another layout version is dropped.
 ///
 /// AI-DLC: unit storefront · story US-LW-004
-pub fn load(session: &Session) -> Cart {
-    session
+pub fn load(visit: &dyn Visit) -> Cart {
+    visit
         .get::<Cart>(CART_SESSION_KEY)
         .filter(|cart| cart.version == CART_VERSION)
         .unwrap_or_default()
 }
 
 /// Keeps `cart` in the session.
-pub(super) fn save(session: &Session, cart: &Cart) {
-    session.put(CART_SESSION_KEY, cart);
+pub(super) fn save(visit: &dyn Visit, cart: &Cart) {
+    visit.put(CART_SESSION_KEY, cart);
 }
 
 #[derive(Debug, Clone, db::FromRow)]
@@ -138,7 +138,7 @@ async fn product_facts(
 ///
 /// AI-DLC: unit storefront · story US-LW-004
 pub async fn add(
-    session: &Session,
+    visit: &dyn Visit,
     store: &StoreId,
     locale: &Locale,
     settings: &StorefrontSettings,
@@ -166,7 +166,7 @@ pub async fn add(
         Ok(options) => options,
         Err(rule) => return Ok(Err(rule.into())),
     };
-    let mut cart = load(session);
+    let mut cart = load(visit);
     let line = CartLine {
         product_id: product.to_string(),
         options,
@@ -184,7 +184,7 @@ pub async fn add(
     }
     match cart.add(line) {
         Ok(key) => {
-            save(session, &cart);
+            save(visit, &cart);
             Ok(Ok(key))
         }
         Err(rule) => Ok(Err(rule.into())),
@@ -199,13 +199,13 @@ pub async fn add(
 ///
 /// AI-DLC: unit storefront · story US-LW-cart-qty-positive
 pub async fn update(
-    session: &Session,
+    visit: &dyn Visit,
     store: &StoreId,
     settings: &StorefrontSettings,
     key: &str,
     qty: &Decimal,
 ) -> laravel::Result<Result<(), CartError>> {
-    let mut cart = load(session);
+    let mut cart = load(visit);
     let Some(line) = cart.lines.get(key).cloned() else {
         return Ok(Err(CartRule::UnknownLine.into()));
     };
@@ -237,27 +237,27 @@ pub async fn update(
     if let Err(rule) = cart.set_quantity(key, qty.clone()) {
         return Ok(Err(rule.into()));
     }
-    save(session, &cart);
+    save(visit, &cart);
     Ok(Ok(()))
 }
 
 /// Removes line `key`; a missing line changes nothing.
 ///
 /// AI-DLC: unit storefront · story US-LW-004
-pub fn remove(session: &Session, key: &str) {
-    let mut cart = load(session);
+pub fn remove(visit: &dyn Visit, key: &str) {
+    let mut cart = load(visit);
     cart.remove(key);
-    save(session, &cart);
+    save(visit, &cart);
 }
 
 /// Empties the cart of `store`. Lines of other stores stay: a signed-in customer carries them, but this page does not
 /// show them.
 ///
 /// AI-DLC: unit storefront · story US-LW-004
-pub fn clear(session: &Session, store: &StoreId) {
-    let mut cart = load(session);
+pub fn clear(visit: &dyn Visit, store: &StoreId) {
+    let mut cart = load(visit);
     cart.lines.retain(|_, line| line.store_id != store.as_str());
-    save(session, &cart);
+    save(visit, &cart);
 }
 
 /// The cart as pages show it (data map `cart`).
@@ -298,7 +298,7 @@ pub struct CartSummary {
 ///
 /// AI-DLC: unit storefront · story US-LW-order-line-effective-price
 pub async fn view(
-    session: &Session,
+    visit: &dyn Visit,
     store: &StoreId,
     locale: &Locale,
     currency: &Currency,
@@ -306,13 +306,13 @@ pub async fn view(
     urls: &dyn CatalogUrls,
     forget_dropped: bool,
 ) -> laravel::Result<CartView> {
-    let mut cart = load(session);
+    let mut cart = load(visit);
     let priced = price_cart(&cart, store, locale, currency, settings, urls).await?;
     if forget_dropped && !priced.gone.is_empty() {
         for key in &priced.gone {
             cart.remove(key);
         }
-        save(session, &cart);
+        save(visit, &cart);
     }
     let quoted = priced.quote(currency, &Decimal::from(0));
     // WHY not the quote's total: the cart shows the goods; taxes and delivery are added at checkout.
@@ -334,20 +334,20 @@ pub async fn view(
 ///
 /// AI-DLC: unit storefront · story US-LW-004
 pub async fn summary(
-    session: &Session,
+    visit: &dyn Visit,
     store: &StoreId,
     locale: &Locale,
     currency: &Currency,
     urls: &dyn CatalogUrls,
 ) -> laravel::Result<CartSummary> {
-    if load(session).lines.is_empty() {
+    if load(visit).lines.is_empty() {
         return Ok(CartSummary {
             count: "0".into(),
             total: shown(currency, &Decimal::from(0)),
         });
     }
     let settings = super::settings::storefront_settings(store).await?;
-    let view = view(session, store, locale, currency, &settings, urls, false).await?;
+    let view = view(visit, store, locale, currency, &settings, urls, false).await?;
     Ok(CartSummary {
         count: view.count,
         total: view.total,

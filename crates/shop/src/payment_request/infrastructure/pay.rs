@@ -15,6 +15,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::{Map, json};
 
+use crate::api_commerce::infrastructure::pay::{FROM_GATEWAY, application_of};
 use crate::payment_request::application::currency::catalog;
 use crate::payment_request::application::gateway_flow::{collect_started_at, start_collect};
 use crate::payment_request::application::public_link::find_by_token;
@@ -59,6 +60,13 @@ pub fn link_page_available() -> bool {
 pub struct PayForm {
     #[validate(required, max_length(32))]
     gateway: String,
+}
+
+/// Query of the page.
+#[laravel::query]
+pub struct PayQuery {
+    /// [`FROM_GATEWAY`] for the payer of an application coming back from the gateway.
+    back: Option<String>,
 }
 
 /// A gateway choice of the page.
@@ -132,10 +140,16 @@ fn state_text(state: PayState, labels: &Translator) -> String {
 /// AI-DLC: unit payment-request · story US-payment-request-public-pay-page
 pub async fn show(
     Params(token): Params<String>,
+    Query(query): Query<PayQuery>,
     session: Session,
     customer: CurrentCustomer,
 ) -> laravel::Result<Response> {
     let row = payable_here(&token).await?;
+    if query.back.as_deref() == Some(FROM_GATEWAY)
+        && let Some(application) = application_of(&row)
+    {
+        return Ok(Redirect::to(application).status(303).into_response());
+    }
     let shop = prepare(ScreenId::PaymentRequest, &session).await?;
     let labels = translator().await?;
     let context = PaymentContext::load().await?;

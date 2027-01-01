@@ -276,6 +276,42 @@ fn same_but_hour(one: &str, other: &str) -> bool {
 /// Metadata key listing every gateway asked to collect a request (a late confirmation of any of them is accepted).
 pub const COLLECT_GATEWAYS: &str = "collect_gateways";
 
+/// Metadata key of the address of an application the payer goes to after the gateway.
+const RETURN_URL: &str = "return_url";
+
+/// Notes that the payer of request `id` goes to `address` after the gateway. Whoever sends them there checks it again.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit payment-request · story US-api-commerce-hosted-payment
+pub async fn remember_return(id: i64, address: &str) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let Some(row) = lock_request(id).await? else {
+            return Ok(());
+        };
+        let mut metadata = parse_metadata(row.metadata.as_deref());
+        metadata.insert(RETURN_URL.into(), Value::String(address.to_owned()));
+        let (metadata, at) = (Value::Object(metadata).to_string(), now());
+        db::query!("UPDATE gp247_payment_request SET metadata = {metadata}, updated_at = {at} WHERE id = {id}")
+            .update()
+            .await?;
+        Ok(())
+    })
+    .await
+}
+
+/// The address noted with [`remember_return`].
+///
+/// AI-DLC: unit payment-request · story US-api-commerce-hosted-payment
+pub fn return_of(metadata: Option<&str>) -> Option<String> {
+    parse_metadata(metadata)
+        .get(RETURN_URL)
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
 /// Metadata key of when the payer was last sent to a gateway.
 pub const COLLECT_STARTED_AT: &str = "collect_started_at";
 

@@ -34,6 +34,13 @@ const OWN: View = View {
     detail: true,
 };
 
+/// What the query of `request` says under `name`.
+pub fn asked(request: &Request, name: &str) -> Option<String> {
+    UriQuery::<HashMap<String, String>>::try_from_uri(request.uri())
+        .ok()
+        .and_then(|UriQuery(mut sent)| sent.remove(name))
+}
+
 /// Speaks the language `request` asks for with `lang`, else that of the store, in the messages of this request.
 ///
 /// # Errors
@@ -42,9 +49,7 @@ const OWN: View = View {
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-v2-query-parameters
 pub async fn speak(request: &Request) -> laravel::Result<Locale> {
-    let asked = UriQuery::<HashMap<String, String>>::try_from_uri(request.uri())
-        .ok()
-        .and_then(|UriQuery(mut sent)| sent.remove("lang"));
+    let asked = asked(request, "lang");
     let (_, locale) = languages(&routes::store(), asked.as_deref()).await?;
     set_current_locale(&locale);
     if let Err(error) = laravel::resolve::<CoreTranslations>().await?.refresh().await {

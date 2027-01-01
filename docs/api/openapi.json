@@ -3,7 +3,7 @@
     "info": {
         "title": "S-Cart Rust REST API v2",
         "version": "1.0.0-beta.1",
-        "description": "What applications read from a shop, and how administrators sign in. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
+        "description": "What applications read from a shop and order in it, and how administrators sign in. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
     },
     "servers": [
         {
@@ -40,6 +40,14 @@
         {
             "name": "Front · Customer account",
             "description": "Registration, password recovery, profile, address book and email verification of the signed-in customer."
+        },
+        {
+            "name": "Front · Cart",
+            "description": "The cart of a signed-in customer or of a guest (cart token)."
+        },
+        {
+            "name": "Front · Checkout",
+            "description": "Address, delivery and payment choices, totals and placing the order."
         },
         {
             "name": "Front · Orders",
@@ -3596,6 +3604,383 @@
                 "x-gp247-error-codes": ["validation_failed"]
             }
         },
+        "/api/v2/front/cart": {
+            "get": {
+                "tags": ["Front · Cart"],
+                "summary": "Get the cart",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Cart",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "operationId": "frontCart",
+                "description": "Returns the cart grouped by store, with prices computed by the server and each line flagged when it can no longer be bought. Works with a customer bearer token or, for a guest when the store allows guest checkout, the X-Cart-Token header.",
+                "x-gp247-error-codes": ["login_required"]
+            }
+        },
+        "/api/v2/front/cart/items": {
+            "post": {
+                "tags": ["Front · Cart"],
+                "summary": "Add a product to the cart",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    },
+                    {}
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCartItemsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "headers": {
+                            "X-Cart-Token": {
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "description": "Only on the first add of a guest"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Cart",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Product not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed, product_not_for_sale, insufficient_stock, cart_line_limit",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCartItems",
+                "description": "Adds a product with its attribute choices (every attribute group must be chosen); the same product with the same choices raises that line's quantity. Answers 201 with the whole cart. A guest without a cart receives a new X-Cart-Token response header to keep.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_conflict",
+                    "validation_failed",
+                    "not_found",
+                    "product_not_for_sale",
+                    "cart_line_limit",
+                    "insufficient_stock"
+                ]
+            }
+        },
+        "/api/v2/front/cart/items/{rowId}": {
+            "patch": {
+                "tags": ["Front · Cart"],
+                "summary": "Set a line quantity",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    },
+                    {}
+                ],
+                "parameters": [
+                    {
+                        "name": "rowId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the cart line (from the cart)."
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCartItemsUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Cart",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not a line of your cart",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed, insufficient_stock",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCartItemsUpdate",
+                "description": "Sets the quantity of a cart line; 0 or less removes the line. Answers the whole cart. Works with a customer bearer token or, for a guest when the store allows guest checkout, the X-Cart-Token header.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_conflict",
+                    "validation_failed",
+                    "not_found",
+                    "insufficient_stock"
+                ]
+            },
+            "delete": {
+                "tags": ["Front · Cart"],
+                "summary": "Remove a cart line",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    },
+                    {}
+                ],
+                "parameters": [
+                    {
+                        "name": "rowId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the cart line (from the cart)."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Cart",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not a line of your cart",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCartItemsDelete",
+                "description": "Removes one line and answers the whole cart. Works with a customer bearer token or, for a guest when the store allows guest checkout, the X-Cart-Token header.",
+                "x-gp247-error-codes": ["login_required", "cart_conflict", "not_found"]
+            }
+        },
         "/api/v2/front/category/detail/{id}": {
             "get": {
                 "tags": ["Front · Catalog"],
@@ -3856,6 +4241,906 @@
                 "x-gp247-error-codes": ["validation_failed"]
             }
         },
+        "/api/v2/front/checkout": {
+            "get": {
+                "tags": ["Front · Checkout"],
+                "summary": "Get checkout state",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CheckoutState",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "cart_empty, invalid_quantity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckout",
+                "description": "Returns the answers given so far: address, delivery and payment method.",
+                "x-gp247-error-codes": ["login_required", "cart_empty", "invalid_quantity", "email_not_verified"]
+            }
+        },
+        "/api/v2/front/checkout/address": {
+            "put": {
+                "tags": ["Front · Checkout"],
+                "summary": "Set delivery address",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CheckoutState",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed, cart_empty, invalid_quantity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "address_id is not one of yours",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCheckoutAddressUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutAddressUpdate",
+                "description": "Sets the delivery address from typed fields or from a saved address (address_id, signed-in customers). Changing the address clears the chosen delivery option. Answers the checkout state.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_conflict",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "validation_failed",
+                    "not_found",
+                    "email_not_verified"
+                ]
+            }
+        },
+        "/api/v2/front/checkout/payment-method": {
+            "put": {
+                "tags": ["Front · Checkout"],
+                "summary": "Choose payment method",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CheckoutState",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "method_unavailable, validation_failed, cart_empty, invalid_quantity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCheckoutPaymentMethodUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutPaymentMethodUpdate",
+                "description": "Chooses a payment method by key among the usable ones. Answers the checkout state.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_conflict",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "validation_failed",
+                    "method_unavailable",
+                    "email_not_verified"
+                ]
+            }
+        },
+        "/api/v2/front/checkout/payment-methods": {
+            "get": {
+                "tags": ["Front · Checkout"],
+                "summary": "List payment methods",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontCheckoutPaymentMethodsResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "cart_empty, invalid_quantity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutPaymentMethods",
+                "description": "Returns the payment methods usable through the API: those without an online step (type none) and gateways with a hosted payment page (type hosted). Methods that only work on the website are left out. They are also left out while the site has no secret key, as a payer would have no page to come back to.",
+                "x-gp247-error-codes": ["login_required", "cart_empty", "invalid_quantity", "email_not_verified"]
+            }
+        },
+        "/api/v2/front/checkout/place": {
+            "post": {
+                "tags": ["Front · Checkout"],
+                "summary": "Place the order",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        },
+                        "description": "Unique key you choose per change (e.g. a UUID); sending the same request again with the same key does not apply it twice."
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCheckoutPlaceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Ordered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontCheckoutPlaceResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "idempotency_key_required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "api_checkout_disabled, or email_not_verified",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused, price_changed (body adds totals), cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "address_required, shipping_method_required, payment_method_required, method_unavailable, shipping_unquotable, minimum_not_met (body adds minimums), insufficient_stock, product_unavailable, invalid_quantity, cart_empty",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 10 orders in a minute, by customer or by the network of guests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "The key made this order before",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontCheckoutPlaceResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutPlace",
+                "description": "Places the order of the store being checked out, once per Idempotency-Key header: resending the same key answers the order already placed (200 instead of 201). Ordering through the API is off until the site owner turns it on (403 api_checkout_disabled). When prices changed since totals were shown, 409 price_changed carries the new totals; place again after showing them. A guest receives access_token to read or cancel the order later; a hosted payment method returns the URL of the payment page. The messages of an order paid online leave once the payment is confirmed.",
+                "x-gp247-error-codes": [
+                    "api_checkout_disabled",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "login_required",
+                    "cart_conflict",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "address_required",
+                    "shipping_method_required",
+                    "payment_method_required",
+                    "method_unavailable",
+                    "minimum_not_met",
+                    "price_changed",
+                    "shipping_unquotable",
+                    "email_not_verified",
+                    "product_unavailable",
+                    "insufficient_stock"
+                ]
+            }
+        },
+        "/api/v2/front/checkout/shipping-method": {
+            "put": {
+                "tags": ["Front · Checkout"],
+                "summary": "Choose delivery option",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CheckoutState",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "method_unavailable, validation_failed, cart_empty, invalid_quantity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "cart_conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FrontCheckoutShippingMethodUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutShippingMethodUpdate",
+                "description": "Chooses one quoted option by rate_id; the quoted price is kept for the order. Answers the checkout state.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_conflict",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "validation_failed",
+                    "method_unavailable",
+                    "email_not_verified"
+                ]
+            }
+        },
+        "/api/v2/front/checkout/shipping-methods": {
+            "get": {
+                "tags": ["Front · Checkout"],
+                "summary": "Quote delivery options",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontCheckoutShippingMethodsResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "address_required, cart_empty",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutShippingMethods",
+                "description": "Returns the delivery options quoted for the checkout address and cart. When the store does not use shipping, required is false and rates is empty. The address must be set first. A carrier that fails is named in unquotable and never spoils the others.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "address_required",
+                    "email_not_verified"
+                ]
+            }
+        },
+        "/api/v2/front/checkout/totals": {
+            "get": {
+                "tags": ["Front · Checkout"],
+                "summary": "Get checkout totals",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cartToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "store_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Store to check out; only the store of this domain has anything in the cart. May be left out."
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CheckoutTotals",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "login_required (the store sells to customers only), or a token nobody has",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "cart_empty, invalid_quantity, product_unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "More than 60 calls about a cart in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "email_not_verified (the store asks customers to confirm their address first)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontCheckoutTotals",
+                "description": "Returns the rows that will be charged (subtotal, tax, shipping, total). The total is kept and compared when the order is placed.",
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "email_not_verified",
+                    "product_unavailable"
+                ]
+            }
+        },
         "/api/v2/front/info": {
             "get": {
                 "tags": ["Front · Customer account"],
@@ -3995,7 +5280,7 @@
                     []
                 ],
                 "operationId": "frontLogin",
-                "description": "Signs an active customer in with e-mail and password and returns a bearer token (with with_refresh=true also a refresh token). Failed attempts are limited.",
+                "description": "Signs an active customer in with e-mail and password and returns a bearer token (with with_refresh=true also a refresh token). If the app sends the guest cart's X-Cart-Token, that cart is merged into the account and the answer reports cart_merge. Failed attempts are limited.",
                 "x-gp247-error-codes": ["validation_failed", "unauthenticated", "too_many_attempts"]
             }
         },
@@ -4634,6 +5919,173 @@
                 "x-gp247-error-codes": ["validation_failed"]
             }
         },
+        "/api/v2/front/member/orders/{id}/cancel": {
+            "post": {
+                "tags": ["Front · Orders"],
+                "summary": "Cancel my unpaid order",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontMemberOrdersCancelResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found — not an order of this customer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "order_not_cancellable — not placed through the app, money received, or already handled by the shop",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontMemberOrdersCancel",
+                "description": "Cancels one of the signed-in customer's unpaid orders placed through the API and not yet processed; its stock goes back. Answers the new payment status. Any other order is 409 order_not_cancellable.",
+                "x-gp247-error-codes": ["not_found", "order_not_cancellable"]
+            }
+        },
+        "/api/v2/front/member/orders/{id}/payment": {
+            "get": {
+                "tags": ["Front · Orders"],
+                "summary": "Payment status of my order",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontMemberOrdersPaymentResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "invalid token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found — not an order of this customer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "Too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontMemberOrdersPayment",
+                "description": "Returns the payment status and amounts of one of the signed-in customer's orders, as confirmed by the payment gateway. Another customer's order answers 404.",
+                "x-gp247-error-codes": ["not_found"]
+            }
+        },
         "/api/v2/front/member/password": {
             "put": {
                 "tags": ["Front · Customer account"],
@@ -5018,6 +6470,161 @@
                 ],
                 "operationId": "frontMeta",
                 "description": "Returns the API version, the installed GP247 packages (names only), the active languages, the default language and the store that answers for the calling domain. Public."
+            }
+        },
+        "/api/v2/front/orders/{id}/cancel": {
+            "post": {
+                "tags": ["Front · Orders"],
+                "summary": "Cancel an unpaid guest order",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "X-Order-Access",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "access_token returned when the guest placed the order"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontOrdersCancelResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found — unknown order or wrong token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "order_not_cancellable — not placed through the app, money received, or already handled by the shop",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontOrdersCancel",
+                "description": "Cancels an unpaid guest order placed through the API, opened by its X-Order-Access token; stock goes back. Answers the new payment status.",
+                "x-gp247-error-codes": ["not_found", "order_not_cancellable"]
+            }
+        },
+        "/api/v2/front/orders/{id}/payment": {
+            "get": {
+                "tags": ["Front · Orders"],
+                "summary": "Payment status of a guest order",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "X-Order-Access",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "access_token returned when the guest placed the order"
+                    },
+                    {
+                        "$ref": "#/components/parameters/IfNoneMatch"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/ETag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FrontOrdersPaymentResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found — unknown order or wrong token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/NotModified"
+                    },
+                    "429": {
+                        "description": "Too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "frontOrdersPayment",
+                "description": "Returns the payment status of a guest order opened by its order access token in the X-Order-Access header (from checkout/place). A wrong token answers the same 404 as a missing order.",
+                "x-gp247-error-codes": ["not_found"]
             }
         },
         "/api/v2/front/page/detail/{id}": {
@@ -5834,7 +7441,7 @@
                     }
                 },
                 "operationId": "frontRegister",
-                "description": "Creates a customer account with the store's own field rules (and captcha when enabled) and signs it in; answers 201 with the profile and the token data. Limited per IP.",
+                "description": "Creates a customer account with the store's own field rules (and captcha when enabled) and signs it in; answers 201 with the profile and the token data. A guest cart sent with X-Cart-Token is merged. Limited per IP.",
                 "x-gp247-error-codes": ["validation_failed"]
             }
         }
@@ -5857,6 +7464,12 @@
                 "in": "header",
                 "name": "apikey",
                 "description": "Only when the site enables api_connection_required."
+            },
+            "cartToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Cart-Token",
+                "description": "Token of a guest's cart, told once in the X-Cart-Token response header of the first add"
             }
         },
         "schemas": {
@@ -5891,7 +7504,27 @@
                             "refresh_in_progress",
                             "password_change_required",
                             "event_log_disabled",
-                            "cursor_expired"
+                            "cursor_expired",
+                            "login_required",
+                            "cart_conflict",
+                            "cart_empty",
+                            "cart_line_limit",
+                            "product_not_for_sale",
+                            "insufficient_stock",
+                            "invalid_quantity",
+                            "email_not_verified",
+                            "address_required",
+                            "shipping_method_required",
+                            "payment_method_required",
+                            "method_unavailable",
+                            "minimum_not_met",
+                            "product_unavailable",
+                            "shipping_unquotable",
+                            "price_changed",
+                            "idempotency_key_required",
+                            "idempotency_key_reused",
+                            "api_checkout_disabled",
+                            "order_not_cancellable"
                         ],
                         "description": "Machine-readable error code; branch on this, not on msg."
                     },
@@ -7586,6 +9219,24 @@
                         "type": "string",
                         "description": "Only when with_refresh=true: when the refresh token expires (ISO 8601).",
                         "example": "2026-12-03T08:00:00+00:00"
+                    },
+                    "cart_merge": {
+                        "type": ["object", "null"],
+                        "description": "Customers only: what became of the guest cart whose X-Cart-Token was sent; null when none was sent or it was empty.",
+                        "properties": {
+                            "merged": {
+                                "type": "integer",
+                                "description": "Lines of the guest cart."
+                            },
+                            "dropped": {
+                                "type": "integer",
+                                "description": "Lines left out: no room in the cart, or no longer sold."
+                            }
+                        },
+                        "example": {
+                            "merged": 2,
+                            "dropped": 0
+                        }
                     }
                 }
             },
@@ -7683,6 +9334,386 @@
                         "type": "string",
                         "description": "When it happened (ISO 8601).",
                         "example": "2026-10-31T08:00:00+00:00"
+                    }
+                }
+            },
+            "Cart": {
+                "type": "object",
+                "properties": {
+                    "stores": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "store_id": {
+                                    "type": "string",
+                                    "description": "Store."
+                                },
+                                "lines": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CartLine"
+                                    },
+                                    "description": "Lines, also those that can no longer be bought."
+                                },
+                                "subtotal": {
+                                    "type": "number",
+                                    "description": "Sum of the lines that can be bought."
+                                }
+                            }
+                        },
+                        "description": "The cart by store. A cart holds the products of the store of this domain.",
+                        "example": [
+                            {
+                                "store_id": "1",
+                                "lines": [],
+                                "subtotal": 360000.0
+                            }
+                        ]
+                    },
+                    "line_count": {
+                        "type": "integer",
+                        "description": "Number of lines.",
+                        "example": 1
+                    },
+                    "item_count": {
+                        "type": "number",
+                        "description": "Total quantity of all lines.",
+                        "example": 2
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Display currency of the prices.",
+                        "example": "VND"
+                    }
+                }
+            },
+            "CartLine": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Id of the line, for cart/items/{rowId}.",
+                        "example": "5c2f0e6b1a9d4c7e8f3b2a1d0c9e8f7a"
+                    },
+                    "product_id": {
+                        "type": "string",
+                        "description": "Product id.",
+                        "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+                    },
+                    "sku": {
+                        "type": ["string", "null"],
+                        "description": "SKU.",
+                        "example": "TSHIRT-RED-M"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Product name in the language asked for.",
+                        "example": "Red T-shirt"
+                    },
+                    "image": {
+                        "type": ["string", "null"],
+                        "description": "Absolute URL of the thumbnail; null when the product is gone.",
+                        "example": "https://shop.example.com/data/product/thumb/tshirt.jpg"
+                    },
+                    "qty": {
+                        "type": "number",
+                        "description": "Quantity.",
+                        "example": 2
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "group_id": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "add_price": {
+                                    "type": ["number", "null"],
+                                    "description": "What the option adds to the price of one, in the currency of the cart."
+                                }
+                            }
+                        },
+                        "description": "Chosen attributes: {group_id, name, add_price}.",
+                        "example": [
+                            {
+                                "group_id": "1",
+                                "name": "Red",
+                                "add_price": 0.0
+                            }
+                        ]
+                    },
+                    "unit_price": {
+                        "type": ["number", "null"],
+                        "description": "Price of one with its options, computed by the server in the currency of the cart; null when it cannot be priced or the store hides its prices.",
+                        "example": 180000.0
+                    },
+                    "line_total": {
+                        "type": ["number", "null"],
+                        "description": "unit_price x qty; null like it.",
+                        "example": 360000.0
+                    },
+                    "purchasable": {
+                        "type": "boolean",
+                        "description": "False when the line can no longer be bought.",
+                        "example": true
+                    },
+                    "reason": {
+                        "type": ["string", "null"],
+                        "description": "Why it cannot be bought: not_for_sale or missing_options; null when it can.",
+                        "example": null
+                    }
+                }
+            },
+            "CheckoutState": {
+                "type": "object",
+                "properties": {
+                    "store_id": {
+                        "type": "string",
+                        "description": "Store being checked out.",
+                        "example": "1"
+                    },
+                    "address": {
+                        "type": ["object", "null"],
+                        "description": "Delivery address given so far; null before.",
+                        "properties": {
+                            "first_name": {
+                                "type": "string"
+                            },
+                            "last_name": {
+                                "type": "string"
+                            },
+                            "first_name_kana": {
+                                "type": "string"
+                            },
+                            "last_name_kana": {
+                                "type": "string"
+                            },
+                            "email": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            },
+                            "city": {
+                                "type": "string"
+                            },
+                            "district": {
+                                "type": "string"
+                            },
+                            "ward": {
+                                "type": "string"
+                            },
+                            "address1": {
+                                "type": "string"
+                            },
+                            "address2": {
+                                "type": "string"
+                            },
+                            "address3": {
+                                "type": "string"
+                            },
+                            "postcode": {
+                                "type": "string"
+                            },
+                            "country": {
+                                "type": "string"
+                            },
+                            "company": {
+                                "type": "string"
+                            },
+                            "comment": {
+                                "type": "string"
+                            },
+                            "address_meta": {
+                                "type": ["object", "null"],
+                                "description": "Codes of the places, when the address was checked against a list of the country."
+                            }
+                        },
+                        "example": null
+                    },
+                    "save_address": {
+                        "type": "boolean",
+                        "description": "Whether the address will be saved to the customer's address book.",
+                        "example": false
+                    },
+                    "shipping_method": {
+                        "type": ["object", "null"],
+                        "description": "The delivery chosen, as in ShippingRate; null when none.",
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "description": "Rate id to send as rate_id.",
+                                "example": "ShippingStandard:standard"
+                            },
+                            "plugin_key": {
+                                "type": "string",
+                                "description": "Shipping plugin key.",
+                                "example": "ShippingStandard"
+                            },
+                            "service_code": {
+                                "type": "string",
+                                "description": "Service code inside the plugin.",
+                                "example": "standard"
+                            },
+                            "title": {
+                                "type": "string",
+                                "description": "Label to show.",
+                                "example": "Standard delivery"
+                            },
+                            "amount": {
+                                "type": "number",
+                                "description": "Price in the display currency.",
+                                "example": 30000.0
+                            },
+                            "currency": {
+                                "type": "string",
+                                "description": "Display currency.",
+                                "example": "VND"
+                            },
+                            "eta_min_days": {
+                                "type": ["integer", "null"],
+                                "description": "Fastest delivery in days.",
+                                "example": 2
+                            },
+                            "eta_max_days": {
+                                "type": ["integer", "null"],
+                                "description": "Slowest delivery in days.",
+                                "example": 4
+                            }
+                        }
+                    },
+                    "payment_method": {
+                        "type": ["string", "null"],
+                        "description": "Key of the payment method chosen.",
+                        "example": null
+                    },
+                    "promotions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Always empty: this version has no promotions.",
+                        "example": []
+                    }
+                }
+            },
+            "ShippingRate": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Rate id to send as rate_id.",
+                        "example": "ShippingStandard:standard"
+                    },
+                    "plugin_key": {
+                        "type": "string",
+                        "description": "Shipping plugin key.",
+                        "example": "ShippingStandard"
+                    },
+                    "service_code": {
+                        "type": "string",
+                        "description": "Service code inside the plugin.",
+                        "example": "standard"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Label to show.",
+                        "example": "Standard delivery"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "Price in the display currency.",
+                        "example": 30000.0
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Display currency.",
+                        "example": "VND"
+                    },
+                    "eta_min_days": {
+                        "type": ["integer", "null"],
+                        "description": "Fastest delivery in days.",
+                        "example": 2
+                    },
+                    "eta_max_days": {
+                        "type": ["integer", "null"],
+                        "description": "Slowest delivery in days.",
+                        "example": 4
+                    }
+                }
+            },
+            "PaymentMethod": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Payment plugin key to send as key.",
+                        "example": "Cash"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Label.",
+                        "example": "Cash on delivery"
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "Extra note of the method.",
+                        "example": ""
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "none = no online payment step; hosted = the payer is sent to the gateway's page.",
+                        "example": "none"
+                    }
+                }
+            },
+            "CheckoutTotals": {
+                "type": "object",
+                "properties": {
+                    "store_id": {
+                        "type": "string",
+                        "description": "Store being checked out.",
+                        "example": "1"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "description": "The rows to show: subtotal, tax, shipping and total, those that say something.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "code": {
+                                    "type": "string"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "number"
+                                },
+                                "text": {
+                                    "type": "string",
+                                    "description": "The amount as the shop writes it."
+                                }
+                            }
+                        },
+                        "example": [
+                            {
+                                "code": "total",
+                                "title": "Total",
+                                "value": 13,
+                                "text": "$13.00"
+                            }
+                        ]
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Display currency.",
+                        "example": "VND"
                     }
                 }
             },
@@ -7874,6 +9905,24 @@
                         "type": "string",
                         "description": "Only when with_refresh=true: when the refresh token expires (ISO 8601).",
                         "example": "2026-12-03T08:00:00+00:00"
+                    },
+                    "cart_merge": {
+                        "type": ["object", "null"],
+                        "description": "Customers only: what became of the guest cart whose X-Cart-Token was sent; null when none was sent or it was empty.",
+                        "properties": {
+                            "merged": {
+                                "type": "integer",
+                                "description": "Lines of the guest cart."
+                            },
+                            "dropped": {
+                                "type": "integer",
+                                "description": "Lines left out: no room in the cart, or no longer sold."
+                            }
+                        },
+                        "example": {
+                            "merged": 2,
+                            "dropped": 0
+                        }
                     }
                 }
             },
@@ -7924,6 +9973,341 @@
                         "type": "boolean",
                         "description": "Always true.",
                         "example": true
+                    }
+                }
+            },
+            "FrontCartItemsRequest": {
+                "type": "object",
+                "required": ["product_id", "qty"],
+                "properties": {
+                    "product_id": {
+                        "type": "string",
+                        "description": "Id of the product."
+                    },
+                    "qty": {
+                        "type": "number",
+                        "description": "Quantity to add."
+                    },
+                    "options": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "One value of every attribute group of the product: {group_id: value}, as attributes of the product lists them."
+                    }
+                }
+            },
+            "FrontCartItemsUpdateRequest": {
+                "type": "object",
+                "required": ["qty"],
+                "properties": {
+                    "qty": {
+                        "type": "number",
+                        "description": "New quantity of the line."
+                    }
+                }
+            },
+            "FrontCheckoutAddressUpdateRequest": {
+                "type": "object",
+                "properties": {
+                    "first_name": {
+                        "type": "string",
+                        "description": "First name of the recipient."
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "description": "Last name of the recipient."
+                    },
+                    "first_name_kana": {
+                        "type": "string",
+                        "description": "First name in kana (Japanese stores)."
+                    },
+                    "last_name_kana": {
+                        "type": "string",
+                        "description": "Last name in kana (Japanese stores)."
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "Email for the order confirmation."
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "Phone number."
+                    },
+                    "city": {
+                        "type": "string",
+                        "description": "City or province."
+                    },
+                    "district": {
+                        "type": "string",
+                        "description": "District."
+                    },
+                    "ward": {
+                        "type": "string",
+                        "description": "Ward."
+                    },
+                    "address1": {
+                        "type": "string",
+                        "description": "First address line."
+                    },
+                    "address2": {
+                        "type": "string",
+                        "description": "Second address line."
+                    },
+                    "address3": {
+                        "type": "string",
+                        "description": "Third address line."
+                    },
+                    "postcode": {
+                        "type": "string",
+                        "description": "Postal code."
+                    },
+                    "country": {
+                        "type": "string",
+                        "description": "Country code (ISO 3166-1 alpha-2, e.g. VN)."
+                    },
+                    "company": {
+                        "type": "string",
+                        "description": "Company name."
+                    },
+                    "comment": {
+                        "type": "string",
+                        "description": "Note for the shop."
+                    },
+                    "address_id": {
+                        "type": "string",
+                        "description": "One of the customer's saved addresses"
+                    },
+                    "save_address": {
+                        "type": "boolean",
+                        "description": "Signed-in customer: also save it to the address book."
+                    }
+                }
+            },
+            "FrontCheckoutShippingMethodsResult": {
+                "type": "object",
+                "properties": {
+                    "required": {
+                        "type": "boolean",
+                        "description": "Whether anything has to be delivered."
+                    },
+                    "rates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShippingRate"
+                        },
+                        "description": "Deliveries offered, cheapest first."
+                    },
+                    "unquotable": {
+                        "type": "array",
+                        "description": "Keys of the carriers that could not offer one.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "selected": {
+                        "type": ["string", "null"],
+                        "description": "Id of the delivery chosen, while it is still offered."
+                    }
+                }
+            },
+            "FrontCheckoutShippingMethodUpdateRequest": {
+                "type": "object",
+                "required": ["rate_id"],
+                "properties": {
+                    "rate_id": {
+                        "type": "string",
+                        "description": "Id of a delivery option from checkout/shipping-methods."
+                    }
+                }
+            },
+            "FrontCheckoutPaymentMethodsResult": {
+                "type": "object",
+                "properties": {
+                    "required": {
+                        "type": "boolean",
+                        "description": "Whether a method must be chosen."
+                    },
+                    "methods": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PaymentMethod"
+                        },
+                        "description": "Methods offered."
+                    },
+                    "selected": {
+                        "type": ["string", "null"],
+                        "description": "Key of the method chosen, while it is still offered."
+                    }
+                }
+            },
+            "FrontCheckoutPaymentMethodUpdateRequest": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Key of a payment method from checkout/payment-methods."
+                    }
+                }
+            },
+            "FrontCheckoutPlaceRequest": {
+                "type": "object",
+                "properties": {
+                    "store_id": {
+                        "type": "string",
+                        "description": "Store whose lines to order (a cart may hold lines of several stores)."
+                    },
+                    "return_url": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "description": "Where the payer goes after the gateway: an address below one the owner of the site listed (GP247_PAYMENT_RETURN_URLS). Any other is ignored, and the payer ends on the page of the site."
+                    }
+                }
+            },
+            "FrontCheckoutPlaceResult": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "$ref": "#/components/schemas/PlacedOrder"
+                    },
+                    "access_token": {
+                        "type": "string",
+                        "description": "Guests only: opens the payment status of this order and its cancellation, sent as X-Order-Access."
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none = nothing to pay online; hosted = open url. Treat an unknown type as not supported."
+                            },
+                            "url": {
+                                "type": ["string", "null"],
+                                "description": "Only with hosted: page of the gateway. null when the gateway did not answer or nothing is owed; send the same request again for a new one."
+                            }
+                        }
+                    }
+                }
+            },
+            "FrontMemberOrdersPaymentResult": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "$ref": "#/components/schemas/PlacedOrder"
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none or hosted."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "unpaid, partially_paid, paid or refunded, as the gateway confirmed it."
+                            }
+                        }
+                    }
+                }
+            },
+            "FrontOrdersPaymentResult": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "$ref": "#/components/schemas/PlacedOrder"
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none or hosted."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "unpaid, partially_paid, paid or refunded, as the gateway confirmed it."
+                            }
+                        }
+                    }
+                }
+            },
+            "FrontMemberOrdersCancelResult": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "$ref": "#/components/schemas/PlacedOrder"
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none or hosted."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "unpaid, partially_paid, paid or refunded, as the gateway confirmed it."
+                            }
+                        }
+                    }
+                }
+            },
+            "FrontOrdersCancelResult": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "$ref": "#/components/schemas/PlacedOrder"
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "description": "none or hosted."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "unpaid, partially_paid, paid or refunded, as the gateway confirmed it."
+                            }
+                        }
+                    }
+                }
+            },
+            "PlacedOrder": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Order number."
+                    },
+                    "store_id": {
+                        "type": "string",
+                        "description": "Store."
+                    },
+                    "status": {
+                        "type": "integer",
+                        "description": "Order status id."
+                    },
+                    "payment_status": {
+                        "type": "integer",
+                        "description": "Payment status id."
+                    },
+                    "total": {
+                        "type": "number",
+                        "description": "Total in the currency of the order."
+                    },
+                    "received": {
+                        "type": "number",
+                        "description": "Money recorded so far."
+                    },
+                    "balance": {
+                        "type": "number",
+                        "description": "What is still owed."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Currency."
                     }
                 }
             }

@@ -20,6 +20,8 @@ use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
 use super::told::{self, FIELDS, refused, refused_field, sent, speak};
+use crate::api_commerce::application::kept::join_guest;
+use crate::api_commerce::infrastructure::work::CART_TOKEN;
 use crate::shop_admin::application::context::WriteContext;
 use crate::shop_admin::application::customer::{self, CustomerRecord, CustomerSave, field_set_for};
 use crate::shop_admin::domain::problems::optional_email;
@@ -70,6 +72,21 @@ fn wait(seconds: u64) -> laravel::Error {
         .with_header("retry-after", seconds.to_string())
 }
 
+/// What was in the cart of the guest who sent `request` goes into the cart of `account`; `null` when they had none. A failure is
+/// reported: the customer is signed in all the same, and the guest's cart is still there.
+async fn join_cart(account: &CustomerAccount, request: &Request) -> Value {
+    let Some(token) = request.header(CART_TOKEN) else {
+        return Value::Null;
+    };
+    match join_guest(token, &account.id, &routes::store()).await {
+        Ok(joined) => json!(joined),
+        Err(error) => {
+            laravel::report(error);
+            Value::Null
+        }
+    }
+}
+
 /// Opens a session for `account`, who called with `request`.
 async fn open(account: &CustomerAccount, request: &Request, opening: Opening) -> laravel::Result<IssuedTokens> {
     let client = ApiClient {
@@ -109,7 +126,9 @@ pub async fn login(input: ValidRequest<SignIn>) -> laravel::Result<Response> {
         with_refresh: input.with_refresh,
         device: input.device_name.clone(),
     };
-    Ok(tokens(open(&account, request, opening).await?))
+    let mut told = serde_json::to_value(open(&account, request, opening).await?)?;
+    told["cart_merge"] = join_cart(&account, request).await;
+    Ok(tokens(told))
 }
 
 /// `POST /refresh`.
@@ -205,6 +224,7 @@ pub async fn register(request: Request) -> laravel::Result<Response> {
     let issued = open(&account, &request, opening).await?;
     let mut told = serde_json::to_value(issued)?;
     told["customer"] = told::profile(&account).await?;
+    told["cart_merge"] = join_cart(&account, &request).await;
     Ok(tokens(told).with_status(201))
 }
 

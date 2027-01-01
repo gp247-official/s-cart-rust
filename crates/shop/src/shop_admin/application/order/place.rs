@@ -19,7 +19,9 @@ use laravel::numeric::Decimal;
 
 use super::placed::{self, Departure};
 use super::purposes::{ORDER_CHECKOUT, SUBJECT_ORDER};
-use super::write::{OrderDraft, Origin, WebFacts, WriteRefusal, Written, take_order_stock, write_order_without_stock};
+use super::write::{
+    Channel, OrderDraft, Origin, WebFacts, WriteRefusal, Written, take_order_stock, write_order_without_stock,
+};
 use crate::compat_foundation::domain::stock_policy::SaleSettings;
 use crate::payment_request::application::service::{PaymentContext, create};
 use crate::payment_request::domain::rules::{PARTY_MAX, RequestDraft};
@@ -101,15 +103,15 @@ pub enum PlaceRefusal {
     CustomerGone,
 }
 
-/// The order token `token` already made in `store`, if any.
+/// The order token `token` already made through `channel` in `store`, if any.
 ///
 /// # Errors
 ///
 /// Database failures.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub async fn order_of_token(store: &StoreId, token: &str) -> laravel::Result<Option<String>> {
-    let (stored, store) = (format!("web:{token}"), store.as_str());
+pub async fn order_of_token(channel: Channel, store: &StoreId, token: &str) -> laravel::Result<Option<String>> {
+    let (stored, store) = (channel.token(token), store.as_str());
     db::query!("SELECT id FROM gp247_shop_order WHERE checkout_token = {stored} AND store_id = {store}")
         .scalar::<String>()
         .await
@@ -203,7 +205,7 @@ pub async fn place_order(input: &PlaceOrder<'_>) -> laravel::Result<Result<Place
         }));
     }
     if error.downcast_ref::<AfterCommitError>().is_some()
-        && let Some(id) = order_of_token(input.store, input.token).await?
+        && let Some(id) = order_of_token(input.web.channel, input.store, input.token).await?
     {
         // WHY placed: the order is saved and its stock taken; only handing its messages over failed, and the scheduler
         // starts those.

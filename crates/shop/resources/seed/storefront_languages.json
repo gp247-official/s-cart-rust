@@ -1,4 +1,7 @@
 [
+["admin.api_connection.switch_checkout", "Ordering through the API (app / headless)", "admin.api_connection", "en"],
+["admin.api_connection.switch_checkout", "Đặt đơn qua API (app / headless)", "admin.api_connection", "vi"],
+["admin.api_connection.switch_checkout", "API経由の注文（アプリ / ヘッドレス）", "admin.api_connection", "ja"],
 ["customer.sign_in_failed", "These credentials do not match our records.", "customer", "en"],
 ["customer.sign_in_failed", "Email hoặc mật khẩu không đúng.", "customer", "vi"],
 ["customer.sign_in_failed", "メールアドレスまたはパスワードが正しくありません。", "customer", "ja"],

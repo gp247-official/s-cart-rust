@@ -84,7 +84,18 @@ impl ApiFailure {
 
     /// The refusal as an answer, for a middleware that must mark it.
     pub fn into_response(self) -> Response {
-        Json(body(self.code, self.message))
+        self.into_response_with(Value::Null)
+    }
+
+    /// The refusal as an answer that also tells `more`, the entries of an object, next to the code and the message.
+    pub fn into_response_with(self, more: Value) -> Response {
+        let mut told = body(self.code, self.message);
+        if let (Value::Object(told), Value::Object(more)) = (&mut told, more) {
+            more.into_iter().for_each(|(name, value)| {
+                told.entry(name).or_insert(value);
+            });
+        }
+        Json(told)
             .into_response()
             .with_status(self.status)
             .with_header("cache-control", "private, no-store")

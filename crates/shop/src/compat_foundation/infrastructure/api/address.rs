@@ -76,6 +76,29 @@ pub(super) async fn address_over(
     Ok(address)
 }
 
+/// Codes the places of a stored address were picked with, by field of `form`. Sent along with the address, they have it checked as the
+/// form of the site would.
+///
+/// # Errors
+///
+/// Database or settings failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-customer-address
+pub async fn stored_codes(
+    store: &StoreId,
+    locale: &Locale,
+    form: Context,
+    country: &str,
+    meta: Option<&str>,
+) -> laravel::Result<BTreeMap<String, String>> {
+    let Some(meta) = meta.and_then(AddressMeta::from_json) else {
+        return Ok(BTreeMap::new());
+    };
+    let context = AddressContext::load(store, locale.clone()).await?;
+    let country = Some(country.trim()).filter(|country| !country.is_empty());
+    Ok(codes(&field_set(&context, country, form).await?, Some(&meta)))
+}
+
 /// `GET /member/address/list`, oldest first.
 ///
 /// # Errors

@@ -10,11 +10,11 @@ use std::collections::BTreeMap;
 
 use gp247_core::compat_foundation::application::keyed_mac::keyed_mac;
 use gp247_core::kernel::StoreId;
-use laravel::prelude::Session;
 use serde::{Deserialize, Serialize};
 
 use crate::shop_shipping::domain::rate::RateSnapshot;
 use crate::storefront::application::customer_auth::session::{CHECKOUT_SESSION_KEY, RECENT_ORDERS_SESSION_KEY};
+use crate::storefront::application::visit::Visit;
 use crate::storefront::domain::cart::Cart;
 
 /// Layout version of the drafts; another one is dropped.
@@ -107,9 +107,9 @@ pub fn lines_mark(cart: &Cart, store: &StoreId) -> laravel::Result<String> {
     keyed_mac(LINES, &parts)
 }
 
-/// The drafts of `session`.
-fn drafts(session: &Session) -> Drafts {
-    session
+/// The drafts of `visit`.
+fn drafts(visit: &dyn Visit) -> Drafts {
+    visit
         .get::<Drafts>(CHECKOUT_SESSION_KEY)
         .filter(|drafts| drafts.version == DRAFT_VERSION)
         .unwrap_or(Drafts {
@@ -121,16 +121,16 @@ fn drafts(session: &Session) -> Drafts {
 /// The draft of `store` as it is kept, whatever the cart holds now.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub fn kept(session: &Session, store: &StoreId) -> Option<Draft> {
-    drafts(session).stores.remove(store.as_str())
+pub fn kept(visit: &dyn Visit, store: &StoreId) -> Option<Draft> {
+    drafts(visit).stores.remove(store.as_str())
 }
 
 /// The draft of `store` for a cart marked `mark` in `currency`. Another cart starts a new checkout: the answers about the
 /// person stay, the token is new and the delivery, quoted for other goods, is asked again; so is it in another currency.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub fn current(session: &Session, store: &StoreId, mark: &str, currency: &str) -> Draft {
-    let mut draft = kept(session, store).unwrap_or_default();
+pub fn current(visit: &dyn Visit, store: &StoreId, mark: &str, currency: &str) -> Draft {
+    let mut draft = kept(visit, store).unwrap_or_default();
     let mut changed = false;
     if draft.token.len() != TOKEN_LENGTH || draft.lines_mark != mark {
         draft.token = laravel::str::random(TOKEN_LENGTH);
@@ -145,7 +145,7 @@ pub fn current(session: &Session, store: &StoreId, mark: &str, currency: &str) -
         changed = true;
     }
     if changed {
-        keep(session, store, &draft);
+        keep(visit, store, &draft);
     }
     draft
 }
@@ -153,19 +153,19 @@ pub fn current(session: &Session, store: &StoreId, mark: &str, currency: &str) -
 /// Keeps `draft` for `store`.
 ///
 /// AI-DLC: unit storefront · story US-LW-006
-pub fn keep(session: &Session, store: &StoreId, draft: &Draft) {
-    let mut drafts = drafts(session);
+pub fn keep(visit: &dyn Visit, store: &StoreId, draft: &Draft) {
+    let mut drafts = drafts(visit);
     drafts.stores.insert(store.as_str().to_string(), draft.clone());
-    session.put(CHECKOUT_SESSION_KEY, drafts);
+    visit.put(CHECKOUT_SESSION_KEY, drafts);
 }
 
 /// Forgets the checkout of `store`.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub fn forget(session: &Session, store: &StoreId) {
-    let mut drafts = drafts(session);
+pub fn forget(visit: &dyn Visit, store: &StoreId) {
+    let mut drafts = drafts(visit);
     if drafts.stores.remove(store.as_str()).is_some() {
-        session.put(CHECKOUT_SESSION_KEY, drafts);
+        visit.put(CHECKOUT_SESSION_KEY, drafts);
     }
 }
 
@@ -179,8 +179,8 @@ struct Recent {
 /// Remembers that `token` made order `id`, so this browser may open it again.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub fn remember_order(session: &Session, id: &str, token: &str) {
-    let mut recent: Vec<Recent> = session.get(RECENT_ORDERS_SESSION_KEY).unwrap_or_default();
+pub fn remember_order(visit: &dyn Visit, id: &str, token: &str) {
+    let mut recent: Vec<Recent> = visit.get(RECENT_ORDERS_SESSION_KEY).unwrap_or_default();
     recent.retain(|order| order.id != id);
     recent.insert(
         0,
@@ -190,14 +190,14 @@ pub fn remember_order(session: &Session, id: &str, token: &str) {
         },
     );
     recent.truncate(RECENT_MAX);
-    session.put(RECENT_ORDERS_SESSION_KEY, recent);
+    visit.put(RECENT_ORDERS_SESSION_KEY, recent);
 }
 
 /// The order this browser made with `token`.
 ///
 /// AI-DLC: unit storefront · story US-LW-checkout-idempotency
-pub fn order_made_with(session: &Session, token: &str) -> Option<String> {
-    session
+pub fn order_made_with(visit: &dyn Visit, token: &str) -> Option<String> {
+    visit
         .get::<Vec<Recent>>(RECENT_ORDERS_SESSION_KEY)?
         .into_iter()
         .find(|order| order.token == token)
@@ -207,8 +207,8 @@ pub fn order_made_with(session: &Session, token: &str) -> Option<String> {
 /// Whether this browser placed order `id` lately.
 ///
 /// AI-DLC: unit storefront · story US-LW-006
-pub fn placed_here(session: &Session, id: &str) -> bool {
-    session
+pub fn placed_here(visit: &dyn Visit, id: &str) -> bool {
+    visit
         .get::<Vec<Recent>>(RECENT_ORDERS_SESSION_KEY)
         .is_some_and(|recent| recent.iter().any(|order| order.id == id))
 }

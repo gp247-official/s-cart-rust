@@ -4,7 +4,7 @@ use laravel::config::cors::{Allowed, Cors};
 use laravel::time::ToSpan;
 
 /// Headers a browser application of another site may read, besides those every browser shows.
-const EXPOSED: [&str; 8] = [
+const EXPOSED: [&str; 9] = [
     "etag",
     "retry-after",
     "x-request-id",
@@ -13,6 +13,7 @@ const EXPOSED: [&str; 8] = [
     "deprecation",
     "sunset",
     "link",
+    "x-cart-token",
 ];
 
 #[config::section]

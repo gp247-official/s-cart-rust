@@ -320,7 +320,13 @@ pub async fn checkout_allowed(request: Request, next: Next) -> laravel::Result<R
 }
 
 /// Whether `store` takes orders from guests.
-async fn guests_may_order(store: &StoreId) -> laravel::Result<bool> {
+///
+/// # Errors
+///
+/// Configuration failures.
+///
+/// AI-DLC: unit storefront · story US-LW-006
+pub async fn guests_may_order(store: &StoreId) -> laravel::Result<bool> {
     let values = effective(store).await?;
     Ok(!values.contains_key(GUESTS) || is_on(&values, GUESTS))
 }

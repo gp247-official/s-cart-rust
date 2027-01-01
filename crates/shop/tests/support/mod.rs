@@ -7,6 +7,7 @@
 
 pub mod address;
 pub mod admin;
+pub mod buyer;
 pub mod catalog;
 pub mod checkout;
 pub mod customer;

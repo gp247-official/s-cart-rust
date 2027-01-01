@@ -29,7 +29,7 @@ use crate::storefront::application::settings::{StorefrontSettings, storefront_se
 use crate::storefront::domain::effective_price::ProductPrice;
 
 /// Shown for a record without a picture.
-const NO_IMAGE: &str = "/vendor/front/images/no-image.png";
+pub const NO_IMAGE: &str = "/vendor/front/images/no-image.png";
 
 /// Products `reader` may see: for a visitor those the shop lists.
 ///

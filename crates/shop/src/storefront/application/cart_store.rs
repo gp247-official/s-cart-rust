@@ -103,9 +103,9 @@ pub async fn saved_rows(customer: &str, instance: &str) -> laravel::Result<Vec<(
     .await
 }
 
-/// Writes what changed between `before` and `after` to the saved cart of `customer`: the row of every store whose lines
-/// differ, none for an emptied store. Other stores are left alone — each domain has a session of its own, which knows
-/// nothing of the others.
+/// Carries what changed from `before` to `after` over to the saved cart of `customer`, line by line: what an application of the
+/// customer put there or ordered meanwhile stays as it is. A store whose cart is empty then has no row. Other stores are left alone —
+/// each domain has a session of its own, which knows nothing of the others.
 ///
 /// # Errors
 ///
@@ -114,22 +114,51 @@ pub async fn saved_rows(customer: &str, instance: &str) -> laravel::Result<Vec<(
 /// AI-DLC: unit storefront · story US-LW-004
 pub async fn mirror(customer: &str, before: &Cart, after: &Cart) -> laravel::Result<()> {
     let (old, new) = (by_store(before), by_store(after));
-    let mut rows = Vec::new();
-    for (store, lines) in &new {
-        if old.get(store) != Some(lines) {
-            let stored = Stored {
-                version: CART_VERSION,
-                lines: lines.clone(),
-            };
-            rows.push(((*store).to_string(), Some(serde_json::to_string(&stored)?)));
-        }
+    let changed: BTreeSet<&str> = old
+        .keys()
+        .chain(new.keys())
+        .copied()
+        .filter(|store| old.get(store) != new.get(store))
+        .collect();
+    if changed.is_empty() {
+        return Ok(());
     }
-    rows.extend(
-        old.keys()
-            .filter(|store| !new.contains_key(*store))
-            .map(|store| ((*store).to_string(), None)),
-    );
-    write_rows(customer, CART_INSTANCE, &rows).await
+    let nothing = BTreeMap::new();
+    db::transaction(async |_| {
+        lock(customer).await?;
+        let mut kept: BTreeMap<String, String> = saved_rows(customer, CART_INSTANCE).await?.into_iter().collect();
+        let mut rows = Vec::with_capacity(changed.len());
+        for store in &changed {
+            let (was, is) = (old.get(store).unwrap_or(&nothing), new.get(store).unwrap_or(&nothing));
+            let mut lines = kept
+                .remove(*store)
+                .and_then(|content| lines_of(&content))
+                .unwrap_or_default();
+            lines.retain(|key, _| is.contains_key(key) || !was.contains_key(key));
+            for (key, line) in is {
+                if was.get(key) != Some(line) {
+                    lines.insert(key.clone(), line.clone());
+                }
+            }
+            let content = if lines.is_empty() {
+                None
+            } else {
+                let version = CART_VERSION;
+                Some(serde_json::to_string(&Stored { version, lines })?)
+            };
+            rows.push(((*store).to_owned(), content));
+        }
+        write_rows(customer, CART_INSTANCE, &rows).await
+    })
+    .await
+}
+
+/// The lines of a saved cart; `None` for one of another layout.
+fn lines_of(content: &str) -> Option<BTreeMap<String, CartLine>> {
+    serde_json::from_str::<Stored>(content)
+        .ok()
+        .filter(|stored| stored.version == CART_VERSION)
+        .map(|stored| stored.lines)
 }
 
 /// Takes the lock on the saved lists of `customer` until the transaction ends.
@@ -148,9 +177,9 @@ pub async fn lock(customer: &str) -> laravel::Result<()> {
 async fn saved(customer: &str) -> laravel::Result<Cart> {
     let mut cart = Cart::default();
     for (_, content) in saved_rows(customer, CART_INSTANCE).await? {
-        match serde_json::from_str::<Stored>(&content) {
-            Ok(stored) if stored.version == CART_VERSION => cart.lines.extend(stored.lines),
-            _ => tracing::warn!(customer, "a saved cart of another layout was ignored"),
+        match lines_of(&content) {
+            Some(lines) => cart.lines.extend(lines),
+            None => tracing::warn!(customer, "a saved cart of another layout was ignored"),
         }
     }
     Ok(cart)

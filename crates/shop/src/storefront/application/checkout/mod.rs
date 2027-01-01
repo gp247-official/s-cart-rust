@@ -18,7 +18,6 @@ use std::collections::BTreeMap;
 use gp247_core::compat_foundation::application::keyed_mac::{keyed_mac, keyed_mac_matches};
 use gp247_core::kernel::{Currency, Locale, StoreId};
 use laravel::numeric::Decimal;
-use laravel::prelude::Session;
 use serde_json::json;
 
 use self::draft::{Draft, current, keep, lines_mark};
@@ -27,6 +26,7 @@ use super::catalog_read::CatalogUrls;
 use super::customer_auth::account::CustomerAccount;
 use super::priced_cart::{BlockedLine, PricedCart, names_of, price_cart};
 use super::settings::{StorefrontSettings, storefront_settings};
+use super::visit::Visit;
 use crate::payment_request::application::gateways::CheckoutMethod;
 use crate::payment_request::application::service::PaymentContext;
 use crate::payment_request::contract::CheckoutFacts;
@@ -141,7 +141,7 @@ pub struct NotOffered(pub &'static str);
 pub type Rates = Vec<RateSnapshot>;
 
 impl Checkout {
-    /// Opens the checkout of `at.store` for the cart of `session`; `None` when that store has nothing in the cart.
+    /// Opens the checkout of `at.store` for the cart of `visit`; `None` when that store has nothing in the cart.
     ///
     /// # Errors
     ///
@@ -149,12 +149,12 @@ impl Checkout {
     ///
     /// AI-DLC: unit storefront · story US-LW-006
     pub async fn open(
-        session: &Session,
+        visit: &dyn Visit,
         at: Place,
         customer: Option<CustomerAccount>,
         urls: &dyn CatalogUrls,
     ) -> laravel::Result<Option<Self>> {
-        let cart = cart::load(session);
+        let cart = cart::load(visit);
         if !cart.lines.values().any(|line| line.store_id == at.store.as_str()) {
             return Ok(None);
         }
@@ -163,7 +163,7 @@ impl Checkout {
         let mut blocked = names_of(&cart, &goods.gone, &at.locale).await?;
         blocked.extend(goods.blocked(&settings, &at.currency));
         let mark = lines_mark(&cart, &at.store)?;
-        let draft = current(session, &at.store, &mark, at.currency.code.as_str());
+        let draft = current(visit, &at.store, &mark, at.currency.code.as_str());
         Ok(Some(Self {
             orders: OrderSettings::load(&at.store).await?,
             at,
@@ -199,9 +199,9 @@ impl Checkout {
         allowed(wanted, self.needs(), self.answers())
     }
 
-    /// Keeps the answers in `session`.
-    pub fn keep(&self, session: &Session) {
-        keep(session, &self.at.store, &self.draft);
+    /// Keeps the answers in `visit`.
+    pub fn keep(&self, visit: &dyn Visit) {
+        keep(visit, &self.at.store, &self.draft);
     }
 
     /// The delivery charged: the chosen one, when something is delivered.
@@ -366,10 +366,21 @@ impl Checkout {
     /// Database, cache or container failures (a carrier that fails is left out).
     ///
     /// AI-DLC: unit storefront · story US-LW-006
-    pub async fn rates(&self, session: &Session) -> laravel::Result<Rates> {
-        let scope = QuoteScope::from_session(session);
+    pub async fn rates(&self, visit: &dyn Visit) -> laravel::Result<Rates> {
+        Ok(self.offers(visit).await?.rates)
+    }
+
+    /// The answer of every carrier for this address: the deliveries offered, cheapest first, and who offered none and why.
+    ///
+    /// # Errors
+    ///
+    /// Database, cache or container failures (a carrier that fails is named in the answer).
+    ///
+    /// AI-DLC: unit api-commerce · story US-api-commerce-checkout-shipping-methods
+    pub async fn offers(&self, visit: &dyn Visit) -> laravel::Result<rate_service::Quote> {
+        let scope = QuoteScope::of(visit);
         let request = self.rate_request().await?;
-        Ok(rate_service::quote(&scope, &request, &self.fee_currency()).await?.rates)
+        rate_service::quote(&scope, &request, &self.fee_currency()).await
     }
 
     /// Takes the delivery named `rate_id`, when it is offered.
@@ -381,11 +392,11 @@ impl Checkout {
     /// AI-DLC: unit storefront · story US-LW-006
     pub async fn answer_shipping(
         &mut self,
-        session: &Session,
+        visit: &dyn Visit,
         rate_id: &str,
     ) -> laravel::Result<Result<(), NotOffered>> {
         match self
-            .rates(session)
+            .rates(visit)
             .await?
             .into_iter()
             .find(|rate| rate.rate_id == rate_id)
@@ -405,8 +416,8 @@ impl Checkout {
     /// As [`Self::rates`].
     ///
     /// AI-DLC: unit storefront · story US-LW-checkout-total-freshness
-    pub async fn settled_rate(&self, session: &Session, chosen: RateSnapshot) -> laravel::Result<Option<RateSnapshot>> {
-        let scope = QuoteScope::from_session(session);
+    pub async fn settled_rate(&self, visit: &dyn Visit, chosen: RateSnapshot) -> laravel::Result<Option<RateSnapshot>> {
+        let scope = QuoteScope::of(visit);
         let request = self.rate_request().await?;
         rate_service::resolve_for_order(&scope, chosen, &request, &self.fee_currency()).await
     }

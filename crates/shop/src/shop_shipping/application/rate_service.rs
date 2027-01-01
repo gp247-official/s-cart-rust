@@ -17,7 +17,6 @@ use gp247_core::kernel::store_id::StoreId;
 use gp247_core::plugin_manager::application::active::{ActiveExtensions, ActiveSnapshot};
 use laravel::db;
 use laravel::numeric::Decimal;
-use laravel::prelude::Session;
 use laravel::time::ExactDuration;
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +29,7 @@ use crate::shop_shipping::domain::rate::{
     QuoteFacts, RateSnapshot, SnapshotState, check_rate, convert, settle, snapshot_state, sort_by_price, within_limits,
 };
 use crate::shop_shipping::domain::tracking::log_text;
+use crate::storefront::application::visit::Visit;
 
 /// How long a quote answer is reused within a visit.
 pub const QUOTE_CACHE_SECONDS: u64 = 600;
@@ -42,7 +42,7 @@ pub const CURRENCY_UNKNOWN: &str = "currency_unknown";
 /// Code of a rate dropped because its amount or service code breaks the contract or cannot be charged and stored.
 pub const RATE_INVALID: &str = "rate_invalid";
 /// Session key of the visit's quote token.
-const SESSION_TOKEN: &str = "shipping.quote_token";
+pub const QUOTE_TOKEN_KEY: &str = "shipping.quote_token";
 /// Length of a quote token.
 const TOKEN_LENGTH: usize = 32;
 
@@ -58,14 +58,14 @@ impl QuoteScope {
         Self(token.chars().filter(char::is_ascii_alphanumeric).take(64).collect())
     }
 
-    /// The scope of the visit of `session`, created on first use.
-    pub fn from_session(session: &Session) -> Self {
-        let token: Option<String> = session.get(SESSION_TOKEN);
+    /// The scope of `visit`, created on first use.
+    pub fn of(visit: &dyn Visit) -> Self {
+        let token: Option<String> = visit.get(QUOTE_TOKEN_KEY);
         match token.filter(|t| t.len() == TOKEN_LENGTH) {
             Some(token) => Self::new(&token),
             None => {
                 let token = laravel::str::random(TOKEN_LENGTH);
-                session.put(SESSION_TOKEN, token.clone());
+                visit.put(QUOTE_TOKEN_KEY, token.clone());
                 Self::new(&token)
             }
         }

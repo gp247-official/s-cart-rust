@@ -9,7 +9,7 @@
 // @aidlc-adr ADR-storefront-screen-context-contributors
 
 use gp247_core::compat_foundation::infrastructure::translations::CoreTranslations;
-use gp247_core::kernel::{Currency, CurrencyCode, ExchangeRate};
+use gp247_core::kernel::Currency;
 use gp247_core::rbac::infrastructure::handlers::common::with_query;
 use gp247_front::frontend_template_dev::application::render::render_screen;
 use gp247_front::frontend_template_dev::domain::common_context::CommonContext;
@@ -26,7 +26,7 @@ use serde_json::{Map, Value, json};
 
 use super::routes::RouteUrls;
 use crate::storefront::application::catalog_read::{CardContext, ProductCard, cards, catalog_now};
-use crate::storefront::application::display_currency::display_currency;
+use crate::storefront::application::display_currency::{display_currency, fallback_currency};
 use crate::storefront::application::listing::{ListingFilter, keep_matching, page};
 use crate::storefront::application::product_lists::{ListMarks, marks};
 use crate::storefront::application::product_search::{KeywordMatch, SearchMode, ranked, resolve};
@@ -142,22 +142,6 @@ pub async fn prepare(screen: ScreenId, session: &Session) -> laravel::Result<Sho
         now: catalog_now(),
         marks,
     })
-}
-
-/// A currency to format with when the shop has no active currency (amounts as stored, two decimals).
-fn fallback_currency(code: &str) -> Currency {
-    Currency {
-        code: CurrencyCode::parse(code)
-            .or_else(|_| CurrencyCode::parse("USD"))
-            .expect("USD is a valid code"),
-        name: code.to_string(),
-        symbol: String::new(),
-        precision: 2,
-        symbol_first: false,
-        thousands: ",".into(),
-        exchange_rate: ExchangeRate::one(),
-        is_base: true,
-    }
 }
 
 /// Context of a listing screen (S01, S03).

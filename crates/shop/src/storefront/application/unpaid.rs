@@ -18,6 +18,7 @@ use crate::payment_request::application::gateway_flow::collect_started_at;
 use crate::payment_request::application::records::{RequestRow, lock_request, now};
 use crate::payment_request::application::service::cancel;
 use crate::shop_admin::application::order::hooks::registered_order_hooks;
+use crate::shop_admin::application::order::place::open_request;
 use crate::shop_admin::application::order::placed::KIND_PLACED;
 use crate::shop_admin::application::order::purposes::{ORDER_CHECKOUT, SUBJECT_ORDER};
 use crate::shop_admin::application::order::record::lock_order;
@@ -102,7 +103,7 @@ pub async fn cancel_overdue() -> laravel::Result<UnpaidRun> {
                     floor(extract(epoch FROM (now() AT TIME ZONE 'UTC') - r.created_at) / 60)::bigint AS age_minutes
              FROM gp247_payment_request r JOIN gp247_shop_order o ON o.id = r.subject_id
              WHERE r.id > {after} AND r.purpose = {ORDER_CHECKOUT} AND r.subject_type = {SUBJECT_ORDER}
-               AND r.status = 'open' AND o.channel = 'web' AND o.status = {NEW} AND COALESCE(o.received, 0) = 0
+               AND r.status = 'open' AND o.channel IN ('web', 'api') AND o.status = {NEW} AND COALESCE(o.received, 0) = 0
                AND EXISTS (SELECT 1 FROM gp247_shop_order_effect e
                            WHERE e.order_id = o.id AND e.kind = {KIND_PLACED} AND e.status = 'waiting')
              ORDER BY r.id LIMIT {BATCH}"
@@ -183,6 +184,51 @@ async fn cancel_one(candidate: &Candidate, store: &StoreId, minutes: i64, hooks:
             return Ok(false);
         }
         change_locked(tx, &order, CANCELED, Some(note), "0", hooks.to_vec()).await?;
+        Ok(true)
+    })
+    .await
+}
+
+/// Calls off order `id` of `store` for the shopper who made it in an application: nothing was paid and the shop has not taken it
+/// up. `true` also when it was called off before; `false` when it may not be. Money a gateway confirms afterwards is still
+/// recorded, for the shop to give back.
+///
+/// # Errors
+///
+/// Database or queue failures.
+///
+/// AI-DLC: unit api-commerce · story US-api-commerce-cancel-unpaid-order
+pub async fn cancel_by_shopper(store: &StoreId, id: &str) -> laravel::Result<bool> {
+    let hooks = registered_order_hooks().await?.status_keys();
+    db::transaction_with_attempts(ATTEMPTS, async |tx| {
+        // WHY the request first: as in `cancel_one`.
+        let request = match open_request(id).await? {
+            Some(request) => lock_request(request).await?,
+            None => None,
+        };
+        let Some(order) = lock_order(tx, store, id).await? else {
+            return Ok(false);
+        };
+        if order.status == CANCELED {
+            return Ok(true);
+        }
+        let by_application = db::query!(
+            tx,
+            "SELECT EXISTS(SELECT 1 FROM gp247_shop_order WHERE id = {id} AND channel = 'api')"
+        )
+        .scalar::<bool>()
+        .await?
+        .unwrap_or_default();
+        if !by_application || order.status != NEW || order.received != Decimal::from(0) {
+            return Ok(false);
+        }
+        if let Some(request) = &request
+            && cancel(request, None).await?.is_err()
+        {
+            return Ok(false);
+        }
+        let note = Some("Canceled by the customer in the application");
+        change_locked(tx, &order, CANCELED, note, "0", hooks.clone()).await?;
         Ok(true)
     })
     .await

@@ -105,6 +105,8 @@ pub struct PricedCart {
     pub lines: Vec<PricedLine>,
     /// Keys of lines no longer sold as they are (the product or a chosen option is gone, or a new one must be chosen).
     pub gone: Vec<String>,
+    /// Those of `gone` whose product is still there and asks for an option again.
+    pub unanswered: Vec<String>,
 }
 
 impl PricedCart {
@@ -328,6 +330,9 @@ pub async fn price_cart(
             (products.get(&line.product_id), rules.get(&line.product_id), chosen)
         else {
             // WHY also for one missing option: the line would be priced without its add-on.
+            if products.contains_key(&line.product_id) {
+                priced.unanswered.push(key.clone());
+            }
             priced.gone.push(key.clone());
             continue;
         };

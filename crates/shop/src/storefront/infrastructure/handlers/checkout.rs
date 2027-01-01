@@ -30,7 +30,7 @@ use super::order::{go_to_gateway, order_page_url};
 use crate::payment_request::application::gateways::CheckoutMethod;
 use crate::shop_address::domain::field::Context;
 use crate::shop_admin::application::order::place::{Placed, order_of_token};
-use crate::shop_admin::application::order::write::WebFacts;
+use crate::shop_admin::application::order::write::{Channel, WebFacts};
 use crate::shop_admin::application::{customer, customer_address};
 use crate::shop_shipping::domain::rate::RateSnapshot;
 use crate::storefront::application::captcha::CHECKOUT;
@@ -109,21 +109,31 @@ fn back_to_cart(session: &Session, blocked: &[BlockedLine], texts: &Translator) 
     see(&routes::cart_url())
 }
 
-/// Figures of the order so far (`dataTotal` of the data map). Taxes and the delivery are shown once they say something.
-fn totals(quote: &Quote, currency: &Currency, delivered: bool, texts: &Translator) -> Value {
+/// Figures of the order so far, each with its name. Taxes and the delivery are there once they say something.
+///
+/// AI-DLC: unit storefront · story US-LW-checkout-total-freshness
+pub fn total_rows(quote: &Quote, delivered: bool) -> Vec<(&'static str, &laravel::numeric::Decimal)> {
     let zero = laravel::numeric::Decimal::from(0);
-    let rows = [
+    [
         ("subtotal", &quote.subtotal, true),
         ("tax", &quote.tax, quote.tax > zero),
         ("shipping", &quote.shipping, delivered),
         ("discount", &quote.discount, quote.discount > zero),
         ("other_fee", &quote.other_fee, quote.other_fee > zero),
         ("total", &quote.total, true),
-    ];
+    ]
+    .into_iter()
+    .filter(|(_, _, shown)| *shown)
+    .map(|(code, amount, _)| (code, amount))
+    .collect()
+}
+
+/// The figures of [`total_rows`] as the page shows them (`dataTotal` of the data map).
+fn totals(quote: &Quote, currency: &Currency, delivered: bool, texts: &Translator) -> Value {
     Value::Array(
-        rows.into_iter()
-            .filter(|(_, _, shown)| *shown)
-            .map(|(code, amount, _)| {
+        total_rows(quote, delivered)
+            .into_iter()
+            .map(|(code, amount)| {
                 json!({
                     "code": code,
                     "title": texts.get(&format!("order.totals.{code}"), &[]),
@@ -604,7 +614,9 @@ pub async fn confirm(session: Session, customer: CurrentCustomer) -> laravel::Re
 }
 
 /// What the request says about the shopper's browser.
-fn web_facts(request: &Request) -> WebFacts {
+///
+/// AI-DLC: unit storefront · story US-LW-006
+pub fn web_facts(request: &Request) -> WebFacts {
     let agent: String = request
         .header("user-agent")
         .unwrap_or_default()
@@ -690,7 +702,7 @@ async fn place_once(
     posted: &Posted,
     draft: &Draft,
 ) -> laravel::Result<Outcome> {
-    if let Some(id) = order_of_token(store, &draft.token).await? {
+    if let Some(id) = order_of_token(Channel::Web, store, &draft.token).await? {
         complete(session, store, draft, None, &id)?;
         let placed = Placed {
             id,

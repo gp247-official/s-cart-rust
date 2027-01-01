@@ -21,3 +21,4 @@ pub mod search_state;
 pub mod settings;
 pub mod taxonomy;
 pub mod unpaid;
+pub mod visit;

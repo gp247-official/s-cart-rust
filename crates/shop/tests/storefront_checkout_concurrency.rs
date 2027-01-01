@@ -3,6 +3,7 @@
 // @aidlc-unit storefront
 // @aidlc-story US-LW-checkout-idempotency
 // @aidlc-story US-LW-006
+// @aidlc-story US-api-commerce-place-order
 // @aidlc-adr ADR-storefront-place-order-web
 
 mod support;
@@ -20,6 +21,7 @@ use gp247_shop::storefront::domain::cart::{Cart, CartLine};
 use laravel::db::{self, col};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+use support::buyer::{Buyer, open_ordering};
 use support::checkout::{
     Browser, CASH, CheckoutProviders, GATEWAY, ONLINE, REFUSES, checkout_ready, d, gateway_paid, goes_to, order,
     requests, stock,
@@ -142,6 +144,106 @@ async fn ten_presses_of_one_checkout_make_one_order(app: Application) {
     assert_eq!((orders.len(), left), (1, (d("9"), d("1"))));
     let expected = format!("/order-success?order={}", orders[0]);
     assert!(answers.iter().all(|to| *to == expected), "{answers:?}");
+}
+
+/// A guest of an application with one mug in the cart who answered every step.
+async fn application_with(app: &Application, mug: &str) -> Buyer {
+    open_ordering().await;
+    let mut guest = Buyer::new(app);
+    guest.add(mug, 1).await;
+    guest.ready(CASH).await;
+    guest
+}
+
+/// The application of `guest` asks for the order with each of `keys` at once; `(status, code, order)` of every answer.
+async fn ask_together(guest: &Buyer, keys: &[&str]) -> Vec<(u16, String, String)> {
+    let asked: Vec<_> = keys
+        .iter()
+        .map(|key| {
+            let (guest, key) = (guest.clone(), (*key).to_owned());
+            laravel::task::spawn(async move {
+                let answer = guest.place_with(&key, serde_json::json!({})).await;
+                let body: serde_json::Value = serde_json::from_str(&answer.text()).expect("json");
+                let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+                (
+                    answer.status().as_u16(),
+                    text(&body["code"]),
+                    text(&body["data"]["order"]["id"]),
+                )
+            })
+        })
+        .collect();
+    let mut answers = Vec::new();
+    for answer in asked {
+        answers.push(answer.await.expect("the request ran"));
+    }
+    answers
+}
+
+/// Removes the cart of `guest`.
+async fn remove_cart(guest: &Buyer) {
+    let token = guest.cart.as_deref().expect("a cart token");
+    let owner = gp247_shop::api_commerce::application::owner::CartOwner::guest(token).expect("a guest");
+    db::table("gp247_shop_shoppingcart")
+        .filter(col("identifier").eq(owner.identifier()))
+        .delete()
+        .await
+        .expect("remove the cart of the run");
+}
+
+/// An application that lost the answer and asks again while the first request still runs gets the order of the first one, never
+/// "the cart is empty".
+#[laravel::test(app = create)]
+async fn one_key_sent_many_times_at_once_gives_one_order_to_all(app: Application) {
+    let _turn = ConcurrentDatabase::ready(&app).await;
+    checkout_ready().await;
+    let mug = product_with(ROOT, &unique("mug"), "Mug", "5", "", 10).await;
+    let guest = application_with(&app, &mug).await;
+    let answers = ask_together(&guest, &["one-wish-0001"; 8]).await;
+    let (left, orders) = (stock(&mug).await, orders_with(&mug).await);
+    remove(&[&mug]).await;
+    remove_cart(&guest).await;
+    assert_eq!((orders.len(), left), (1, (d("9"), d("1"))));
+    assert!(
+        answers
+            .iter()
+            .all(|(status, _, id)| matches!(status, 200 | 201) && *id == orders[0]),
+        "{answers:?}"
+    );
+    assert_eq!(answers.iter().filter(|(status, ..)| *status == 201).count(), 1);
+}
+
+/// Taps that made a key each order the cart once.
+#[laravel::test(app = create)]
+async fn many_keys_at_once_order_one_cart_once(app: Application) {
+    let _turn = ConcurrentDatabase::ready(&app).await;
+    checkout_ready().await;
+    let mug = product_with(ROOT, &unique("mug"), "Mug", "5", "", 10).await;
+    let guest = application_with(&app, &mug).await;
+    let keys = [
+        "tap-00001",
+        "tap-00002",
+        "tap-00003",
+        "tap-00004",
+        "tap-00005",
+        "tap-00006",
+    ];
+    let answers = ask_together(&guest, &keys).await;
+    let (left, orders) = (stock(&mug).await, orders_with(&mug).await);
+    remove(&[&mug]).await;
+    remove_cart(&guest).await;
+    assert_eq!((orders.len(), left), (1, (d("9"), d("1"))));
+    assert_eq!(
+        answers.iter().filter(|(status, ..)| *status == 201).count(),
+        1,
+        "{answers:?}"
+    );
+    assert!(
+        answers
+            .iter()
+            .all(|(status, code, _)| *status == 201 || code == "cart_empty" || code == "cart_conflict"),
+        "{answers:?}"
+    );
 }
 
 /// Orders of the same two products put in the cart in opposite order do not block each other.

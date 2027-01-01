@@ -151,6 +151,24 @@ pub async fn display_currency(
     Ok(choose(&currencies, chosen.as_deref(), store_default).map(|current| (current, currencies)))
 }
 
+/// A currency to format with when the shop has no active currency (amounts as stored, two decimals).
+///
+/// AI-DLC: unit storefront · story US-storefront-currency-display-precision
+pub fn fallback_currency(code: &str) -> Currency {
+    Currency {
+        code: CurrencyCode::parse(code)
+            .or_else(|_| CurrencyCode::parse("USD"))
+            .expect("USD is a valid code"),
+        name: code.to_string(),
+        symbol: String::new(),
+        precision: 2,
+        symbol_first: false,
+        thousands: ",".into(),
+        exchange_rate: ExchangeRate::one(),
+        is_base: true,
+    }
+}
+
 /// A base amount in `currency`, rounded to its precision, as the decimal text the data map carries.
 ///
 /// AI-DLC: unit storefront · story US-storefront-currency-display-precision

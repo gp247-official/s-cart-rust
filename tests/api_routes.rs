@@ -50,5 +50,6 @@ async fn another_site_may_call_the_api_but_not_with_cookies(app: Application) {
         .header("origin", "https://app.example.com")
         .await;
     answer.assert_header_contains("access-control-expose-headers", "x-request-id");
+    answer.assert_header_contains("access-control-expose-headers", "x-cart-token");
     assert!(answer.headers().get("access-control-allow-credentials").is_none());
 }

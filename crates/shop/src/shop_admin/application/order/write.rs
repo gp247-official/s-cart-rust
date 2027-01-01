@@ -31,11 +31,40 @@ use crate::shop_admin::domain::order::status::CANCELED;
 /// Prefix of order ids (S-Cart PHP `OD-`).
 pub const ORDER_PREFIX: &str = "OD";
 
+/// Where a shopper ordered.
+///
+/// AI-DLC: unit shop-admin · story US-api-commerce-place-order
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Channel {
+    /// The pages of the site.
+    #[default]
+    Web,
+    /// An application, through the REST API.
+    Api,
+}
+
+impl Channel {
+    /// `channel` of the order.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Web => "web",
+            Self::Api => "api",
+        }
+    }
+
+    /// `checkout_token` of the order that the one-time `token` makes.
+    pub fn token(self, token: &str) -> String {
+        format!("{}:{token}", self.as_str())
+    }
+}
+
 /// What an order placed on the storefront keeps about the request and the chosen rate.
 ///
 /// AI-DLC: unit shop-admin · story US-LW-006
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WebFacts {
+    /// Where it was placed.
+    pub channel: Channel,
     /// Host the order was placed on.
     pub domain: Option<String>,
     /// Address of the shopper.
@@ -66,7 +95,7 @@ impl Origin<'_> {
     fn channel(&self) -> &'static str {
         match self {
             Self::Admin(_) => "admin",
-            Self::Web(_) => "web",
+            Self::Web(web) => web.channel.as_str(),
         }
     }
 }

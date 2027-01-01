@@ -4,6 +4,7 @@
 // @aidlc-story US-CMP-jpy-default-currency
 // @aidlc-story US-admin-shell-server-info-gp247-versions
 
+pub mod api_commerce;
 pub mod compat_foundation;
 pub mod install;
 pub mod payment_request;
@@ -79,6 +80,15 @@ pub struct ShopConfig {
     /// Payment methods collected on delivery, comma separated.
     #[env("GP247_SHIPPING_COD_METHODS", default = "CashPayment")]
     pub shipping_cod_methods: String,
+    /// Addresses of applications a payer may be sent to after the gateway, comma separated.
+    #[env("GP247_PAYMENT_RETURN_URLS", default = "")]
+    pub payment_return_urls: String,
+    /// Times a minute one shopper may read or change a cart through the API.
+    #[env("GP247_API_CART_THROTTLE", default = 60)]
+    pub api_cart_throttle: u32,
+    /// Times a minute one customer, or the network of guests, may order through the API.
+    #[env("GP247_API_CHECKOUT_THROTTLE", default = 10)]
+    pub api_checkout_throttle: u32,
 }
 
 /// Routes of this crate (address endpoints, storefront catalog and cart; checkout and customer pages come with their
@@ -105,6 +115,7 @@ impl ServiceProvider for ShopServiceProvider {
         shop_shipping::infrastructure::provider::config(config);
         payment_request::infrastructure::provider::config(config);
         storefront::infrastructure::provider::config(config);
+        api_commerce::infrastructure::provider::config(config);
         seo::registrations::declare(config);
         install::declare(config);
     }
@@ -124,8 +135,10 @@ impl ServiceProvider for ShopServiceProvider {
         payment_request::infrastructure::provider::register(app);
         if config.routes_enabled {
             compat_foundation::infrastructure::api::register(app);
+            api_commerce::infrastructure::provider::routes(app);
         }
         storefront::infrastructure::unpaid_jobs::register(app);
+        api_commerce::infrastructure::provider::schedule(app);
         storefront::infrastructure::search_command::register(app);
     }
 }
