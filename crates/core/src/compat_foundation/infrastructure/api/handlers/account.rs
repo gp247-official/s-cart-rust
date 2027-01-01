@@ -105,15 +105,21 @@ pub async fn login(input: ValidRequest<SignIn>) -> laravel::Result<Response> {
 ///
 /// # Errors
 ///
-/// `401 refresh_token_invalid`, `401 refresh_token_reused`, `409 refresh_in_progress`, `401` for a locked account; database
-/// failures.
+/// `401 refresh_token_invalid`, `401 refresh_token_reused`, `409 refresh_in_progress`, `401` for a locked account, `403
+/// password_change_required`; database failures.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-refresh-token-rotation
 pub async fn refresh(Valid(input): Valid<Renewal>) -> laravel::Result<Response> {
     let life = laravel::config().section::<ApiConfig>().renewed_access();
     let owner = async |id: &str| {
-        let user = AdminUser::first_where(AdminUser::id.eq(id)).await?;
-        Ok(user.filter(AdminUser::is_active).map(|user| ApiOwner::from(&user)))
+        let user = AdminUser::first_where(AdminUser::id.eq(id))
+            .await?
+            .filter(AdminUser::is_active);
+        if user.as_ref().is_some_and(AdminUser::must_change_password) {
+            // WHY an error: it undoes the exchange, so the token works again once the new password is chosen elsewhere.
+            return Err(ApiFailure::PASSWORD_CHANGE.into_error());
+        }
+        Ok(user.as_ref().map(ApiOwner::from))
     };
     match sessions::refresh(ApiAudience::Admin, &input.refresh_token, life, owner).await? {
         Ok(issued) => Ok(tokens(issued)),

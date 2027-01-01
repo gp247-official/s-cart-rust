@@ -13,7 +13,7 @@ mod support;
 
 use std::sync::Arc;
 
-use api::{assert_refused, core, open_admin_api, text, token};
+use api::{assert_refused, core, open_admin_api, sign_in, text, token};
 use gp247_core::admin_shell::AdminUser;
 use gp247_core::admin_shell::admin_slots;
 use gp247_core::admin_shell::domain::route_rule::RouteRule;
@@ -210,6 +210,15 @@ async fn a_password_that_must_be_changed_opens_nothing(app: Application) {
     let owner = support::staff("owner").await;
     support::grant_role(&owner, "administrator").await;
     let token = token(&app, "owner").await;
+    let renewable = text(
+        &sign_in(&app, "owner", json!({ "with_refresh": true })).await,
+        "refresh_token",
+    );
+    let renew = async || {
+        app.post(core("/refresh"))
+            .json(json!({ "refresh_token": renewable }))
+            .await
+    };
     let id = owner.id.as_str();
     db::query!("UPDATE gp247_admin_user SET password_change_required = 1 WHERE id = {id}")
         .update()
@@ -239,6 +248,12 @@ async fn a_password_that_must_be_changed_opens_nothing(app: Application) {
         .json(json!({ "username": "owner", "password": api::PASSWORD }))
         .await;
     assert_refused(&again, 403, "password_change_required");
+    assert_refused(&renew().await, 403, "password_change_required");
+    db::query!("UPDATE gp247_admin_user SET password_change_required = 0 WHERE id = {id}")
+        .update()
+        .await
+        .expect("no longer asked for");
+    renew().await.assert_ok();
     app.post(core("/logout"))
         .header("authorization", format!("Bearer {token}"))
         .await

@@ -16,7 +16,7 @@
           <a class="gpf-line__image" href="{{ item.url }}" tabindex="-1" aria-hidden="true">{% if item.image_url %}<img src="{{ item.image_url }}" alt="" loading="lazy">{% endif %}</a>
           <div class="gpf-line__name"><a href="{{ item.url }}">{{ item.name }}</a>
             {%- for option in item.options %}<div class="gp247-cart__option">{{ option.group }}: {{ option.value }}{% if option.add_price|float > 0 %} (+{{ option.add_price|money }}){% endif %}{% if option.slug %} · <span data-testid="storefront-cart-option-slug">{{ option.slug }}</span>{% endif %}</div>{% endfor %}
-            <div class="gp247-cart__option" data-testid="storefront-cart-line-price">{{ item.price|money }}</div>
+            {%- if item.price %}<div class="gp247-cart__option" data-testid="storefront-cart-line-price">{{ item.price|money }}</div>{% endif %}
           </div>
           <form class="gpf-line__qty" method="post" action="{{ cart_urls.update }}" data-gp247-ajax>
             {{ csrf_field() }}
@@ -39,7 +39,9 @@
       </form>
     </div>
     <aside class="gp247-summary gpf-cart__side">
+      {%- if cart.total %}
       <p class="gpf-cart__total"><span>{{ t('cart.total') }}</span> <strong data-testid="storefront-cart-total">{{ cart.total|money }}</strong></p>
+      {%- endif %}
       {%- if features.customers is defined and features.customers %}
       <a class="gp247-button gp247-button--primary" href="{{ route('checkout') }}" data-testid="storefront-cart-checkout">{{ t('cart.checkout') }}</a>
       {%- endif %}

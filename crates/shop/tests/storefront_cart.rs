@@ -16,7 +16,7 @@ mod support;
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::json;
-use support::storefront::{ROOT, attribute_group, option, product, product_with, promotion, shop_ready};
+use support::storefront::{ROOT, attribute_group, option, product, product_with, promotion, setting, shop_ready};
 
 /// A plain form adds a product and goes back with a message; the cart page then lists it with its total.
 #[laravel::test(app = support::storefront::create)]
@@ -224,4 +224,53 @@ async fn commerce_events_reach_the_page_without_personal_data(app: Application) 
         .assert_dont_see("email");
     let after = app.get("/cart").with_cookies_from(&next).await;
     after.assert_dont_see("add_to_cart");
+}
+
+/// A store that stops showing its prices lists what was in the cart already, without any amount, in every kind of answer.
+#[laravel::test(app = support::storefront::create)]
+async fn a_cart_from_before_tells_no_price_where_prices_are_hidden(app: Application) {
+    shop_ready().await;
+    let mug = product(ROOT, "mug", "Mug", "7").await;
+    let color = attribute_group(ROOT, "Color").await;
+    let blue = option(&mug, &color, "Blue", "3").await;
+    let field = format!("attr[{color}]");
+    let added = app
+        .post("/cart_add")
+        .form([
+            ("product_id", mug.as_str()),
+            ("qty", "2"),
+            (field.as_str(), blue.as_str()),
+        ])
+        .await;
+    let amounts = ["$10.00", "$20.00", "$3.00", "10.00", "20.00", "30.00"];
+    let cart = app.get("/cart").with_cookies_from(&added).await;
+    cart.assert_ok().assert_see("$20.00").assert_see("$3.00");
+
+    setting("product_price", "0").await;
+    let cart = app.get("/cart").with_cookies_from(&added).await;
+    cart.assert_ok()
+        .assert_see(r#"data-testid="storefront-cart-line""#)
+        .assert_see("Blue")
+        .assert_dont_see("storefront-cart-total");
+    let key = cart
+        .text()
+        .split(r#"name="key" value=""#)
+        .nth(1)
+        .and_then(|rest| rest.split('"').next().map(str::to_owned));
+    let key = key.expect("the key of the line");
+    let changed = app
+        .post("/update_to_cart")
+        .with_cookies_from(&added)
+        .header("accept", "application/json")
+        .form([("key", key.as_str()), ("qty", "3")])
+        .await;
+    changed
+        .assert_ok()
+        .assert_json_path("cart_summary.count", "3")
+        .assert_json_path("cart_summary.total", "");
+    for answer in [&cart, &changed] {
+        for amount in amounts {
+            assert!(!answer.text().contains(amount), "{amount}: {}", answer.text());
+        }
+    }
 }

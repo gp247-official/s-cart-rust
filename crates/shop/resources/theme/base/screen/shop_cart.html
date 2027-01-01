@@ -34,7 +34,9 @@
     {%- endfor %}
     </tbody>
   </table>
+  {%- if cart.total %}
   <p class="gp247-cart__total">{{ t('cart.total') }}: <strong data-testid="storefront-cart-total">{{ cart.total|money }}</strong></p>
+  {%- endif %}
   {%- if features.customers is defined and features.customers %}
   <p><a class="gp247-button gp247-button--primary" href="{{ route('checkout') }}" data-testid="storefront-cart-checkout">{{ t('cart.checkout') }}</a></p>
   {%- endif %}

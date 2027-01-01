@@ -3566,6 +3566,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "password_change_required: the account must choose a new password on the admin screen first; the refresh token is not used up",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -3592,7 +3602,8 @@
                     "refresh_token_invalid",
                     "refresh_token_reused",
                     "refresh_in_progress",
-                    "unauthenticated"
+                    "unauthenticated",
+                    "password_change_required"
                 ]
             }
         },

@@ -138,30 +138,42 @@ impl PricedCart {
         self.lines.iter().any(|priced| priced.shipped)
     }
 
-    /// The lines as pages show them, priced by `quoted` in `currency`.
+    /// The lines as pages show them, priced by `quoted` in `currency`; without any amount unless `priced` (the store hides its
+    /// prices, and lines may be in the cart from before).
     ///
     /// AI-DLC: unit storefront · story US-LW-004
-    pub fn views(&self, quoted: &Quote, currency: &Currency) -> Vec<CartItemView> {
+    pub fn views(&self, quoted: &Quote, currency: &Currency, priced: bool) -> Vec<CartItemView> {
+        let printed = |amount: &Decimal| {
+            if priced {
+                amount_text(currency, amount)
+            } else {
+                String::new()
+            }
+        };
         self.lines
             .iter()
             .zip(&quoted.lines)
-            .map(|(priced, figures)| CartItemView {
-                key: priced.key.clone(),
-                id: priced.card.id.clone(),
-                sku: priced.card.sku.clone(),
-                name: priced.card.name.clone(),
-                url: priced.card.url.clone(),
-                image_url: priced.card.thumb_url.clone(),
-                qty: priced.line.qty.normalized().to_string(),
-                price: amount_text(currency, &figures.price),
-                subtotal: amount_text(currency, &figures.amount),
-                options: priced
+            .map(|(line, figures)| CartItemView {
+                key: line.key.clone(),
+                id: line.card.id.clone(),
+                sku: line.card.sku.clone(),
+                name: line.card.name.clone(),
+                url: line.card.url.clone(),
+                image_url: line.card.thumb_url.clone(),
+                qty: line.line.qty.normalized().to_string(),
+                price: printed(&figures.price),
+                subtotal: printed(&figures.amount),
+                options: line
                     .options
                     .iter()
                     .map(|option| OptionView {
                         group: option.group.clone(),
                         value: option.name.clone(),
-                        add_price: shown(currency, &option.add_price),
+                        add_price: if priced {
+                            shown(currency, &option.add_price)
+                        } else {
+                            "0".to_owned()
+                        },
                         slug: option.slug.clone(),
                     })
                     .collect(),
@@ -219,7 +231,7 @@ pub struct OptionView {
     pub group: String,
     /// Option name.
     pub value: String,
-    /// Add-on price, display currency.
+    /// Add-on price, display currency; zero where the store hides its prices.
     #[serde(default)]
     pub add_price: String,
     /// Slug naming the variant.
@@ -246,9 +258,9 @@ pub struct CartItemView {
     pub image_url: String,
     /// Quantity.
     pub qty: String,
-    /// Unit price with options, display currency.
+    /// Unit price with options, display currency; blank where the store hides its prices.
     pub price: String,
-    /// Line total, display currency.
+    /// Line total, display currency; blank like the price.
     pub subtotal: String,
     /// Chosen options.
     pub options: Vec<OptionView>,

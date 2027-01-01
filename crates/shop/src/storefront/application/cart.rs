@@ -269,7 +269,7 @@ pub struct CartView {
     pub items: Vec<CartItemView>,
     /// Total quantity.
     pub count: String,
-    /// Sum of the lines, display currency.
+    /// Sum of the lines, display currency; blank where the store hides its prices.
     pub subtotal: String,
     /// Total (the subtotal; shipping and taxes come at checkout), display currency.
     pub total: String,
@@ -316,9 +316,14 @@ pub async fn view(
     }
     let quoted = priced.quote(currency, &Decimal::from(0));
     // WHY not the quote's total: the cart shows the goods; taxes and delivery are added at checkout.
-    let goods = amount_text(currency, &quoted.subtotal);
+    let priced_store = settings.sale.show_price;
+    let goods = if priced_store {
+        amount_text(currency, &quoted.subtotal)
+    } else {
+        String::new()
+    };
     Ok(CartView {
-        items: priced.views(&quoted, currency),
+        items: priced.views(&quoted, currency, priced_store),
         count: priced.count().normalized().to_string(),
         subtotal: goods.clone(),
         total: goods,

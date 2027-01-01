@@ -307,7 +307,10 @@ fn shared(checkout: &Checkout, step: Step, texts: &Translator) -> Map<String, Va
     Map::from_iter([
         ("step".to_string(), json!(step.code())),
         ("steps".to_string(), steps_view(checkout, step, texts)),
-        ("cartItem".to_string(), json!(checkout.goods.views(&quote, currency))),
+        (
+            "cartItem".to_string(),
+            json!(checkout.goods.views(&quote, currency, true)),
+        ),
         (
             "dataTotal".to_string(),
             totals(&quote, currency, checkout.rate().is_some(), texts),
@@ -337,7 +340,7 @@ fn report_begin(session: &Session, shop: &mut ShopPage, checkout: &mut Checkout)
     let currency = &checkout.at.currency;
     let items: Vec<Value> = checkout
         .goods
-        .views(&quote, currency)
+        .views(&quote, currency, true)
         .into_iter()
         .map(|item| json!({ "id": item.id, "sku": item.sku, "name": item.name, "price": item.price, "qty": item.qty }))
         .collect();
