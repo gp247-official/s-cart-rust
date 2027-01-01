@@ -174,6 +174,7 @@ async fn the_form_and_the_api_count_the_same_tries(app: Application) {
 #[laravel::test(app = with_small_limit)]
 async fn the_limit_counts_accounts_not_addresses(app: Application) {
     app.freeze_time();
+    app.freeze_time();
     for name in ["ada", "bob"] {
         support::staff(name).await;
     }
@@ -211,6 +212,7 @@ async fn the_limit_counts_accounts_not_addresses(app: Application) {
 /// A made-up token opens no count of its own: the address pays for it.
 #[laravel::test(app = with_small_limit)]
 async fn made_up_tokens_are_counted_by_address(app: Application) {
+    app.freeze_time();
     app.freeze_time();
     open_admin_api().await;
     let guess = async |n: u32| {

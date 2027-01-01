@@ -29,6 +29,31 @@ pub fn field_change(field: &str, old: &str, new: &str) -> String {
     )
 }
 
+/// `line` of a change made through `source`, blank for the screens, with what was said about it.
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-order-status
+pub fn through(mut line: String, source: &str, remark: &str) -> String {
+    if !source.is_empty() {
+        line.push_str(&format!(" ({})", escape_html(source)));
+    }
+    if !remark.is_empty() {
+        line.push_str(&format!(" — {}", escape_html(remark)));
+    }
+    line
+}
+
+/// A note, shown as it was typed, with where it came from.
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-order-note
+pub fn note(text: &str, source: &str) -> String {
+    let text = escape_html(text).replace('\n', "<br>\n");
+    if source.is_empty() {
+        text
+    } else {
+        format!("[{}] {text}", escape_html(source))
+    }
+}
+
 /// One changed property of a line: label, old value, new value.
 pub type LineChange<'a> = (&'a str, String, String);
 

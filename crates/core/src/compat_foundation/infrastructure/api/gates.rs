@@ -2,6 +2,7 @@
 // @aidlc-unit compat-foundation
 // @aidlc-story US-CMP-api-admin-switch
 // @aidlc-story US-CMP-api-throttle-per-account
+// @aidlc-story US-api-sync-write-throttle
 // @aidlc-story US-CMP-api-connection-key-hashing
 // @aidlc-story US-CMP-api-deprecation-policy
 // @aidlc-story US-CMP-api-public-cache-control
@@ -47,6 +48,7 @@ pub async fn api_switched_on(mut request: Request, next: Next, group: &'static s
 pub struct ApiRequests {
     strangers: MinuteCounter<String>,
     accounts: MinuteCounter<String>,
+    writes: MinuteCounter<String>,
 }
 
 impl Default for ApiRequests {
@@ -54,6 +56,7 @@ impl Default for ApiRequests {
         Self {
             strangers: MinuteCounter::new(MAX_STRANGERS),
             accounts: MinuteCounter::new(usize::MAX),
+            writes: MinuteCounter::new(usize::MAX),
         }
     }
 }
@@ -87,6 +90,39 @@ pub async fn api_limit(request: Request, next: Next) -> laravel::Result<Response
         // A smaller limit of the route itself was told already.
         return Ok(answer);
     }
+    Ok(answer
+        .with_header("x-ratelimit-limit", limit.to_string())
+        .with_header("x-ratelimit-remaining", left.unwrap_or(0).to_string()))
+}
+
+/// Counts a change an administrator's account makes; what it reads passes. A tool caught in a loop does not hold up the site.
+///
+/// # Errors
+///
+/// `401` when nobody is signed in; past the limit the answer is `429`.
+///
+/// AI-DLC: unit api-sync · story US-api-sync-write-throttle
+#[middleware]
+pub async fn api_write_limit(request: Request, next: Next) -> laravel::Result<Response> {
+    if request.method().is_safe() {
+        return Ok(next.run(request).await);
+    }
+    let caller = request
+        .extension::<ApiCaller>()
+        .ok_or_else(|| ApiFailure::UNAUTHENTICATED.into_error())?;
+    let account = format!("{}:{}", caller.audience.as_str(), caller.owner_id);
+    let limit = laravel::config().section::<ApiConfig>().write_throttle.max(1);
+    let second = laravel::now().timestamp().as_second();
+    let left = laravel::resolve::<ApiRequests>()
+        .await?
+        .writes
+        .take(account, limit, second);
+    let answer = match left {
+        Some(_) => next.run(request).await,
+        None => ApiFailure::TOO_MANY
+            .into_response()
+            .with_header("retry-after", until_next_minute(second).to_string()),
+    };
     Ok(answer
         .with_header("x-ratelimit-limit", limit.to_string())
         .with_header("x-ratelimit-remaining", left.unwrap_or(0).to_string()))

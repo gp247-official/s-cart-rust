@@ -4,6 +4,7 @@
 // @aidlc-story US-CMP-jpy-default-currency
 // @aidlc-story US-admin-shell-server-info-gp247-versions
 
+pub mod api_admin_write;
 pub mod api_commerce;
 pub mod compat_foundation;
 pub mod install;
@@ -136,6 +137,7 @@ impl ServiceProvider for ShopServiceProvider {
         if config.routes_enabled {
             compat_foundation::infrastructure::api::register(app);
             api_commerce::infrastructure::provider::routes(app);
+            api_admin_write::infrastructure::provider::routes(app);
         }
         storefront::infrastructure::unpaid_jobs::register(app);
         api_commerce::infrastructure::provider::schedule(app);

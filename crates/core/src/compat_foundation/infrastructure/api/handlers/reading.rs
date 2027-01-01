@@ -158,23 +158,33 @@ pub async fn show<R: Readable, const ADMIN: bool>(
     Params(id): Params<String>,
     request: Request,
 ) -> laravel::Result<Json<Value>> {
+    Ok(Json(json!({ "data": detail::<R, ADMIN>(&request, &id).await? })))
+}
+
+/// The record `id` of `R` as `request`, which may also have changed it, gets it.
+///
+/// # Errors
+///
+/// As [`show`].
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-v2-contract
+pub async fn detail<R: Readable, const ADMIN: bool>(request: &Request, id: &str) -> laravel::Result<Value> {
     let view = View {
         admin: ADMIN,
         detail: true,
     };
-    let reader = reader::<R>(&request, view).await?;
+    let reader = reader::<R>(request, view).await?;
     // WHY: PostgreSQL refuses a text with this character, and no id has one.
     if id.contains('\0') {
         return Err(ApiFailure::NOT_FOUND.into_error());
     }
-    let row = R::rows(&reader).await?.filter(col("id").eq(id.as_str())).limit(1);
+    let row = R::rows(&reader).await?.filter(col("id").eq(id)).limit(1);
     let mut found = records(R::RESOURCE, &reader.query.selection, row, &reader.locale).await?;
     if found.is_empty() {
         return Err(ApiFailure::NOT_FOUND.into_error());
     }
     R::complete(&reader, &mut found).await?;
-    let record = found.into_iter().next().map(Record::into_json);
-    Ok(Json(json!({ "data": record })))
+    Ok(found.into_iter().next().map(Record::into_json).unwrap_or_default())
 }
 
 /// What `request` asks for, by whom, in which store and language.

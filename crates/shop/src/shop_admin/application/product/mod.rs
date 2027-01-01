@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 pub mod duplicate;
+pub mod fields;
 pub mod read;
 pub mod remove;
 pub mod review;

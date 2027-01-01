@@ -10,6 +10,7 @@
 //! orders never wait on each other's rows. A caller that moves several products moves them in one call.
 // @aidlc-unit compat-foundation
 // @aidlc-story US-CMP-atomic-stock-movement
+// @aidlc-story US-api-admin-write-stock-delta
 // @aidlc-story US-CMP-stock-zero-not-for-sale
 // @aidlc-adr ADR-compat-foundation-framework-first
 
@@ -44,7 +45,7 @@ pub struct StockMove {
     pub stock: Decimal,
 }
 
-/// Orders took products out of stock or gave them back. A number an administrator typed is told by `StockChanged` instead.
+/// Orders took products out of stock or gave them back, or an outside system moved it. A number an administrator typed is told by `StockChanged` instead.
 ///
 /// AI-DLC: unit api-sync · story US-api-admin-write-shop-events
 #[derive(Debug, Clone, Event)]
@@ -177,6 +178,109 @@ pub async fn return_stock_of(lines: &[(String, Decimal)]) -> laravel::Result<usi
     announce(&mut tx, moves).await?;
     tx.commit().await?;
     Ok(moved.rows.len())
+}
+
+/// What an outside system tells about the stock of a product.
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-stock-delta
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StockCommand {
+    /// Goods came in, or went out when below zero.
+    Add(Decimal),
+    /// This many were counted.
+    Set(Decimal),
+}
+
+/// Why a stock stays as it is.
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-stock-delta
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StockRefusal {
+    /// The product is not there.
+    Gone,
+    /// It is assembled: its stock comes from its components.
+    Components,
+    /// A group lists other products and has no stock.
+    Group,
+    /// Less would be left than nothing, which is refused also where the shop sells beyond its stock.
+    Negative,
+}
+
+/// Carries out `commands` — a product and what to do with its stock — and returns the stock of each afterwards, in the order given.
+/// One that is refused changes nothing and stops no other. The products are taken in id order, as orders take them, so a list and
+/// an order never wait for each other. How many were sold stays as it is: these are no sales.
+///
+/// # Errors
+///
+/// Database failures (nothing is changed then).
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-stock-batch
+pub async fn command_stock(commands: &[(String, StockCommand)]) -> laravel::Result<Vec<Result<Decimal, StockRefusal>>> {
+    let mut turns: Vec<usize> = (0..commands.len()).collect();
+    turns.sort_by(|one, other| commands[*one].0.cmp(&commands[*other].0));
+    let mut tx = db::begin().await?;
+    let mut results = vec![Err(StockRefusal::Gone); commands.len()];
+    let mut moves = Vec::new();
+    for turn in turns {
+        let (id, command) = &commands[turn];
+        results[turn] = match command_row(&mut tx, id, command).await? {
+            Ok(moved) => {
+                let stock = moved.stock.clone();
+                if moved.delta != Decimal::from(0) {
+                    moves.push(moved);
+                }
+                Ok(stock)
+            }
+            Err(refusal) => Err(refusal),
+        };
+    }
+    if !moves.is_empty() {
+        announce(&mut tx, moves).await?;
+    }
+    tx.commit().await?;
+    Ok(results)
+}
+
+/// Carries out `command` on product `id` with one conditional statement: nothing that happens in the same moment is lost.
+async fn command_row(
+    tx: &mut Transaction<'_>,
+    id: &str,
+    command: &StockCommand,
+) -> laravel::Result<Result<StockMove, StockRefusal>> {
+    const BUILD: i16 = ProductKind::Build as i16;
+    const GROUP: i16 = ProductKind::Group as i16;
+    let (adds, amount) = match command {
+        StockCommand::Add(amount) => (true, amount),
+        StockCommand::Set(amount) => (false, amount),
+    };
+    let rows: Vec<(Decimal, Decimal, Option<String>)> = db::query!(
+        tx,
+        "UPDATE gp247_shop_product p
+         SET stock = CASE WHEN {adds} THEN was.stock + {amount} ELSE {amount} END,
+             updated_at = (clock_timestamp() AT TIME ZONE 'UTC')::timestamp(0)
+         FROM (SELECT id, COALESCE(stock, 0) AS stock FROM gp247_shop_product WHERE id = {id} FOR UPDATE) was
+         WHERE p.id = was.id AND COALESCE(p.kind, 0) NOT IN ({BUILD}, {GROUP}) AND (NOT {adds} OR was.stock + {amount} >= 0)
+         RETURNING p.stock, p.stock - was.stock, p.store_id"
+    )
+    .select_as()
+    .await?;
+    if let Some((stock, delta, store_id)) = rows.into_iter().next() {
+        return Ok(Ok(StockMove {
+            product_id: id.to_owned(),
+            store_id,
+            delta,
+            stock,
+        }));
+    }
+    let kind: Option<i16> = db::query!(tx, "SELECT COALESCE(kind, 0) FROM gp247_shop_product WHERE id = {id}")
+        .scalar()
+        .await?;
+    Ok(Err(match kind {
+        None => StockRefusal::Gone,
+        Some(BUILD) => StockRefusal::Components,
+        Some(GROUP) => StockRefusal::Group,
+        Some(_) => StockRefusal::Negative,
+    }))
 }
 
 /// Rows a movement touches.

@@ -4,6 +4,7 @@
 // @aidlc-story US-LW-checkout-idempotency
 // @aidlc-story US-LW-006
 // @aidlc-story US-api-commerce-place-order
+// @aidlc-story US-api-admin-write-stock-batch
 // @aidlc-adr ADR-storefront-place-order-web
 
 mod support;
@@ -27,6 +28,7 @@ use support::checkout::{
     requests, stock,
 };
 use support::customer::customer;
+use support::erp::Erp;
 use support::storefront::{ROOT, product_with};
 
 /// The checkout application on the database for competing requests.
@@ -611,4 +613,81 @@ async fn two_hundred_shoppers(app: Application) {
         p95 <= std::time::Duration::from_millis(500),
         "P95 of a press {p95:?} is above 500 ms"
     );
+}
+
+/// Many warehouse tools and shoppers move the stock of the same products in the same moment: every receipt counts once, every sale
+/// counts, and nobody waits for the other for ever.
+#[laravel::test(app = create)]
+async fn receipts_and_orders_of_one_moment_all_count(app: Application) {
+    let _turn = ConcurrentDatabase::ready(&app).await;
+    checkout_ready().await;
+    let mug = product_with(ROOT, &unique("mug"), "Mug", "5", "", 100).await;
+    let hat = product_with(ROOT, &unique("hat"), "Hat", "9", "", 100).await;
+    let name = unique("erp");
+    support::admin::admin(&name, Some("administrator")).await;
+    let erp = Erp::of(&app, &name).await;
+    let mut shoppers = Vec::new();
+    for _ in 0..10 {
+        let mut browser = Browser::new(&app);
+        browser.add(&mug, "1").await;
+        browser.add(&hat, "1").await;
+        let confirmed = browser.confirm(CASH).await;
+        shoppers.push((browser, confirmed));
+    }
+    let list = |turn: usize| {
+        let (one, other) = if turn.is_multiple_of(2) {
+            (&mug, &hat)
+        } else {
+            (&hat, &mug)
+        };
+        serde_json::json!({ "items": [{ "id": one, "delta": 3 }, { "id": other, "delta": 2 }] })
+    };
+    let run = laravel::str::ulid().to_string();
+    let receipts: Vec<_> = (0..20)
+        .map(|turn| {
+            // Every receipt is sent twice, as a tool does that got no answer.
+            let (erp, key, list) = (erp.clone(), format!("receipt-{run}-{}", turn / 2), list(turn / 2));
+            laravel::task::spawn(async move {
+                let answer = erp.send("POST", "/stock/batch", Some(&key), list).await;
+                answer.status().as_u16()
+            })
+        })
+        .collect();
+    let answers = press_together(shoppers).await;
+    let mut told = Vec::new();
+    for receipt in receipts {
+        told.push(receipt.await.expect("the request ran"));
+    }
+    let (mugs, hats) = (stock(&mug).await, stock(&hat).await);
+    remove(&[&mug, &hat]).await;
+    remove_account(&name).await;
+    assert!(answers.iter().all(|to| to.starts_with("/order-success")), "{answers:?}");
+    assert!(told.iter().all(|status| matches!(status, 200 | 409)), "{told:?}");
+    // Ten receipts of 3 and 2 in turn, less ten sales of one.
+    assert_eq!((mugs, hats), ((d("115"), d("10")), (d("115"), d("10"))));
+}
+
+/// Removes the account of a tool and the answers kept for it.
+async fn remove_account(name: &str) {
+    let id: String = db::query!("SELECT id FROM gp247_admin_user WHERE username = {name}")
+        .scalar()
+        .await
+        .expect("read")
+        .expect("the account");
+    let scope = format!("admin:{id}");
+    db::query!("DELETE FROM gp247_api_idempotency WHERE scope = {scope}")
+        .delete()
+        .await
+        .expect("answers");
+    for statement in [
+        ("gp247_admin_role_user", "user_id"),
+        ("gp247_api_session", "tokenable_id"),
+        ("gp247_admin_user", "id"),
+    ] {
+        db::table(statement.0)
+            .filter(col(statement.1).eq(id.clone()))
+            .delete()
+            .await
+            .expect("the account of the run");
+    }
 }

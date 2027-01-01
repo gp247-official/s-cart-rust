@@ -11,6 +11,7 @@ pub mod buyer;
 pub mod catalog;
 pub mod checkout;
 pub mod customer;
+pub mod erp;
 pub mod external;
 pub mod log;
 pub mod order;

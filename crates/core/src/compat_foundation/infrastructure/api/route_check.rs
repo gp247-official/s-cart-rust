@@ -10,7 +10,7 @@ use laravel::routing::{RouteInfo, RouteTable};
 
 use super::admin_gate::{api_administrator, api_screen_permission};
 use super::errors::is_api_path;
-use super::gates::{api_known_application, api_limit, api_signed_in, api_switched_on};
+use super::gates::{api_known_application, api_limit, api_signed_in, api_switched_on, api_write_limit};
 use super::mount::{API_PREFIX, CORE_PREFIX, FRONT_PREFIX};
 use crate::api_sync::infrastructure::event_gate::api_event_reader;
 
@@ -72,6 +72,7 @@ fn required(uri: &str) -> Vec<&'static str> {
         gates.push(type_name::<api_event_reader>());
     } else if !OWN_ACCOUNT.contains(&rest) {
         gates.push(type_name::<api_screen_permission>());
+        gates.push(type_name::<api_write_limit>());
     }
     gates
 }
@@ -88,8 +89,8 @@ mod tests {
         assert_eq!(required("/api/v2/front/member/address/{id}").len(), 4);
         assert_eq!(required("/api/v2/core/login").len(), 3);
         assert_eq!(required("/api/v2/core/info").len(), 4);
-        assert_eq!(required("/api/v2/core/order/list").len(), 5);
-        assert_eq!(required("/api/v2/core/loginx").len(), 5);
+        assert_eq!(required("/api/v2/core/order/list").len(), 6);
+        assert_eq!(required("/api/v2/core/loginx").len(), 6);
         assert!(required("/api/v2/core/events").contains(&type_name::<api_event_reader>()));
         assert!(required("/api/v2/core/events/x").contains(&type_name::<api_screen_permission>()));
     }

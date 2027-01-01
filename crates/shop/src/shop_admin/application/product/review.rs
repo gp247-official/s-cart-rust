@@ -443,8 +443,20 @@ fn review_group(input: &ProductInput, kind: Option<ProductKind>, problems: &mut 
     )
 }
 
+/// Whether product `id` has a promotion, running or to come, that is no reduction of `price`.
+pub(super) async fn promoted_from(id: &str, price: &Decimal) -> laravel::Result<bool> {
+    let found = db::query!(
+        "SELECT 1 FROM gp247_shop_product_promotion
+         WHERE product_id = {id} AND status_promotion = 1 AND price_promotion >= {price}
+           AND (date_end IS NULL OR date_end >= (now() AT TIME ZONE 'UTC')::date) LIMIT 1"
+    )
+    .scalar::<i32>()
+    .await?;
+    Ok(found.is_some())
+}
+
 /// A promotion that is no reduction (S-Cart PHP `ProductWriter::promotionRules`).
-const PROMOTION_PRICE_INVALID: CatalogRule = CatalogRule::Explained {
+pub(super) const PROMOTION_PRICE_INVALID: CatalogRule = CatalogRule::Explained {
     key: "admin.product.promotion_price_invalid",
     count: None,
 };
@@ -528,14 +540,7 @@ pub async fn review_references(
     }
     if let (None, Some(price), Some(id)) = (&product.promotion, &product.price, id) {
         // WHY: promotions switched off are not on the form but still sell; a lower price must not end up above them.
-        let promoted = db::query!(
-            "SELECT 1 FROM gp247_shop_product_promotion
-             WHERE product_id = {id} AND status_promotion = 1 AND price_promotion >= {price}
-               AND (date_end IS NULL OR date_end >= (now() AT TIME ZONE 'UTC')::date) LIMIT 1"
-        )
-        .scalar::<i32>()
-        .await?;
-        if promoted.is_some() {
+        if promoted_from(id, price).await? {
             problems.add("price", PROMOTION_PRICE_INVALID);
         }
     }

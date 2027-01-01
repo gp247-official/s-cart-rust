@@ -3,7 +3,7 @@
     "info": {
         "title": "S-Cart Rust REST API v2",
         "version": "1.0.0-beta.1",
-        "description": "What applications read from a shop and order in it, and how administrators sign in. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
+        "description": "What applications read from a shop and order in it, and what administrators and their tools read and change. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
     },
     "servers": [
         {
@@ -35,7 +35,7 @@
         },
         {
             "name": "Front · Sign-in & sessions",
-            "description": "Customer sign-in, token refresh, two-step sign-in and the list of signed-in devices."
+            "description": "Customer sign-in, token refresh and the list of signed-in devices."
         },
         {
             "name": "Front · Customer account",
@@ -55,11 +55,15 @@
         },
         {
             "name": "Admin · Sign-in & sessions",
-            "description": "Administrator sign-in, token refresh, two-step sign-in, own account and signed-in devices."
+            "description": "Administrator sign-in, token refresh, own account and signed-in devices."
         },
         {
             "name": "Admin · Catalog",
             "description": "Products, categories, brands and suppliers as the admin screens show them; product changes."
+        },
+        {
+            "name": "Admin · Stock",
+            "description": "Stock changes for one product or many at once (warehouse / ERP sync)."
         },
         {
             "name": "Admin · Content",
@@ -1275,6 +1279,161 @@
                 "x-gp247-screen": "customer"
             }
         },
+        "/api/v2/core/customer/{id}": {
+            "patch": {
+                "tags": ["Admin · Customers"],
+                "summary": "Lock or unlock a customer",
+                "description": "Sets the status of a customer of the admin's store: 0 locks the account at once (API and storefront), 1 unlocks it. Any other field is refused with 422. Answers the customer with admin-only fields. Idempotency-Key optional.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "description": "Optional; 8-255 printable characters (e.g. a UUID). A retry with the same key and body answers the first result",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminCustomerUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Customer",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: malformed Idempotency-Key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Customers screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or a customer of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: status missing, status not 0 or 1, or another field sent (e.g. email, first_name)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminCustomerUpdate",
+                "x-gp247-error-codes": [
+                    "not_found",
+                    "validation_failed",
+                    "forbidden",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress"
+                ],
+                "x-gp247-screen": "customer"
+            }
+        },
         "/api/v2/core/events": {
             "get": {
                 "tags": ["Admin · Sync"],
@@ -1951,6 +2110,475 @@
                 "x-gp247-screen": "order"
             }
         },
+        "/api/v2/core/order/{id}/notes": {
+            "post": {
+                "tags": ["Admin · Orders"],
+                "summary": "Add an order note",
+                "description": "Adds a note (up to 1000 characters) to the order history, marked as written through the API. Answers the order. Idempotency-Key optional.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "description": "Optional; 8-255 printable characters (e.g. a UUID). A retry with the same key and body answers the first result",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminOrderNotesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Order",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: malformed Idempotency-Key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Orders screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or an order of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: content missing or longer than 1000 characters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminOrderNotes",
+                "x-gp247-error-codes": [
+                    "not_found",
+                    "validation_failed",
+                    "forbidden",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress"
+                ],
+                "x-gp247-screen": "order"
+            }
+        },
+        "/api/v2/core/order/{id}/shipping": {
+            "post": {
+                "tags": ["Admin · Orders"],
+                "summary": "Set shipping status or tracking",
+                "description": "Sets the shipping status and/or records a tracking number (and URL) as the order's manual shipment. The payment status cannot be written here. Answers the updated order. Idempotency-Key optional. The status and the number are written together or not at all. The number the order has already changes nothing, unless it comes with another address.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "description": "Optional; 8-255 printable characters (e.g. a UUID). A retry with the same key and body answers the first result",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminOrderShippingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Order",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: malformed Idempotency-Key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Orders screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or an order of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "admin.shipment.order_locked (the order is closed), admin.shipment.active_exists (a carrier has it), tracking_taken (number of another order); idempotency_key_reused, idempotency_in_progress",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: neither shipping_status nor tracking_number, unknown shipping status, tracking_url without tracking_number or not http(s), payment_status sent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminOrderShipping",
+                "x-gp247-error-codes": [
+                    "not_found",
+                    "validation_failed",
+                    "forbidden",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress",
+                    "admin.shipment.order_locked",
+                    "admin.shipment.active_exists",
+                    "tracking_taken"
+                ],
+                "x-gp247-screen": "order"
+            }
+        },
+        "/api/v2/core/order/{id}/status": {
+            "post": {
+                "tags": ["Admin · Orders"],
+                "summary": "Change order status",
+                "description": "Sets the order status exactly as the admin order screen does: cancelling returns stock, re-opening a cancelled order takes it back (refused with 409 when stock is short) and a history line is written. Answers the order as order/detail does. An Idempotency-Key header is optional; a retry with the same key replays the first answer.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "description": "Optional; 8-255 printable characters (e.g. a UUID). A retry with the same key and body answers the first result",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminOrderStatusRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Order",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: malformed Idempotency-Key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Orders screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or an order of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Reopening refused, code = reason (e.g. admin.order.reopen_blocked_stock: not enough stock); idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: unknown status",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminOrderStatus",
+                "x-gp247-error-codes": [
+                    "not_found",
+                    "validation_failed",
+                    "forbidden",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress",
+                    "admin.order.reopen_blocked_stock"
+                ],
+                "x-gp247-screen": "order"
+            }
+        },
         "/api/v2/core/page/detail/{id}": {
             "get": {
                 "tags": ["Admin · Content"],
@@ -2565,6 +3193,319 @@
                 "x-gp247-screen": "product"
             }
         },
+        "/api/v2/core/product/{id}": {
+            "patch": {
+                "tags": ["Admin · Catalog"],
+                "summary": "Update product price, cost, status",
+                "description": "Changes the selling price, cost price and/or status (0 or 1) of a product of the admin's store. Any other field, or a price field the store turned off in product settings, is refused with 422. Answers the full admin product. Idempotency-Key optional.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "description": "Optional; 8-255 printable characters (e.g. a UUID). A retry with the same key and body answers the first result",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminProductUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Product",
+                                            "description": "The record."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: malformed Idempotency-Key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Products screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or a product of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: empty body, another field (e.g. sku, stock), a field turned off in the product settings, a negative price / cost, status not 0 or 1, null, a price no higher than a promotion the product has, a price or cost of a group",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminProductUpdate",
+                "x-gp247-error-codes": [
+                    "not_found",
+                    "validation_failed",
+                    "forbidden",
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress"
+                ],
+                "x-gp247-screen": "product"
+            }
+        },
+        "/api/v2/core/product/{id}/stock": {
+            "post": {
+                "tags": ["Admin · Stock"],
+                "summary": "Move or set product stock",
+                "description": "Receives or issues goods with delta (positive or negative), or overwrites the stock after a count with set (administrators only). Stock never goes below zero and the sold counter is untouched; build products are refused. An Idempotency-Key header is required so a retry never moves stock twice.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Id of the record (UUID)."
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "Required; 8-255 printable characters (e.g. a UUID). A retry with the same key and body moves the stock once and answers the first result (header Idempotent-Replayed: true)",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminProductStockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminProductStockResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: Idempotency-Key missing or malformed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Products screen, or sent set without the administrator role",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or a product of another store",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: both or neither of delta / set, delta 0, a decimal while decimal quantities are off, set below 0; stock_would_be_negative: the issue would take the stock below zero (nothing moves); stock_managed_by_components: a build product; group_has_no_stock: a group, which only lists other products",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminProductStock",
+                "x-gp247-error-codes": [
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress",
+                    "validation_failed",
+                    "not_found",
+                    "forbidden",
+                    "stock_managed_by_components",
+                    "stock_would_be_negative",
+                    "group_has_no_stock"
+                ],
+                "x-gp247-screen": "product"
+            }
+        },
         "/api/v2/core/refresh": {
             "post": {
                 "tags": ["Admin · Sign-in & sessions"],
@@ -2783,6 +3724,141 @@
                 "operationId": "adminSessionsDelete",
                 "description": "Signs one of the admin's own sessions out (its access and refresh token). Another owner's session id answers 404.",
                 "x-gp247-error-codes": ["not_found", "password_change_required"]
+            }
+        },
+        "/api/v2/core/stock/batch": {
+            "post": {
+                "tags": ["Admin · Stock"],
+                "summary": "Move stock of many products",
+                "description": "Applies 1 to 100 stock lines, each naming a product by id or SKU with delta or set. Each line gets its own result and a bad line never stops the others; the answer is 200 even when some lines fail. Idempotency-Key required. Codes of a line: not_found, sku_not_found, sku_ambiguous, forbidden (set without the administrator role), invalid_quantity (a fraction where the store counts in whole numbers), stock_would_be_negative, stock_managed_by_components, group_has_no_stock.",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "Required; 8-255 printable characters (e.g. a UUID). A retry with the same key and body moves the stock once and answers the first result (header Idempotent-Replayed: true)",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminStockBatchRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminStockBatchResult",
+                                            "description": "Result of the call."
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "description": "true when the answer is the one of an earlier request with this key: nothing was done this time.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "code idempotency_key_required: Idempotency-Key missing or malformed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The admin lacks the change permission on the admin Products screen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "idempotency_key_reused (same key, another request), idempotency_in_progress (same key still being processed)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "validation_failed: items missing, empty or longer than 100 lines, or a malformed line; nothing applied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "More than 300 writes in a minute by this account (GP247_API_WRITE_THROTTLE); see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": [],
+                        "apiConnection": [],
+                        "apiKey": []
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "operationId": "adminStockBatch",
+                "x-gp247-error-codes": [
+                    "idempotency_key_required",
+                    "idempotency_key_reused",
+                    "idempotency_in_progress",
+                    "validation_failed",
+                    "forbidden"
+                ],
+                "x-gp247-screen": "product"
             }
         },
         "/api/v2/core/supplier/detail/{id}": {
@@ -7524,7 +8600,15 @@
                             "idempotency_key_required",
                             "idempotency_key_reused",
                             "api_checkout_disabled",
-                            "order_not_cancellable"
+                            "order_not_cancellable",
+                            "idempotency_in_progress",
+                            "stock_would_be_negative",
+                            "stock_managed_by_components",
+                            "group_has_no_stock",
+                            "tracking_taken",
+                            "admin.order.reopen_blocked_stock",
+                            "admin.shipment.order_locked",
+                            "admin.shipment.active_exists"
                         ],
                         "description": "Machine-readable error code; branch on this, not on msg."
                     },
@@ -7566,6 +8650,10 @@
                         "maxLength": 100,
                         "description": "Shown in the sessions list"
                     }
+                },
+                "example": {
+                    "email": "customer@example.com",
+                    "password": "your-password"
                 }
             },
             "AdminLoginV2": {
@@ -7593,6 +8681,10 @@
                         "maxLength": 100,
                         "description": "Shown in the sessions list"
                     }
+                },
+                "example": {
+                    "username": "admin",
+                    "password": "your-password"
                 }
             },
             "RefreshRequest": {
@@ -7603,6 +8695,9 @@
                         "type": "string",
                         "description": "Refresh token from login or from the previous refresh; each one works once."
                     }
+                },
+                "example": {
+                    "refresh_token": "<refresh-token>"
                 }
             },
             "Register": {
@@ -7641,6 +8736,12 @@
                         "additionalProperties": true,
                         "description": "The shop's custom fields by code, e.g. {\"size\": \"M\"}; a list for a field with several choices. An optional one that is not sent keeps its answer. Errors are named fields.<code>."
                     }
+                },
+                "example": {
+                    "first_name": "An",
+                    "email": "customer@example.com",
+                    "password": "your-password",
+                    "password_confirmation": "your-password"
                 }
             },
             "ForgotPassword": {
@@ -7653,7 +8754,10 @@
                         "description": "Email of the account; the answer is the same whether it exists or not."
                     }
                 },
-                "additionalProperties": true
+                "additionalProperties": true,
+                "example": {
+                    "email": "customer@example.com"
+                }
             },
             "ResetPassword": {
                 "type": "object",
@@ -7676,6 +8780,12 @@
                         "type": "string",
                         "description": "The same password again."
                     }
+                },
+                "example": {
+                    "email": "customer@example.com",
+                    "token": "<token-from-the-e-mail>",
+                    "password": "new-password",
+                    "password_confirmation": "new-password"
                 }
             },
             "Profile": {
@@ -7692,6 +8802,9 @@
                         "additionalProperties": true,
                         "description": "The shop's custom fields by code, e.g. {\"size\": \"M\"}; a list for a field with several choices. An optional one that is not sent keeps its answer. Errors are named fields.<code>."
                     }
+                },
+                "example": {
+                    "first_name": "An"
                 }
             },
             "ChangePassword": {
@@ -7710,6 +8823,11 @@
                         "type": "string",
                         "description": "The same password again."
                     }
+                },
+                "example": {
+                    "password_old": "old-password",
+                    "password": "new-password",
+                    "password_confirmation": "new-password"
                 }
             },
             "Address": {
@@ -7730,6 +8848,11 @@
                         "type": "boolean",
                         "description": "Make it the default address."
                     }
+                },
+                "example": {
+                    "first_name": "An",
+                    "address1": "12 Nguyen Hue",
+                    "default": true
                 }
             },
             "Product": {
@@ -9717,6 +10840,41 @@
                     }
                 }
             },
+            "StockBatchResult": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Product id (the id sent, or the id found by SKU).",
+                        "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+                    },
+                    "sku": {
+                        "type": "string",
+                        "description": "Only when the line named the product by SKU.",
+                        "example": "TSHIRT-RED-M"
+                    },
+                    "ok": {
+                        "type": "boolean",
+                        "description": "Whether this line was applied.",
+                        "example": true
+                    },
+                    "stock": {
+                        "type": "number",
+                        "description": "Stock after the move (when ok).",
+                        "example": 15
+                    },
+                    "code": {
+                        "type": "string",
+                        "description": "When not ok: not_found, sku_not_found, sku_ambiguous, forbidden, stock_managed_by_components, stock_would_be_negative.",
+                        "example": "stock_would_be_negative"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "description": "When not ok: human-readable reason.",
+                        "example": "Not enough stock to issue this quantity"
+                    }
+                }
+            },
             "ListMeta": {
                 "type": "object",
                 "properties": {
@@ -9816,6 +10974,22 @@
                     }
                 }
             },
+            "AdminCustomerUpdateRequest": {
+                "type": "object",
+                "description": "Only status; nothing else",
+                "required": ["status"],
+                "additionalProperties": false,
+                "properties": {
+                    "status": {
+                        "type": "integer",
+                        "enum": [0, 1],
+                        "description": "0 = lock, 1 = unlock"
+                    }
+                },
+                "example": {
+                    "status": 0
+                }
+            },
             "AdminLogoutResult": {
                 "type": "object",
                 "properties": {
@@ -9823,6 +10997,231 @@
                         "type": "boolean",
                         "description": "Always true.",
                         "example": true
+                    }
+                }
+            },
+            "AdminOrderStatusRequest": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                    "status": {
+                        "type": "integer",
+                        "description": "Id of one of the site's order statuses. Cancelling returns stock to inventory, reopening takes it back; a finished or cancelled order can be reopened. The current status answers 200 and writes nothing"
+                    }
+                },
+                "example": {
+                    "status": 2
+                }
+            },
+            "AdminOrderShippingRequest": {
+                "type": "object",
+                "description": "At least one of shipping_status / tracking_number. payment_status is refused (422): it follows the order's payments",
+                "properties": {
+                    "shipping_status": {
+                        "type": "integer",
+                        "description": "Id of one of the site's shipping statuses; a change adds an order history line"
+                    },
+                    "tracking_number": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "description": "Kept as the order's manual shipment (one per order; another number updates it), shown on the admin order screen"
+                    },
+                    "tracking_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500,
+                        "description": "http(s) address; needs tracking_number"
+                    }
+                },
+                "example": {
+                    "shipping_status": 2,
+                    "tracking_number": "VN123456789",
+                    "tracking_url": "https://carrier.example/VN123456789"
+                }
+            },
+            "AdminOrderNotesRequest": {
+                "type": "object",
+                "required": ["content"],
+                "properties": {
+                    "content": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000,
+                        "description": "Saved with the author and the label [API]; shown as plain text (markup escaped)"
+                    }
+                },
+                "example": {
+                    "content": "Customer asked for delivery after 5 pm"
+                }
+            },
+            "AdminProductUpdateRequest": {
+                "type": "object",
+                "description": "At least one of price / cost / status; nothing else",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                    "price": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Selling price; refused (422) when the store turned the price field off"
+                    },
+                    "cost": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Cost price; refused (422) when the store turned the cost field off"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "enum": [0, 1],
+                        "description": "1 = on sale, 0 = hidden."
+                    }
+                },
+                "example": {
+                    "price": 199000,
+                    "status": 1
+                }
+            },
+            "AdminProductStockRequest": {
+                "type": "object",
+                "description": "Exactly one of delta / set (both or neither: 422 validation_failed)",
+                "oneOf": [
+                    {
+                        "required": ["delta"]
+                    },
+                    {
+                        "required": ["set"]
+                    }
+                ],
+                "properties": {
+                    "delta": {
+                        "type": "number",
+                        "not": {
+                            "const": 0
+                        },
+                        "description": "Receive (+) or issue (-) goods, not 0; whole numbers unless decimal quantities are allowed in the product settings. Atomic: an order placed at the same moment loses nothing. Never below zero (422 stock_would_be_negative, nothing moves). The sold counter is not touched"
+                    },
+                    "set": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Set the stock outright after a stock count; administrator role only (others: 403)"
+                    }
+                },
+                "example": {
+                    "delta": 20
+                }
+            },
+            "AdminProductStockResult": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Product id.",
+                        "example": "9f0c2a3e-6b1d-4c5e-8a7f-2d3b4c5d6e7f"
+                    },
+                    "sku": {
+                        "type": "string",
+                        "description": "Product SKU.",
+                        "example": "TSHIRT-RED-M"
+                    },
+                    "stock": {
+                        "type": "number",
+                        "description": "Stock after the move (whole number when it has no decimals).",
+                        "example": 15
+                    }
+                }
+            },
+            "AdminStockBatchRequest": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "More than 100 lines or a malformed line: 422, nothing applied",
+                        "items": {
+                            "type": "object",
+                            "description": "id or sku (not both), and exactly one of delta / set",
+                            "allOf": [
+                                {
+                                    "oneOf": [
+                                        {
+                                            "required": ["id"]
+                                        },
+                                        {
+                                            "required": ["sku"]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "oneOf": [
+                                        {
+                                            "required": ["delta"]
+                                        },
+                                        {
+                                            "required": ["set"]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                },
+                                "sku": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                },
+                                "delta": {
+                                    "type": "number",
+                                    "not": {
+                                        "const": 0
+                                    },
+                                    "description": "Receive (+) or issue (-) goods, not 0; whole numbers unless decimal quantities are allowed in the product settings. Atomic: an order placed at the same moment loses nothing. Never below zero (422 stock_would_be_negative, nothing moves). The sold counter is not touched"
+                                },
+                                "set": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Set the stock outright after a stock count; administrator role only (others: 403)"
+                                }
+                            }
+                        }
+                    }
+                },
+                "example": {
+                    "items": [
+                        {
+                            "sku": "TSHIRT-01",
+                            "delta": 20
+                        },
+                        {
+                            "sku": "TSHIRT-02",
+                            "delta": -3
+                        }
+                    ]
+                }
+            },
+            "AdminStockBatchResult": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StockBatchResult"
+                        },
+                        "description": "One result per line, in request order.",
+                        "example": []
+                    },
+                    "ok": {
+                        "type": "integer",
+                        "description": "Lines applied.",
+                        "example": 9
+                    },
+                    "failed": {
+                        "type": "integer",
+                        "description": "Lines refused.",
+                        "example": 1
                     }
                 }
             },
@@ -9995,6 +11394,10 @@
                         },
                         "description": "One value of every attribute group of the product: {group_id: value}, as attributes of the product lists them."
                     }
+                },
+                "example": {
+                    "product_id": "PRD-123",
+                    "qty": 2
                 }
             },
             "FrontCartItemsUpdateRequest": {
@@ -10005,6 +11408,9 @@
                         "type": "number",
                         "description": "New quantity of the line."
                     }
+                },
+                "example": {
+                    "qty": 3
                 }
             },
             "FrontCheckoutAddressUpdateRequest": {
@@ -10082,6 +11488,15 @@
                         "type": "boolean",
                         "description": "Signed-in customer: also save it to the address book."
                     }
+                },
+                "example": {
+                    "first_name": "An",
+                    "last_name": "Nguyen",
+                    "email": "customer@example.com",
+                    "phone": "0901234567",
+                    "country": "VN",
+                    "city": "Ho Chi Minh",
+                    "address1": "12 Nguyen Hue"
                 }
             },
             "FrontCheckoutShippingMethodsResult": {
@@ -10119,6 +11534,9 @@
                         "type": "string",
                         "description": "Id of a delivery option from checkout/shipping-methods."
                     }
+                },
+                "example": {
+                    "rate_id": "ShippingStandard:standard"
                 }
             },
             "FrontCheckoutPaymentMethodsResult": {
@@ -10149,6 +11567,9 @@
                         "type": "string",
                         "description": "Key of a payment method from checkout/payment-methods."
                     }
+                },
+                "example": {
+                    "key": "CashPayment"
                 }
             },
             "FrontCheckoutPlaceRequest": {
@@ -10163,6 +11584,9 @@
                         "maxLength": 2048,
                         "description": "Where the payer goes after the gateway: an address below one the owner of the site listed (GP247_PAYMENT_RETURN_URLS). Any other is ignored, and the payer ends on the page of the site."
                     }
+                },
+                "example": {
+                    "return_url": "https://app.example.com/payment"
                 }
             },
             "FrontCheckoutPlaceResult": {

@@ -5,3 +5,4 @@ pub mod event_gate;
 pub mod events;
 pub mod provider;
 pub mod webhook_screen;
+pub mod writing;

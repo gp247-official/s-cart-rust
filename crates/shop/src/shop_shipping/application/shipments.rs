@@ -14,7 +14,7 @@ use gp247_core::kernel::store_id::StoreId;
 use gp247_core::plugin_manager::application::active::ActiveExtensions;
 use std::time::Duration;
 
-use laravel::db;
+use laravel::db::{self, Transaction};
 use laravel::numeric::Decimal;
 use laravel::time::ExactDuration;
 use serde::Serialize;
@@ -25,6 +25,7 @@ use super::items::{ProductLine, from_product, pieces_of};
 use super::providers::{CapabilitySet, ShippingProviderEntry, ShippingProviders, capabilities};
 use super::rate_service::exchange_rates;
 use super::settings::{StoreSettings, cod_methods, codes_from_meta};
+use crate::shop_admin::domain::order::history::through;
 use crate::shop_shipping::contract::{
     DocumentType, Money, Parcel, ProviderError, ShipmentField, ShipmentRef, ShipmentRequest, ShipmentStatus,
     ShippingAddress, ShippingDocument, ShippingItem, TrackingEvent,
@@ -916,53 +917,92 @@ pub async fn document(shipment: &Shipment, kind: DocumentType) -> Result<Shippin
     .map_err(ShipmentError::Carrier)
 }
 
-/// Records tracking written by hand (carrier `manual`): it counts as the active shipment and blocks booking. Refused
-/// for a closed order, an order shipping with a carrier, or a number already used by another order.
+/// Records tracking written by hand (carrier `manual`) through `source` (blank for the screens): it counts as the active shipment and
+/// blocks booking. Refused for a closed order, an order shipping with a carrier, or a number already used by another order — as they
+/// are while the order is held. The number the order has already changes nothing unless it comes with another address.
 ///
 /// # Errors
 ///
 /// [`ShipmentError`] for those refusals; database failures.
 ///
 /// AI-DLC: unit shop-shipping · story US-shop-shipping-shipment-lifecycle
-pub async fn record_manual(order: &OrderFacts, tracking: &str, url: &str, admin_id: &str) -> Result<(), ShipmentError> {
-    if order_locked(order.status) {
-        return Err(ShipmentError::OrderLocked);
+pub async fn record_manual(
+    order: &OrderFacts,
+    tracking: &str,
+    url: &str,
+    admin_id: &str,
+    source: &str,
+) -> Result<(), ShipmentError> {
+    let url = safe_tracking_url(url);
+    let content = through(format!("Tracking: {}", escape_html(tracking)), source, "");
+    let saved = db::transaction(async |tx| write_manual(tx, order, tracking, &url, admin_id, &content).await).await;
+    match saved {
+        Ok(outcome) => outcome,
+        // WHY: another order took the number between the look and the write.
+        Err(error) if db::is_unique_violation(&error) => Err(tracking_taken()),
+        Err(error) => Err(error.into()),
     }
-    if active(&order.id).await?.is_some_and(|s| s.plugin_key != MANUAL) {
-        return Err(ShipmentError::ActiveExists);
+}
+
+/// The refusal of a number another order has.
+fn tracking_taken() -> ShipmentError {
+    ShipmentError::Carrier(ProviderError::new("tracking_taken", ""))
+}
+
+/// [`record_manual`] inside its transaction.
+async fn write_manual(
+    tx: &mut Transaction<'_>,
+    order: &OrderFacts,
+    tracking: &str,
+    url: &str,
+    admin_id: &str,
+    content: &str,
+) -> laravel::Result<Result<(), ShipmentError>> {
+    let (order_id, store_id, currency) = (order.id.as_str(), order.store_id.as_str(), order.currency.as_str());
+    let status: Option<i32> = db::query!(
+        tx,
+        "SELECT status::int4 FROM gp247_shop_order WHERE id = {order_id} FOR UPDATE"
+    )
+    .scalar()
+    .await?;
+    let Some(status) = status else {
+        return Ok(Err(ShipmentError::NotFound));
+    };
+    if order_locked(status) {
+        return Ok(Err(ShipmentError::OrderLocked));
+    }
+    let current = active(order_id).await?;
+    if current.as_ref().is_some_and(|shipment| shipment.plugin_key != MANUAL) {
+        return Ok(Err(ShipmentError::ActiveExists));
     }
     if by_tracking(MANUAL, tracking)
         .await?
-        .is_some_and(|s| s.order_id != order.id)
+        .is_some_and(|other| other.order_id != order.id)
     {
-        return Err(ShipmentError::Carrier(ProviderError::new("tracking_taken", "")));
+        return Ok(Err(tracking_taken()));
     }
-    let (order_id, store_id, currency) = (order.id.as_str(), order.store_id.as_str(), order.currency.as_str());
-    let url = safe_tracking_url(url);
-    let content = format!("Tracking: {}", escape_html(tracking));
-    let id = laravel::str::uuid7().to_string();
-    db::transaction(async |tx| {
-        db::query!(tx, "SELECT id FROM gp247_shop_order WHERE id = {order_id} FOR UPDATE")
-            .select_as::<String>()
-            .await?;
-        let reused = db::query!(
+    if let Some(current) = current {
+        if current.tracking_number == tracking && (url.is_empty() || current.tracking_url == url) {
+            return Ok(Ok(()));
+        }
+        let id = current.id.as_str();
+        db::query!(
             tx,
-            "UPDATE gp247_shop_shipment SET tracking_number = {tracking}, tracking_url = {url}, updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0) WHERE id = (SELECT id FROM gp247_shop_shipment WHERE order_id = {order_id} AND plugin_key = 'manual' AND cancelled_at IS NULL ORDER BY created_at DESC LIMIT 1)"
+            "UPDATE gp247_shop_shipment SET tracking_number = {tracking}, tracking_url = {url}, updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0) WHERE id = {id}"
         )
         .update()
         .await?;
-        if reused == 0 {
-            db::query!(
-                tx,
-                "INSERT INTO gp247_shop_shipment (id, order_id, store_id, plugin_key, status, currency, tracking_number, tracking_url, created_at, updated_at) VALUES ({id}, {order_id}, {store_id}, 'manual', 'pending', {currency}, {tracking}, {url}, (now() AT TIME ZONE 'UTC')::timestamp(0), (now() AT TIME ZONE 'UTC')::timestamp(0))"
-            )
-            .insert()
-            .await?;
-        }
-        history(tx, order_id, &content, admin_id, order.status).await
-    })
-    .await?;
-    Ok(())
+    } else {
+        let id = laravel::str::uuid7().to_string();
+        db::query!(
+            tx,
+            "INSERT INTO gp247_shop_shipment (id, order_id, store_id, plugin_key, status, currency, tracking_number, tracking_url, created_at, updated_at) VALUES ({id}, {order_id}, {store_id}, 'manual', 'pending', {currency}, {tracking}, {url}, (now() AT TIME ZONE 'UTC')::timestamp(0), (now() AT TIME ZONE 'UTC')::timestamp(0))"
+        )
+        .insert()
+        .await?;
+    }
+    history(tx, order_id, content, admin_id, status).await?;
+    Ok(Ok(()))
 }
 
 #[cfg(test)]

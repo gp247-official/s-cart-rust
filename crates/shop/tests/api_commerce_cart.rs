@@ -458,6 +458,7 @@ async fn two_devices_never_overwrite_each_other_unseen(app: Application) {
 /// A shopper may look and change sixty times a minute, each for themselves.
 #[laravel::test(app = with_a_small_limit)]
 async fn one_shopper_cannot_hammer_a_cart(app: Application) {
+    app.freeze_time();
     customers_ready().await;
     let mut guest = Buyer::new(&app);
     for _ in 0..3 {

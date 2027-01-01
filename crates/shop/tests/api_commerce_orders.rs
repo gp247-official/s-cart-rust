@@ -543,6 +543,7 @@ async fn a_customer_orders_for_themselves(app: Application) {
 /// Ordering has its own, smaller limit, counted by network for guests: a new cart buys no new tries.
 #[laravel::test(app = with_a_small_limit)]
 async fn orders_come_at_a_human_pace(app: Application) {
+    app.freeze_time();
     let (guest, mug) = guest_with_mugs(&app, 1).await;
     for _ in 0..2 {
         assert_refused(&guest.place_with(KEY, json!({})).await, 422, "address_required");

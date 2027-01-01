@@ -54,7 +54,21 @@ pub struct CanView {
 ///
 /// AI-DLC: unit rbac · story US-rbac-handler-authorization
 pub async fn signed_in_administrator(auth: &Auth<AdminUser>) -> laravel::Result<bool> {
-    let access = AdminAccess::for_user(auth.user().await?.as_ref()).await?;
+    match auth.user().await? {
+        Some(user) => is_administrator(&user).await,
+        None => Ok(false),
+    }
+}
+
+/// Whether `user` holds the `administrator` role.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit rbac · story US-rbac-handler-authorization
+pub async fn is_administrator(user: &AdminUser) -> laravel::Result<bool> {
+    let access = AdminAccess::for_user(Some(user)).await?;
     Ok(access.can_view().is_some_and(|can| can.administrator))
 }
 

@@ -34,6 +34,10 @@ pub struct WriteContext {
     pub actor: Actor,
     /// The author works on the root store (may edit site-wide records such as tags).
     pub root: bool,
+    /// Where the change was made, for the history of an order; blank for the screens.
+    pub source: &'static str,
+    /// What was said about it there; blank for nothing.
+    pub remark: String,
 }
 
 impl WriteContext {
@@ -43,6 +47,21 @@ impl WriteContext {
             store,
             actor: Actor::Admin(admin_id.into()),
             root,
+            source: "",
+            remark: String::new(),
+        }
+    }
+
+    /// The same change, made through `source`.
+    pub fn through(self, source: &'static str) -> Self {
+        Self { source, ..self }
+    }
+
+    /// The same change, with `remark` about it.
+    pub fn saying(self, remark: impl Into<String>) -> Self {
+        Self {
+            remark: remark.into(),
+            ..self
         }
     }
 
@@ -52,6 +71,8 @@ impl WriteContext {
             store,
             actor: Actor::Shopper(customer_id),
             root: false,
+            source: "",
+            remark: String::new(),
         }
     }
 
@@ -61,6 +82,8 @@ impl WriteContext {
             root: true,
             store,
             actor: Actor::Import,
+            source: "",
+            remark: String::new(),
         }
     }
 }

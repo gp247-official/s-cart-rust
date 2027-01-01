@@ -331,7 +331,7 @@ async fn every_mounted_route_has_its_gates(app: Application) {
 #[laravel::test(app = with_a_hole)]
 async fn a_route_mounted_past_the_gates_is_found(app: Application) {
     let found = unguarded_api_routes(app.routes());
-    assert_eq!(found.len(), 5, "{found:?}");
+    assert_eq!(found.len(), 6, "{found:?}");
     assert!(
         found.iter().all(|line| line.contains("/api/v2/core/secrets")),
         "{found:?}"

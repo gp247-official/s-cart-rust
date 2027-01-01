@@ -11,6 +11,7 @@ pub mod effects;
 pub mod events;
 pub mod hooks;
 pub mod ledger;
+pub mod notes;
 pub mod place;
 pub mod placed;
 pub mod purposes;

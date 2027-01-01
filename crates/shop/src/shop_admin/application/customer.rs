@@ -789,6 +789,41 @@ pub async fn save(
     .await
 }
 
+/// Locks customer `id` of `context.store`, or lets them in again. A locked customer is out at once: every page and every token asks.
+///
+/// # Errors
+///
+/// `404` for a customer not in the store; database failures.
+///
+/// AI-DLC: unit api-admin-write · story US-api-admin-write-customer-status
+pub async fn set_status(context: &WriteContext, id: &str, active: bool) -> laravel::Result<()> {
+    let (store, status) = (context.store.as_str(), i16::from(active));
+    db::transaction(async |_| {
+        let current = db::query!(
+            "SELECT COALESCE(status, 0) FROM gp247_shop_customer WHERE id = {id} AND store_id = {store} FOR UPDATE"
+        )
+        .scalar::<i16>()
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
+        if current == status {
+            return Ok(());
+        }
+        let now = laravel::now();
+        db::table(TABLE)
+            .filter(col("id").eq(id.to_owned()))
+            .update(values! { status: status, updated_at: now })
+            .await?;
+        CustomerUpdated {
+            id: id.to_owned(),
+            fields: vec!["status".to_owned()],
+            status,
+        }
+        .dispatch()
+        .await
+    })
+    .await
+}
+
 /// Country written when none is known: S-Cart's `VN` on the administrators' screens, nothing for what a shopper typed —
 /// a store has no country of its own, and a made-up one would price their deliveries.
 pub(super) fn unknown_country(shopper: bool) -> Option<&'static str> {

@@ -383,6 +383,9 @@
 ["admin.product.surcharge", "Extra price", "admin.product", "en"],
 ["admin.product.surcharge", "Giá cộng thêm", "admin.product", "vi"],
 ["admin.product.surcharge", "追加料金", "admin.product", "ja"],
+["admin.product.group_has_no_price", "A group has no price or cost of its own; its products do.", "admin.product", "en"],
+["admin.product.group_has_no_price", "Nhóm sản phẩm không có giá bán hay giá vốn riêng; giá nằm ở từng sản phẩm trong nhóm.", "admin.product", "vi"],
+["admin.product.group_has_no_price", "グループには販売価格も原価もありません。価格はグループ内の各商品に設定します。", "admin.product", "ja"],
 ["admin.product.promotion_price_invalid", "The promotion price must be greater than 0 and lower than the price.", "admin.product", "en"],
 ["admin.product.promotion_price_invalid", "Giá khuyến mãi phải lớn hơn 0 và nhỏ hơn giá bán.", "admin.product", "vi"],
 ["admin.product.promotion_price_invalid", "プロモーション価格は0より大きく、販売価格より低くしてください。", "admin.product", "ja"]

@@ -24,6 +24,9 @@ pub struct ApiConfig {
     /// Requests per minute of an account, or of an address while nobody is signed in.
     #[env("GP247_API_THROTTLE", default = 1000)]
     pub throttle: u32,
+    /// Times a minute an administrator's account may change something; a list counts once.
+    #[env("GP247_API_WRITE_THROTTLE", default = 300)]
+    pub write_throttle: u32,
     /// Times a minute one network may open an account, ask for a link or set a password with one.
     #[env("GP247_API_ACCOUNT_THROTTLE", default = 5)]
     pub account_throttle: u32,
@@ -124,6 +127,7 @@ mod tests {
         ApiConfig {
             mode: true,
             throttle: 1000,
+            write_throttle: 300,
             account_throttle: 5,
             customer_days: 7,
             customer_remember_days: 30,

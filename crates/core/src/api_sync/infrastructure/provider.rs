@@ -16,6 +16,7 @@ use crate::admin_shell::domain::route_rule::RouteRule;
 use crate::admin_shell::infrastructure::routes::mount_admin;
 use crate::api_sync::application::delivery::{WebhookQueueCheck, WebhookSender, send_due};
 use crate::api_sync::application::events::{EVENT_LOG, event_types};
+use crate::api_sync::application::idempotency::sweep;
 use crate::api_sync::application::retention::{EventLogCheck, prune};
 use crate::compat_foundation::application::api::switches::api_switches;
 use crate::compat_foundation::infrastructure::api::mount::mount_api;
@@ -25,6 +26,8 @@ use crate::system_cli::application::health_checks::health_checks;
 const WEBHOOK_PATH: &str = "api_webhook";
 /// Name of the scheduled cleaning of the log.
 pub const PRUNE_TASK: &str = "gp247-api-event-retention";
+/// Name of the scheduled cleaning of the answers kept for writes sent again.
+pub const ANSWERS_TASK: &str = "gp247-api-answers-sweep";
 /// Name of the scheduled sending of what is due.
 pub const SEND_TASK: &str = "gp247-api-webhook-due";
 
@@ -64,6 +67,12 @@ pub fn register(app: &mut Registrar) {
         .on_one_runner()
         .without_overlapping();
     app.schedule()
+        .call(forget_answers)
+        .name(ANSWERS_TASK)
+        .hourly()
+        .on_one_runner()
+        .without_overlapping();
+    app.schedule()
         .call(send)
         .name(SEND_TASK)
         .every_minute()
@@ -77,6 +86,13 @@ fn webhook_routes(route: &mut Router) {
     route.post("/api_webhook/{id}", webhook_screen::update);
     route.post("/api_webhook/{id}/secret", webhook_screen::renew);
     route.post("/api_webhook/{id}/delete", webhook_screen::destroy);
+}
+
+/// Removes the answers of writes nobody can send again any more.
+async fn forget_answers() {
+    if let Err(error) = sweep().await {
+        laravel::report(error);
+    }
 }
 
 /// Removes what is older than the server keeps.

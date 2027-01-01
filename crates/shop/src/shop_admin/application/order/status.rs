@@ -25,7 +25,7 @@ use super::{OrderOutcome, refusal};
 use crate::compat_foundation::application::stock::{return_stock_of, take_stock_of};
 use crate::shop_admin::application::context::WriteContext;
 use crate::shop_admin::domain::order::OrderRule;
-use crate::shop_admin::domain::order::history::field_change;
+use crate::shop_admin::domain::order::history::{field_change, through};
 use crate::shop_admin::domain::order::status::{StockMove, settlement, stock_move};
 
 /// What a status change did.
@@ -68,7 +68,11 @@ pub async fn change_status(
         let order = lock_order(tx, &store, order_id)
             .await?
             .ok_or_else(|| laravel::abort(404))?;
-        change_locked(tx, &order, new, note, &admin, hooks.clone()).await
+        let made = (!context.source.is_empty()).then(|| {
+            let line = field_change("status", &order.status.to_string(), &new.to_string());
+            through(line, context.source, &context.remark)
+        });
+        change_locked(tx, &order, new, note.or(made.as_deref()), &admin, hooks.clone()).await
     })
     .await;
     match result {
@@ -194,7 +198,11 @@ pub async fn change_shipping_status(
         )
         .update()
         .await?;
-        let content = field_change("shipping_status", &old.to_string(), &new.to_string());
+        let content = through(
+            field_change("shipping_status", &old.to_string(), &new.to_string()),
+            context.source,
+            &context.remark,
+        );
         append_history(tx, order_id, &content, &admin, order.status).await?;
         OrderStatusChanged {
             id: order_id.to_string(),

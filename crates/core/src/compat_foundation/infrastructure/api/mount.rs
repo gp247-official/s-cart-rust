@@ -11,7 +11,9 @@ use laravel::http::middleware::CacheHeaders;
 use laravel::routing::Router;
 
 use super::admin_gate::{api_administrator, api_screen_permission};
-use super::gates::{api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on};
+use super::gates::{
+    api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on, api_write_limit,
+};
 use super::guard::AdminApiGuard;
 use crate::api_sync::infrastructure::event_gate::api_event_reader;
 use crate::compat_foundation::application::api::config::ApiConfig;
@@ -74,10 +76,13 @@ impl ApiRouter<'_> {
     }
 
     /// Routes under `/api/v2/core` standing for the admin screen of `access`: whoever may open the screen may read here, and
-    /// whoever may change something on it may change it here.
+    /// whoever may change something on it may change it here, at the pace of one account.
     pub fn admin(&mut self, access: ApiRouteAccess, routes: impl FnOnce(&mut Router)) -> &mut Self {
         self.signed_in(|route| {
-            route.middleware(api_screen_permission(access)).group(routes);
+            route
+                .middleware(api_screen_permission(access))
+                .middleware(api_write_limit)
+                .group(routes);
         })
     }
 

@@ -125,7 +125,7 @@ async fn a_hand_written_tracking_number_blocks_booking(_app: Application) {
     shipping_on().await;
     let id = new_order("ORD-SHIP6", "BankTransfer", "300000", 1).await;
     let facts = order(&id, None).await.expect("order").expect("exists");
-    record_manual(&facts, "VN123<b>", "javascript:alert(1)", "ADM1")
+    record_manual(&facts, "VN123<b>", "javascript:alert(1)", "ADM1", "")
         .await
         .expect("manual");
     let manual = active(&id).await.expect("active").expect("manual shipment");
@@ -178,16 +178,16 @@ async fn hand_written_tracking_is_refused_on_a_closed_order_or_a_number_of_anoth
     let closed = new_order("ORD-MAN1", "BankTransfer", "0", 4).await;
     let facts = order(&closed, None).await.expect("order").expect("exists");
     assert!(matches!(
-        record_manual(&facts, "VN1", "", "ADM1").await,
+        record_manual(&facts, "VN1", "", "ADM1", "").await,
         Err(ShipmentError::OrderLocked)
     ));
     let a = new_order("ORD-MAN2", "BankTransfer", "0", 1).await;
     let facts_a = order(&a, None).await.expect("order").expect("exists");
-    record_manual(&facts_a, "VN-SAME", "", "ADM1").await.expect("first");
+    record_manual(&facts_a, "VN-SAME", "", "ADM1", "").await.expect("first");
     let b = new_order("ORD-MAN3", "BankTransfer", "0", 1).await;
     let facts_b = order(&b, None).await.expect("order").expect("exists");
     assert!(matches!(
-        record_manual(&facts_b, "VN-SAME", "", "ADM1").await,
+        record_manual(&facts_b, "VN-SAME", "", "ADM1", "").await,
         Err(ShipmentError::Carrier(_))
     ));
 }
