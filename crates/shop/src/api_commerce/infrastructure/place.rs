@@ -22,9 +22,12 @@ use super::work::{CONFLICT, Work};
 use crate::api_commerce::application::kept::ApiVisit;
 use crate::api_commerce::application::orders::ApiOrder;
 use crate::api_commerce::application::owner::{CartOwner, is_order_key, order_access};
+use crate::compat_foundation::infrastructure::api::gates::must_be_open;
+use crate::compat_foundation::infrastructure::api::member::check_captcha;
 use crate::compat_foundation::infrastructure::api::told::sent;
 use crate::shop_admin::application::order::place::Placed;
 use crate::shop_admin::application::order::write::{Channel, WebFacts};
+use crate::storefront::application::captcha::CHECKOUT;
 use crate::storefront::application::cart;
 use crate::storefront::application::checkout::Checkout;
 use crate::storefront::application::checkout::draft::{Draft, kept};
@@ -143,8 +146,15 @@ async fn can_be_paid(checkout: &Checkout) -> laravel::Result<bool> {
             .any(|method| chosen == Some(method.key.as_str())))
 }
 
-/// Orders the cart of `work` under the one-time `token`, or tells why not.
-async fn order(work: &mut Work, store: &str, token: &str, web: WebFacts) -> laravel::Result<Outcome> {
+/// Orders the cart of `work` under the one-time `token`, or tells why not. `captcha` is asked last: an answer to one counts once, and
+/// a shopper who is told a new price must not lose theirs.
+async fn order(
+    work: &mut Work,
+    store: &str,
+    token: &str,
+    web: WebFacts,
+    captcha: impl Future<Output = laravel::Result<()>>,
+) -> laravel::Result<Outcome> {
     let mut checkout = open(work, store).await?;
     if let Some(step) = missing(&checkout) {
         return Ok(Err(step.into_response()));
@@ -174,6 +184,7 @@ async fn order(work: &mut Work, store: &str, token: &str, web: WebFacts) -> lara
     if !as_told {
         return Ok(Err(PRICE_CHANGED.into_response_with(json!({ "totals": totals }))));
     }
+    captcha.await?;
     let ordered = Cart {
         lines: checkout
             .goods
@@ -285,15 +296,22 @@ pub async fn place_order(request: Request) -> laravel::Result<Response> {
         if let Some(order) = ApiOrder::made_with(&token).await? {
             return Ok(Turn::Again(order));
         }
+        must_be_open().await?;
         work.read_again().await?;
         finish_earlier(&mut work).await?;
         let web = WebFacts {
             channel: Channel::Api,
             ..web_facts(&request)
         };
-        order(&mut work, &store, &token, web)
-            .await
-            .map(|ours| Turn::Ours(Box::new(ours)))
+        order(
+            &mut work,
+            &store,
+            &token,
+            web,
+            check_captcha(CHECKOUT, &posted, &request),
+        )
+        .await
+        .map(|ours| Turn::Ours(Box::new(ours)))
     }
     .await;
     if let Err(error) = lock.release().await {

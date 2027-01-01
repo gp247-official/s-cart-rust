@@ -165,7 +165,13 @@ pub async fn info(customer: CurrentCustomer) -> laravel::Result<Json<Value>> {
 }
 
 /// Refuses `posted` when form `page` is guarded by a captcha and the answer sent with it is wrong.
-async fn check_captcha(page: &str, posted: &Posted, request: &Request) -> laravel::Result<()> {
+///
+/// # Errors
+///
+/// A field error; database failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-customer-register
+pub async fn check_captcha(page: &str, posted: &Posted, request: &Request) -> laravel::Result<()> {
     let Some(captcha) = captcha_for(&routes::store(), page).await? else {
         return Ok(());
     };

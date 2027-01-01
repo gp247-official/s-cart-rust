@@ -18,11 +18,13 @@ use super::pay::links_work;
 use super::work::{Work, invalid};
 use crate::api_commerce::application::kept::SHOWN_TOTAL;
 use crate::compat_foundation::infrastructure::api::address::stored_codes;
+use crate::compat_foundation::infrastructure::api::gates::NOT_VERIFIED;
 use crate::compat_foundation::infrastructure::api::told::{asked, refused, sent};
 use crate::payment_request::application::gateways::CheckoutMethod;
 use crate::shop_address::domain::field::Context;
 use crate::shop_admin::application::{customer, customer_address};
 use crate::shop_shipping::domain::rate::RateSnapshot;
+use crate::storefront::application::captcha::{CHECKOUT, captcha_for};
 use crate::storefront::application::checkout::{AddressAnswer, Checkout, Place};
 use crate::storefront::application::customer_auth::verification::must_confirm;
 use crate::storefront::application::priced_cart::LineBlock;
@@ -39,12 +41,6 @@ pub const INVALID_QUANTITY: ApiFailure = ApiFailure::new(
     422,
     "invalid_quantity",
     "A line of the cart has a quantity that cannot be ordered",
-);
-/// The customer must confirm their address of e-mail first, as on the site.
-const NOT_VERIFIED: ApiFailure = ApiFailure::new(
-    403,
-    "email_not_verified",
-    "Confirm the e-mail address of the account before checking out",
 );
 /// The address step is not answered.
 pub const ADDRESS_REQUIRED: ApiFailure = ApiFailure::new(422, "address_required", "Set the delivery address first");
@@ -150,7 +146,7 @@ fn summary(checkout: &Checkout) -> Value {
     })
 }
 
-/// `GET /checkout`: the answers given so far.
+/// `GET /checkout`: the answers given so far, and whether ordering asks for a captcha.
 ///
 /// # Errors
 ///
@@ -159,7 +155,9 @@ fn summary(checkout: &Checkout) -> Value {
 /// AI-DLC: unit api-commerce · story US-api-commerce-checkout-address
 pub async fn show(request: Request) -> laravel::Result<Response> {
     let work = Work::open(&request).await?;
-    let told = summary(&open(&work, &store_asked(&request)).await?);
+    let mut told = summary(&open(&work, &store_asked(&request)).await?);
+    let captcha = captcha_for(&work.store, CHECKOUT).await?;
+    told["captcha"] = captcha.map_or(Value::Null, |captcha| json!({ "field": captcha.field() }));
     work.read(told).await
 }
 

@@ -8,6 +8,7 @@ use laravel::context::Context;
 use serde_json::{Map, Value, json};
 
 use super::caller::Caller;
+use super::confirmations::PARAMETER as CONFIRMATION;
 use crate::plugin_mcp_server::domain::arguments::Arguments;
 use crate::plugin_mcp_server::domain::mask::{logged_id, scrubbed};
 
@@ -15,8 +16,8 @@ use crate::plugin_mcp_server::domain::mask::{logged_id, scrubbed};
 const TEXT_MAX: usize = 500;
 /// Most parameters that are logged.
 const MOST: usize = 30;
-/// Parameter that confirms a change; it is a secret while it lasts.
-const CONFIRMATION: &str = "confirm_code";
+/// Parameter that may hold anything about a customer; only how long it is gets logged.
+const NOTE: &str = "note";
 
 /// How a call ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,6 +123,7 @@ fn told(sent: &Map<String, Value>) -> Map<String, Value> {
             let is_id = name == "id" || name.ends_with("_id");
             let value = match value {
                 _ if name == CONFIRMATION => json!("***"),
+                Value::String(text) if name == NOTE => json!(format!("[{} characters]", text.chars().count())),
                 Value::String(text) if is_id => json!(logged_id(&text.chars().take(64).collect::<String>())),
                 Value::Number(number) => match scrubbed(&number.to_string()) {
                     same if same == number.to_string() => value.clone(),
@@ -145,7 +147,7 @@ mod tests {
     fn a_line_holds_no_secret_and_nobody() {
         let sent = json!({
             "keyword": "ann@example.com", "confirm_code": "abc", "types": ["a", "b"], "page": 2, "o": {}, "phone": 901_234_567,
-            "order_id": "O-260101-77", "customer_id": "0901234567", "ann@example.com": 1,
+            "order_id": "O-260101-77", "note": "Ann wants it after five", "customer_id": "0901234567", "ann@example.com": 1,
         });
         let told = Value::Object(told(sent.as_object().expect("fields")));
         assert_eq!(told["keyword"], "a***@e***.com");
@@ -158,6 +160,7 @@ mod tests {
             (&told["order_id"], &told["a***@e***.com"]),
             (&json!("O-260101-77"), &json!(1))
         );
+        assert_eq!(told["note"], "[23 characters]");
         assert_eq!((&told["page"], &told["o"]), (&json!(2), &json!("[object]")));
     }
 }

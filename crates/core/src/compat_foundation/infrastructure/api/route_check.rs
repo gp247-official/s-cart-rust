@@ -10,7 +10,7 @@ use laravel::routing::{RouteInfo, RouteTable};
 
 use super::admin_gate::{api_administrator, api_screen_permission};
 use super::errors::is_api_path;
-use super::gates::{api_known_application, api_limit, api_signed_in, api_switched_on, api_write_limit};
+use super::gates::{api_flood_gate, api_known_application, api_limit, api_signed_in, api_switched_on, api_write_limit};
 use super::mount::{API_PREFIX, CORE_PREFIX, FRONT_PREFIX};
 use crate::api_sync::infrastructure::event_gate::api_event_reader;
 
@@ -51,6 +51,7 @@ fn shown(route: &RouteInfo) -> String {
 /// The gates the route at `uri` must have.
 fn required(uri: &str) -> Vec<&'static str> {
     let mut gates = vec![
+        type_name::<api_flood_gate>(),
         type_name::<api_switched_on>(),
         type_name::<api_limit>(),
         type_name::<api_known_application>(),
@@ -83,14 +84,14 @@ mod tests {
 
     #[test]
     fn a_route_of_the_administrators_needs_a_permission_unless_it_is_their_own_account() {
-        assert_eq!(required("/api/v2/front/meta").len(), 3);
-        assert_eq!(required("/api/v2/front/login").len(), 3);
-        assert_eq!(required("/api/v2/front/logout").len(), 4);
-        assert_eq!(required("/api/v2/front/member/address/{id}").len(), 4);
-        assert_eq!(required("/api/v2/core/login").len(), 3);
-        assert_eq!(required("/api/v2/core/info").len(), 4);
-        assert_eq!(required("/api/v2/core/order/list").len(), 6);
-        assert_eq!(required("/api/v2/core/loginx").len(), 6);
+        assert_eq!(required("/api/v2/front/meta").len(), 4);
+        assert_eq!(required("/api/v2/front/login").len(), 4);
+        assert_eq!(required("/api/v2/front/logout").len(), 5);
+        assert_eq!(required("/api/v2/front/member/address/{id}").len(), 5);
+        assert_eq!(required("/api/v2/core/login").len(), 4);
+        assert_eq!(required("/api/v2/core/info").len(), 5);
+        assert_eq!(required("/api/v2/core/order/list").len(), 7);
+        assert_eq!(required("/api/v2/core/loginx").len(), 7);
         assert!(required("/api/v2/core/events").contains(&type_name::<api_event_reader>()));
         assert!(required("/api/v2/core/events/x").contains(&type_name::<api_screen_permission>()));
     }

@@ -3,6 +3,7 @@
 // @aidlc-unit plugin-mcp-server
 // @aidlc-story US-plugin-mcp-server-catalog-read
 
+use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 use laravel::time::fmt::strtime;
 use serde_json::{Map, Value};
@@ -56,6 +57,34 @@ impl Arguments {
         Ok((!text.is_empty()).then_some(text))
     }
 
+    /// The text `name` of a change: blank when it was sent blank, which clears what is there; nothing when it was not sent.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::text`].
+    pub fn cleared(&self, name: &str, most: usize) -> Result<Option<String>, Refusal> {
+        let text = self.text(name, most)?;
+        let sent = self.0.get(name).is_some_and(|value| !value.is_null());
+        Ok(sent.then(|| text.unwrap_or_default()))
+    }
+
+    /// The number `name`, exactly as it was sent.
+    ///
+    /// # Errors
+    ///
+    /// It is no number, or further than `most` from zero.
+    pub fn amount(&self, name: &str, most: i64) -> Result<Option<Decimal>, Refusal> {
+        let Some(text) = self.text(name, 40)? else {
+            return Ok(None);
+        };
+        let most = Decimal::from(most);
+        text.parse::<Decimal>()
+            .ok()
+            .filter(|number| *number <= most && *number >= -most.clone())
+            .map(Some)
+            .ok_or_else(|| Refusal(format!("{name} must be a number from -{most} to {most}.")))
+    }
+
     /// The text `name`, which must be there.
     ///
     /// # Errors
@@ -98,6 +127,18 @@ impl Arguments {
             Some(Value::String(text)) if text == "true" => Ok(true),
             Some(Value::String(text)) if text == "false" => Ok(false),
             Some(_) => Err(Refusal(format!("{name} must be true or false."))),
+        }
+    }
+
+    /// The yes or no `name`; nothing when it was not sent.
+    ///
+    /// # Errors
+    ///
+    /// It is neither.
+    pub fn choose(&self, name: &str) -> Result<Option<bool>, Refusal> {
+        match self.0.get(name) {
+            None | Some(Value::Null) => Ok(None),
+            Some(_) => self.flag(name).map(Some),
         }
     }
 
@@ -204,6 +245,23 @@ mod tests {
         );
         assert_eq!(sent.needed("id", 5).unwrap_err().0, "id is required.");
         assert!(sent.text("day", 3).is_err());
+    }
+
+    #[test]
+    fn a_change_tells_what_is_cleared_from_what_is_not_sent() {
+        let sent = sent(
+            json!({ "title": " ", "none": null, "text": "a", "off": false, "delta": -2.50, "big": "1000001", "n": "x" }),
+        );
+        assert_eq!(sent.cleared("title", 5), Ok(Some(String::new())));
+        assert_eq!((sent.cleared("none", 5), sent.cleared("gone", 5)), (Ok(None), Ok(None)));
+        assert_eq!(sent.cleared("text", 5), Ok(Some("a".into())));
+        assert_eq!((sent.choose("off"), sent.choose("gone")), (Ok(Some(false)), Ok(None)));
+        assert_eq!(
+            sent.amount("delta", 9).unwrap().unwrap(),
+            "-2.5".parse::<Decimal>().unwrap()
+        );
+        assert_eq!(sent.amount("gone", 9), Ok(None));
+        assert!(sent.amount("big", 1_000_000).is_err() && sent.amount("n", 9).is_err() && sent.choose("n").is_err());
     }
 
     #[test]

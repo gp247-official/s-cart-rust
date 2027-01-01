@@ -42,6 +42,12 @@ impl<K: Eq + Hash> MinuteCounter<K> {
         }
     }
 
+    /// Whether `caller` was counted `limit` times this minute already. One that is not on the list was not.
+    pub fn reached(&self, caller: &K, limit: u32, second: i64) -> bool {
+        let window = self.window.lock().unwrap_or_else(PoisonError::into_inner);
+        window.minute == second.div_euclid(MINUTE) && window.counts.get(caller).is_some_and(|count| *count >= limit)
+    }
+
     /// Counts `caller` at `second` (Unix time) when it did less than `limit` times this minute, and tells how many times are
     /// left; `None` when it may not.
     pub fn take(&self, caller: K, limit: u32, second: i64) -> Option<u32> {
@@ -83,6 +89,7 @@ mod tests {
         assert_eq!(counter.take("a", 2, 600), Some(1));
         assert_eq!(counter.take("a", 2, 659), Some(0));
         assert_eq!(counter.take("a", 2, 659), None);
+        assert!(counter.reached(&"a", 2, 659) && !counter.reached(&"b", 2, 659) && !counter.reached(&"a", 2, 660));
         assert_eq!(counter.take("b", 2, 659), Some(1), "another caller");
         assert_eq!(counter.take("a", 2, 660), Some(1), "the next minute");
         assert_eq!((until_next_minute(600), until_next_minute(659)), (60, 1));

@@ -8,6 +8,11 @@
 // @aidlc-story US-plugin-mcp-server-sales-summary
 // @aidlc-story US-plugin-mcp-server-recent-changes-read
 // @aidlc-story US-plugin-mcp-server-seo-read
+// @aidlc-story US-plugin-mcp-server-order-status-write
+// @aidlc-story US-plugin-mcp-server-shipping-status-write
+// @aidlc-story US-plugin-mcp-server-order-note-write
+// @aidlc-story US-plugin-mcp-server-stock-adjust-write
+// @aidlc-story US-plugin-mcp-server-seo-write
 
 use std::future::Future;
 use std::pin::Pin;
@@ -15,7 +20,8 @@ use std::pin::Pin;
 use serde_json::{Value, json};
 
 use super::caller::Caller;
-use super::tools::{Told, changes, customers, orders, products, sales, seo};
+use super::confirmations::PARAMETER;
+use super::tools::{Told, changes, customers, order_changes, orders, products, sales, seo, seo_changes, stock};
 use crate::plugin_mcp_server::domain::arguments::Arguments;
 
 /// Whether a tool only looks or also changes.
@@ -58,6 +64,8 @@ pub struct Tool {
     pub screen: Screen,
     /// Whether asking twice does no more than asking once.
     pub repeatable: bool,
+    /// Whether what it changes may be hard to bring back.
+    pub destructive: bool,
     /// Its parameters: names with their schema, and those that are needed.
     pub parameters: fn() -> (Value, &'static [&'static str]),
     /// Does it.
@@ -80,6 +88,7 @@ impl Tool {
             "annotations": {
                 "title": self.title,
                 "readOnlyHint": self.level == Level::Read,
+                "destructiveHint": self.destructive,
                 "idempotentHint": self.repeatable,
             },
         })
@@ -103,6 +112,12 @@ fn paged(mut properties: Value) -> Value {
     properties
 }
 
+/// `properties` of a change made in two steps.
+fn agreed(mut properties: Value) -> Value {
+    properties[PARAMETER] = json!({ "type": "string", "description": "Code returned by the preview call" });
+    properties
+}
+
 /// The order of a list.
 fn sorted(mut properties: Value, columns: &[&str]) -> Value {
     properties["sort"] = json!({ "type": "string", "enum": columns });
@@ -111,7 +126,7 @@ fn sorted(mut properties: Value, columns: &[&str]) -> Value {
 }
 
 /// Every tool, in the order agents see them.
-pub static TOOLS: [Tool; 13] = [
+pub static TOOLS: [Tool; 18] = [
     Tool {
         name: "store_info",
         title: "Store info",
@@ -120,6 +135,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::None,
         repeatable: true,
+        destructive: false,
         parameters: nothing,
         run: |caller, _| Box::pin(sales::store_info(caller)),
     },
@@ -131,6 +147,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("product"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties = json!({
                 "keyword": { "type": "string", "maxLength": 100, "description": "Beginning of words of the SKU, alias or name" },
@@ -149,6 +166,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("product"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             (
                 json!({ "product_id": { "type": "string", "description": "Product id" } }),
@@ -165,6 +183,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("category"),
         repeatable: true,
+        destructive: false,
         parameters: nothing,
         run: |caller, _| Box::pin(products::categories(caller)),
     },
@@ -175,6 +194,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("product"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties =
                 json!({ "threshold": { "type": "integer", "minimum": 0, "description": "Stock threshold" } });
@@ -190,6 +210,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("order"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties = json!({
                 "status": { "type": "integer", "description": "Order status id" },
@@ -211,6 +232,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("order"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             (
                 json!({ "order_id": { "type": "string", "description": "Order id" } }),
@@ -227,6 +249,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("customer"),
         repeatable: true,
+        destructive: false,
         parameters: || (paged(json!({ "keyword": { "type": "string", "maxLength": 150 } })), &[]),
         run: |caller, sent| Box::pin(customers::search(caller, sent)),
     },
@@ -238,6 +261,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("customer"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             (
                 json!({ "customer_id": { "type": "string", "description": "Customer id" } }),
@@ -254,6 +278,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("report/product"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties = json!({
                 "from": { "type": "string", "format": "date", "description": "Start date, YYYY-MM-DD" },
@@ -274,6 +299,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Events,
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties = json!({
                 "since": { "type": "string", "format": "date-time", "description": "Start of the window (default: 24 hours ago)" },
@@ -301,6 +327,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("seo_audit"),
         repeatable: false,
+        destructive: false,
         parameters: || {
             let refresh =
                 json!({ "type": "boolean", "description": "Run a new check instead of returning the last one" });
@@ -317,6 +344,7 @@ pub static TOOLS: [Tool; 13] = [
         level: Level::Read,
         screen: Screen::Path("seo_audit"),
         repeatable: true,
+        destructive: false,
         parameters: || {
             let properties = json!({
                 "type": { "type": "string", "enum": seo::KINDS, "description": "Content type" },
@@ -325,6 +353,129 @@ pub static TOOLS: [Tool; 13] = [
             (properties, &["type", "id"])
         },
         run: |caller, sent| Box::pin(seo::get(caller, sent)),
+    },
+    Tool {
+        name: "update_order_status",
+        title: "Update order status",
+        description: "Change the status of one order with the same rules as the admin screen (restock on cancel, history). Two steps: \
+                      call WITHOUT confirm_code to get a preview and a confirm_code; show the preview to the user; only after the \
+                      user agrees, call again with the same arguments plus confirm_code (valid 5 minutes, single use). The current \
+                      status answers changed=false.",
+        level: Level::Write,
+        screen: Screen::Path("order"),
+        repeatable: false,
+        destructive: true,
+        parameters: || {
+            let properties = json!({
+                "order_id": { "type": "string", "description": "Order id" },
+                "status": { "type": "integer", "description": "Target order status id (see store_info)" },
+                "note": { "type": "string", "maxLength": order_changes::REMARK_MAX, "description": "Optional note added to the order history" },
+            });
+            (agreed(properties), &["order_id", "status"])
+        },
+        run: |caller, sent| Box::pin(order_changes::update_status(caller, sent)),
+    },
+    Tool {
+        name: "update_shipping_status",
+        title: "Update shipping status",
+        description: "Change the shipping status of one order (shipping status ids come from store_info), recorded in the order \
+                      history. Two steps: call WITHOUT confirm_code to get a preview and a confirm_code; show the preview to the \
+                      user; only after the user agrees, call again with the same arguments plus confirm_code \
+                      (valid 5 minutes, single use). The current status answers changed=false.",
+        level: Level::Write,
+        screen: Screen::Path("order"),
+        repeatable: true,
+        destructive: false,
+        parameters: || {
+            let properties = json!({
+                "order_id": { "type": "string", "description": "Order id" },
+                "shipping_status": { "type": "integer", "description": "Target shipping status id (see store_info)" },
+                "note": { "type": "string", "maxLength": order_changes::REMARK_MAX, "description": "Optional note added to the order history" },
+            });
+            (agreed(properties), &["order_id", "shipping_status"])
+        },
+        run: |caller, sent| Box::pin(order_changes::update_shipping(caller, sent)),
+    },
+    Tool {
+        name: "add_order_note",
+        title: "Add order note",
+        description: "Add one internal note to the history of an order (shown to staff on the order screen, labelled [MCP]). Plain \
+                      text, up to 1000 characters. Does not change status, payment or stock. Do not copy customer personal data \
+                      into notes unless the user asks.",
+        level: Level::Write,
+        screen: Screen::Path("order"),
+        repeatable: false,
+        destructive: false,
+        parameters: || {
+            let properties = json!({
+                "order_id": { "type": "string", "description": "Order id" },
+                "note": { "type": "string", "maxLength": order_changes::NOTE_MAX, "description": "Note text (plain text)" },
+            });
+            (properties, &["order_id", "note"])
+        },
+        run: |caller, sent| Box::pin(order_changes::note(caller, sent)),
+    },
+    Tool {
+        name: "adjust_stock",
+        title: "Adjust stock",
+        description: "Receive (positive delta) or issue (negative delta) stock of one product outside a sale; stock never goes below \
+                      zero and the sold counter is not touched. It does not set an absolute stock. Two steps: call WITHOUT \
+                      confirm_code to get a preview (stock before and after) and a confirm_code; show the preview to the user; only \
+                      after the user agrees, call again with the same product_id and delta plus confirm_code (valid 5 minutes, \
+                      single use).",
+        level: Level::Write,
+        screen: Screen::Path("product"),
+        repeatable: false,
+        destructive: true,
+        parameters: || {
+            let properties = json!({
+                "product_id": { "type": "string", "description": "Product id" },
+                "delta": {
+                    "type": "number",
+                    "minimum": -stock::DELTA_MAX,
+                    "maximum": stock::DELTA_MAX,
+                    "description": "Quantity to add (positive) or remove (negative), not 0; fractions only where the store sells by fractions",
+                },
+                "reason": { "type": "string", "maxLength": stock::REASON_MAX, "description": "Optional reason, kept in the audit log only" },
+            });
+            (agreed(properties), &["product_id", "delta"])
+        },
+        run: |caller, sent| Box::pin(stock::adjust(caller, sent)),
+    },
+    Tool {
+        name: "update_seo",
+        title: "Update SEO",
+        description: "Set the SEO title, SEO description or canonical (one language) and/or noindex/nofollow (all languages) of ONE \
+                      product, category, brand or page. Fields you leave out keep their value; an empty string clears a text. \
+                      Changing noindex, nofollow or canonical (whether the page can appear in search results) takes two steps: call \
+                      WITHOUT confirm_code to get a preview and a confirm_code, show it to the user, and only after the user agrees \
+                      call again with the same arguments plus confirm_code (valid 5 minutes, single use). Changing only \
+                      title/description applies at once.",
+        level: Level::Write,
+        screen: Screen::Path("seo_audit"),
+        repeatable: true,
+        destructive: false,
+        parameters: || {
+            let properties = json!({
+                "type": { "type": "string", "enum": seo::KINDS, "description": "Content type" },
+                "id": { "type": "string", "description": "Content id" },
+                "lang": {
+                    "type": "string",
+                    "description": "Language code of title/description/canonical (default: first active language)",
+                },
+                "title": { "type": "string", "maxLength": seo_changes::TITLE_MAX, "description": "SEO title" },
+                "description": { "type": "string", "maxLength": seo_changes::TEXT_MAX, "description": "SEO description" },
+                "canonical": {
+                    "type": "string",
+                    "maxLength": seo_changes::TEXT_MAX,
+                    "description": "Absolute http(s) canonical URL, empty to clear",
+                },
+                "noindex": { "type": "boolean", "description": "Keep the page out of search results" },
+                "nofollow": { "type": "boolean", "description": "Ask search engines not to follow its links" },
+            });
+            (agreed(properties), &["type", "id"])
+        },
+        run: |caller, sent| Box::pin(seo_changes::update(caller, sent)),
     },
 ];
 
@@ -352,6 +503,7 @@ mod tests {
             }
             assert!(!tool.description.contains("  "), "{}", tool.name);
             assert_eq!(told["annotations"]["readOnlyHint"], tool.level == Level::Read);
+            assert!(tool.level == Level::Write || !tool.destructive, "{}", tool.name);
         }
         assert!(find("get_order").is_some() && find("drop_table").is_none());
     }

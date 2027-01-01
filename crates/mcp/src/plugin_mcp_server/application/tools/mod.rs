@@ -1,19 +1,25 @@
-//! What each tool finds. They read through the shop's own services where there is one, and keep to the store of the account.
+//! What each tool finds or changes. They go through the shop's own services where there is one, and keep to the store of the account.
 // @aidlc-unit plugin-mcp-server
 
 pub mod changes;
 pub mod customers;
+pub mod order_changes;
 pub mod orders;
 pub mod products;
 pub mod sales;
 pub mod seo;
+pub mod seo_changes;
+pub mod stock;
 
 use laravel::numeric::Decimal;
 use laravel::pagination::Paginator;
 use serde_json::{Value, json};
 
-use crate::plugin_mcp_server::domain::arguments::Refusal;
+use crate::plugin_mcp_server::domain::arguments::{Arguments, Refusal};
 use gp247_core::compat_foundation::application::api::reading::json_number;
+
+/// What the history of an order says of a change made by an agent.
+const SOURCE: &str = "MCP";
 
 /// Why a tool has no answer.
 #[derive(Debug, thiserror::Error)]
@@ -34,6 +40,13 @@ impl From<laravel::Error> for ToolError {
 
 /// What a tool tells.
 pub type Told = Result<Value, ToolError>;
+
+/// The text `name` as somebody would type it: without control characters, blank when it was not sent.
+fn typed(sent: &Arguments, name: &str, most: usize) -> Result<String, Refusal> {
+    let text = sent.text(name, most)?.unwrap_or_default();
+    let text: String = text.chars().filter(|c| *c == '\n' || !c.is_control()).collect();
+    Ok(text.trim().to_owned())
+}
 
 /// `page` as every list is told.
 fn paged<T>(page: Paginator<T>, tell: impl Fn(T) -> Value) -> Value {

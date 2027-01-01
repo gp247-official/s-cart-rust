@@ -477,6 +477,7 @@ fn with_a_small_limit() -> Application {
 /// A made-up cart token opens no count of its own.
 #[laravel::test(app = with_a_small_limit)]
 async fn a_made_up_token_counts_for_its_network(app: Application) {
+    app.freeze_time();
     customers_ready().await;
     let stranger = Buyer::new(&app);
     for turn in 0..4 {

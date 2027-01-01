@@ -391,3 +391,65 @@ async fn a_session_that_is_over_is_not_found(app: Application) {
         .await;
     assert_refused(&answer, 404, "not_found");
 }
+
+/// An account keeps fifty live sessions, those in use; one that ran out takes nobody's place.
+#[laravel::test(app = support::create)]
+async fn sessions_do_not_pile_up(app: Application) {
+    let admin = owner().await;
+    let used = text(&sign_in(&app, "owner", json!({})).await, "access_token");
+    let id = admin.id.as_str();
+    // Forty-nine like the first, one of them over, and all of them newer.
+    db::query!(
+        "INSERT INTO gp247_api_session (id, tokenable_type, tokenable_id, audience, name, abilities, refreshable, access_token_id, created_at, updated_at)
+         SELECT 'S-' || n, 'admin', {id}, 'admin', 'Scanner', '[]', 0, NULL, s.created_at + n * interval '1 second', s.updated_at
+         FROM generate_series(1, 50) n, (SELECT * FROM gp247_api_session LIMIT 1) s"
+    )
+    .insert()
+    .await
+    .expect("sessions");
+    db::query!(
+        "INSERT INTO gp247_api_access_token (session_id, token_hash, owner_mark, expires_at, created_at)
+         SELECT 'S-' || n, 'hash-' || n, a.owner_mark, a.expires_at - (CASE WHEN n = 50 THEN interval '30 days' ELSE interval '0' END), a.created_at
+         FROM generate_series(1, 50) n, (SELECT * FROM gp247_api_access_token LIMIT 1) a"
+    )
+    .insert()
+    .await
+    .expect("tokens");
+    db::query!(
+        "UPDATE gp247_api_session s SET access_token_id = a.id FROM gp247_api_access_token a
+         WHERE a.session_id = s.id AND s.access_token_id IS NULL"
+    )
+    .update()
+    .await
+    .expect("join them");
+    app.travel(5.minutes());
+    info(&app, &used).await.assert_ok();
+    let last = text(&sign_in(&app, "owner", json!({})).await, "access_token");
+    info(&app, &used).await.assert_ok();
+    info(&app, &last).await.assert_ok();
+    let ended = db::query!("SELECT id FROM gp247_api_session WHERE revoked_at IS NOT NULL")
+        .select_as::<(String,)>()
+        .await
+        .expect("read");
+    assert_eq!(ended, [("S-1".to_owned(),)], "the one unused the longest");
+}
+
+/// A session is renewed at most thirty times an hour, and never forgets a token that was exchanged.
+#[laravel::test(app = support::create)]
+async fn a_stolen_token_cannot_be_renewed_out_of_sight(app: Application) {
+    owner().await;
+    let stolen = text(
+        &sign_in(&app, "owner", json!({ "with_refresh": true })).await,
+        "refresh_token",
+    );
+    let mut token = stolen.clone();
+    for _ in 0..30 {
+        let renewed = renew(&app, &token).await;
+        renewed.assert_ok();
+        token = text(&data(&renewed), "refresh_token");
+    }
+    assert_refused(&renew(&app, &token).await, 429, "too_many_attempts");
+    app.travel(61.minutes());
+    renew(&app, &token).await.assert_ok();
+    assert_refused(&renew(&app, &stolen).await, 401, "refresh_token_reused");
+}

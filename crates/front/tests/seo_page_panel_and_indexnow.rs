@@ -11,6 +11,8 @@
 
 mod support;
 
+use gp247_front::seo::application::content_edit::{Edited, SeoEdit, edit_content_seo};
+use gp247_front::seo::application::content_meta::panel as panel_of;
 use laravel::db;
 use laravel::http::client;
 use laravel::testing::prelude::*;
@@ -226,4 +228,71 @@ async fn indexnow_is_told_the_addresses_of_saved_pages_once_switched_on(app: App
         .await
         .assert_redirect();
     app.get(format!("/{renewed}.txt")).await.assert_status(404);
+}
+
+/// A part of the SEO is changed outside the form: the rest stays, a page that is no longer what was expected is left alone, and the
+/// texts of a language that is switched off outlive the last one of those in use.
+#[laravel::test(app = create)]
+async fn a_part_of_the_seo_is_changed_and_the_rest_stays(app: Application) {
+    root_store().await;
+    let owner = owner().await;
+    use_languages(&["en", "vi"]).await;
+    let mut page = form("part-zz", panel(false, "Old title", "Kept", ""));
+    page["descriptions"] = json!([{ "lang": "en", "name": "Page" }, { "lang": "vi", "name": "Trang" }]);
+    app.post(format!("{ADMIN}/page"))
+        .acting_as(&owner)
+        .json(page)
+        .await
+        .assert_redirect();
+    let id = page_id("part-zz").await;
+    db::query!(
+        "INSERT INTO gp247_front_seo_meta_description (seo_meta_id, lang, title) SELECT id, 'ja', 'JA' FROM gp247_front_seo_meta WHERE content_id = {id}"
+    )
+    .insert()
+    .await
+    .expect("texts of a language not in use");
+    let languages = ["en".to_owned(), "vi".to_owned()];
+    let edit = |title: &str, description: Option<&str>| SeoEdit {
+        lang: "en".into(),
+        title: Some(title.into()),
+        description: description.map(Into::into),
+        ..SeoEdit::default()
+    };
+    let read = async || {
+        let view = panel_of("page", Some(&id), &languages).await.expect("read").values;
+        (
+            view.desc["en"].title.clone(),
+            view.desc["en"].description.clone(),
+            view.og_image,
+        )
+    };
+    let change = async |edit: SeoEdit, expected: bool| {
+        edit_content_seo("page", &id, &languages, &edit, |_| expected)
+            .await
+            .expect("edit")
+    };
+    assert_eq!(change(edit("New title", None), true).await, Edited::Saved);
+    assert_eq!(
+        read().await,
+        ("New title".into(), "Kept".into(), "/data/share-zz.png".into())
+    );
+    assert_eq!(change(edit("Nobody sees this", None), false).await, Edited::Refused);
+    assert_eq!(read().await.0, "New title");
+    assert_eq!(
+        edit_content_seo("page", "none", &languages, &edit("x", None), |_| true)
+            .await
+            .expect("edit"),
+        Edited::Gone
+    );
+
+    db::query!("UPDATE gp247_front_seo_meta SET og_image = NULL WHERE content_id = {id}")
+        .update()
+        .await
+        .expect("no picture");
+    assert_eq!(change(edit("", Some("")), true).await, Edited::Saved);
+    let left = db::query!("SELECT lang, title FROM gp247_front_seo_meta_description")
+        .select_as::<(String, String)>()
+        .await
+        .expect("read");
+    assert_eq!(left, [("ja".to_owned(), "JA".to_owned())]);
 }

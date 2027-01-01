@@ -21,6 +21,8 @@ use crate::compat_foundation::application::minute_counter::{MinuteCounter, until
 
 /// Networks counted within one minute.
 const MAX_STRANGERS: usize = 50_000;
+/// Times its limit a network is refused within a minute before nothing is looked up for it any more.
+const PATIENCE: u32 = 4;
 /// Longest header of an application's name or key that is looked at.
 const HEADER_MAX: usize = 200;
 
@@ -46,6 +48,7 @@ pub async fn api_switched_on(mut request: Request, next: Next, group: &'static s
 /// AI-DLC: unit compat-foundation · story US-CMP-api-throttle-per-account
 #[derive(Debug)]
 pub struct ApiRequests {
+    refused: MinuteCounter<String>,
     strangers: MinuteCounter<String>,
     accounts: MinuteCounter<String>,
     writes: MinuteCounter<String>,
@@ -54,11 +57,56 @@ pub struct ApiRequests {
 impl Default for ApiRequests {
     fn default() -> Self {
         Self {
+            refused: MinuteCounter::new(MAX_STRANGERS),
             strangers: MinuteCounter::new(MAX_STRANGERS),
             accounts: MinuteCounter::new(usize::MAX),
             writes: MinuteCounter::new(usize::MAX),
         }
     }
+}
+
+/// Turns a network away that goes on after it was refused many times this minute, before anything is looked up for it: one past every
+/// limit must not cost the database more. Only requests without a known account are refused by network, so the accounts of an office
+/// never use this up for each other.
+///
+/// # Errors
+///
+/// None of its own; the answer is `429`.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-throttle-per-account
+#[middleware]
+pub async fn api_flood_gate(request: Request, next: Next) -> laravel::Result<Response> {
+    let second = laravel::now().timestamp().as_second();
+    let network = request.ip_network().to_string();
+    let requests = laravel::resolve::<ApiRequests>().await?;
+    if requests.refused.reached(&network, patience(), second) {
+        return Ok(ApiFailure::TOO_MANY
+            .into_response()
+            .with_header("retry-after", until_next_minute(second).to_string()));
+    }
+    Ok(next.run(request).await)
+}
+
+/// Refusals a network may collect within a minute.
+fn patience() -> u32 {
+    let limit = laravel::config().section::<ApiConfig>().throttle.max(1);
+    limit.saturating_mul(PATIENCE)
+}
+
+/// Notes that `request`, of nobody known, was refused for asking too often.
+///
+/// # Errors
+///
+/// The container.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-throttle-per-account
+pub async fn note_refused(request: &Request) -> laravel::Result<()> {
+    let second = laravel::now().timestamp().as_second();
+    let requests = laravel::resolve::<ApiRequests>().await?;
+    let _left = requests
+        .refused
+        .take(request.ip_network().to_string(), patience(), second);
+    Ok(())
 }
 
 /// Counts the request for its account, or for its network while nobody is recognized: a made-up token opens no new count.
@@ -78,7 +126,13 @@ pub async fn api_limit(request: Request, next: Next) -> laravel::Result<Response
             let account = format!("{}:{}", caller.audience.as_str(), caller.owner_id);
             requests.accounts.take(account, limit, second)
         }
-        None => requests.strangers.take(request.ip_network().to_string(), limit, second),
+        None => {
+            let left = requests.strangers.take(request.ip_network().to_string(), limit, second);
+            if left.is_none() {
+                note_refused(&request).await?;
+            }
+            left
+        }
     };
     let answer = match left {
         Some(_) => next.run(request).await,

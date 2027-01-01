@@ -382,9 +382,6 @@ pub async fn save(content_type: &str, id: &str, values: &SeoMetaValues) -> larav
         );
         return Ok(());
     }
-    if values.is_empty() {
-        return forget(content_type, &[id.to_string()]).await;
-    }
     let (noindex, nofollow) = (i32::from(values.noindex), i32::from(values.nofollow));
     let og_image = values.og_image.clone();
     let rows = db::query!(
@@ -412,6 +409,15 @@ pub async fn save(content_type: &str, id: &str, values: &SeoMetaValues) -> larav
             .insert()
             .await?;
         }
+    }
+    if values.is_empty() {
+        // WHY only when nothing is left: a language that is switched off keeps its texts for the day it comes back.
+        db::query!(
+            "DELETE FROM gp247_front_seo_meta m WHERE m.id = {meta}
+             AND NOT EXISTS (SELECT 1 FROM gp247_front_seo_meta_description d WHERE d.seo_meta_id = m.id)"
+        )
+        .delete()
+        .await?;
     }
     Ok(())
 }

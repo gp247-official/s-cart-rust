@@ -146,11 +146,16 @@ pub async fn setting(name: &str, value: &str) {
     .expect("save the setting");
 }
 
-/// A token of `user` for `days`, limited to `tools`.
+/// A token of `user` for `days` that reads, limited to `tools`.
 pub async fn token_for(user: &AdminUser, tools: &[&str], days: i64) -> String {
+    token_of(user, Level::Read, tools, days).await
+}
+
+/// A token of `user` for `days` of `level`, limited to `tools`.
+pub async fn token_of(user: &AdminUser, level: Level, tools: &[&str], days: i64) -> String {
     let new = NewToken {
         name: "Laptop".to_owned(),
-        level: Level::Read,
+        level,
         tools: tools.iter().map(ToString::to_string).collect(),
         days,
     };

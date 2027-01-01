@@ -6,6 +6,7 @@
 // @aidlc-adr ADR-compat-foundation-api-resource-contract
 
 pub mod address;
+pub mod gates;
 pub mod guard;
 pub mod member;
 pub mod told;
@@ -24,6 +25,7 @@ use laravel::validation::InvalidInput;
 
 use self::guard::CustomerApiGuard;
 
+use self::gates::{confirmed_address, store_open};
 use crate::compat_foundation::application::api::resources::{BRAND, CATEGORY, CUSTOMER, ORDER, PRODUCT, SUPPLIER};
 use crate::compat_foundation::application::api::{orders, products};
 
@@ -149,10 +151,10 @@ pub fn register(app: &mut Registrar) {
             read::<Brands, false>(route, "brand");
         });
         api.front(|route| {
-            route.post("/login", member::login);
+            route.post("/login", member::login).middleware(store_open);
             route.post("/refresh", member::refresh);
             route.middleware(api_account_limit).group(|route| {
-                route.post("/register", member::register);
+                route.post("/register", member::register).middleware(store_open);
                 route.post("/password/forgot", member::forgot);
                 route.post("/password/reset", member::reset);
             });
@@ -163,16 +165,18 @@ pub fn register(app: &mut Registrar) {
             route.get("/member/sessions", account::list_sessions);
             route.delete("/member/sessions/{id}", account::revoke_session);
             route.get("/member/profile", member::show_profile);
-            route.put("/member/profile", member::update_profile);
-            route.put("/member/password", member::change_password);
             route
                 .post("/member/email/verify", member::resend_verification)
                 .middleware(api_account_limit);
-            route.get("/member/address/list", address::index);
-            route.post("/member/address", address::store);
-            route.put("/member/address/{id}", address::update);
-            route.delete("/member/address/{id}", address::destroy);
-            read::<MyOrders, false>(route, "member/order");
+            route.middleware(confirmed_address).group(|route| {
+                route.put("/member/profile", member::update_profile);
+                route.put("/member/password", member::change_password);
+                route.get("/member/address/list", address::index);
+                route.post("/member/address", address::store);
+                route.put("/member/address/{id}", address::update);
+                route.delete("/member/address/{id}", address::destroy);
+                read::<MyOrders, false>(route, "member/order");
+            });
         });
         api.admin(ApiRouteAccess::read("product"), |route| {
             read::<Products, true>(route, "product")

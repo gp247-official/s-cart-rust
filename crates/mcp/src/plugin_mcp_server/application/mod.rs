@@ -4,6 +4,7 @@
 pub mod audit;
 pub mod caller;
 pub mod catalog;
+pub mod confirmations;
 pub mod plain;
 pub mod settings;
 pub mod tokens;

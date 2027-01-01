@@ -264,6 +264,12 @@ fn cut(text: &str, max: usize) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
+/// Most live sessions an account keeps; the one unused the longest ends when one more is opened.
+const SESSIONS_MAX: i64 = 50;
+/// Times an hour one session is renewed. WHY not fewer tokens remembered: an exchanged one that is forgotten would no longer tell that
+/// it was stolen.
+const RENEWALS_PER_HOUR: i64 = 30;
+
 /// Opens a session for `owner` and issues its tokens.
 ///
 /// # Errors
@@ -272,7 +278,32 @@ fn cut(text: &str, max: usize) -> Option<String> {
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-token-lifetime
 pub async fn open(owner: &ApiOwner, client: &ApiClient, life: TokenLife) -> laravel::Result<IssuedTokens> {
-    open_for(owner, client, life, &[owner.audience.as_str().to_owned()]).await
+    let issued = open_for(owner, client, life, &[owner.audience.as_str().to_owned()]).await?;
+    end_oldest(owner).await?;
+    Ok(issued)
+}
+
+/// Signs the live sessions of `owner` out that are more than an account keeps, those unused the longest first.
+async fn end_oldest(owner: &ApiOwner) -> laravel::Result<u64> {
+    let (audience, account, owner_id, now) = (
+        owner.audience.as_str(),
+        owner.audience.account(),
+        owner.id.as_str(),
+        now(),
+    );
+    let mark = owner.mark()?;
+    db::query!(
+        "UPDATE gp247_api_session SET revoked_at = to_timestamp({now}) AT TIME ZONE 'UTC',
+                updated_at = to_timestamp({now}) AT TIME ZONE 'UTC'
+         WHERE id IN (SELECT s.id FROM gp247_api_session s
+                      JOIN gp247_api_access_token a ON a.id = s.access_token_id
+                      WHERE s.tokenable_type = {account} AND s.tokenable_id = {owner_id} AND s.audience = {audience}
+                        AND s.revoked_at IS NULL AND a.owner_mark = {mark}
+                        AND COALESCE(s.refresh_expires_at, a.expires_at) > to_timestamp({now}) AT TIME ZONE 'UTC'
+                      ORDER BY COALESCE(s.last_used_at, s.created_at) DESC, s.id DESC OFFSET {SESSIONS_MAX})"
+    )
+    .update()
+    .await
 }
 
 /// Opens a session like [`open`] whose token may do only what `abilities` name.
@@ -470,7 +501,16 @@ pub async fn refresh(
         if !owner.made(&row.owner_mark)? {
             return Ok(Err(ApiFailure::REFRESH_INVALID));
         }
-        let id = row.id;
+        let (id, session) = (row.id, row.session_id.as_str());
+        let lately = db::query!(
+            "SELECT count(*) FROM gp247_api_refresh_token
+             WHERE session_id = {session} AND used_at > to_timestamp({now}) AT TIME ZONE 'UTC' - interval '1 hour'"
+        )
+        .scalar::<i64>()
+        .await?;
+        if lately.unwrap_or_default() >= RENEWALS_PER_HOUR {
+            return Ok(Err(ApiFailure::RENEWED_TOO_OFTEN));
+        }
         db::query!(
             "UPDATE gp247_api_refresh_token SET used_at = to_timestamp({now}) AT TIME ZONE 'UTC' WHERE id = {id}"
         )
@@ -560,7 +600,12 @@ pub async fn keep(owner: &ApiOwner, id: &str) -> laravel::Result<()> {
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
 pub async fn list(owner: &ApiOwner, current: &str) -> laravel::Result<Vec<SessionView>> {
-    let (audience, owner_id, now) = (owner.audience.as_str(), owner.id.as_str(), now());
+    let (audience, account, owner_id, now) = (
+        owner.audience.as_str(),
+        owner.audience.account(),
+        owner.id.as_str(),
+        now(),
+    );
     let rows = db::query!(
         "SELECT s.id, s.name, s.ip, a.owner_mark, s.refreshable,
                 extract(epoch FROM s.created_at)::bigint AS created,
@@ -568,7 +613,7 @@ pub async fn list(owner: &ApiOwner, current: &str) -> laravel::Result<Vec<Sessio
                 extract(epoch FROM s.refresh_expires_at)::bigint AS refresh_ends
          FROM gp247_api_session s
          JOIN gp247_api_access_token a ON a.id = s.access_token_id
-         WHERE s.audience = {audience} AND s.tokenable_id = {owner_id} AND s.revoked_at IS NULL
+         WHERE s.tokenable_type = {account} AND s.tokenable_id = {owner_id} AND s.audience = {audience} AND s.revoked_at IS NULL
            AND COALESCE(s.refresh_expires_at, a.expires_at) > to_timestamp({now}) AT TIME ZONE 'UTC'
          ORDER BY s.created_at DESC, s.id DESC"
     )

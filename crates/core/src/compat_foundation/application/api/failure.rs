@@ -49,6 +49,12 @@ impl ApiFailure {
         "password_change_required",
         "Choose a new password on the admin screen first",
     );
+    /// The session was renewed too often within an hour.
+    pub const RENEWED_TOO_OFTEN: Self = Self::new(
+        429,
+        "too_many_attempts",
+        "This session was renewed too often; try again in an hour",
+    );
     /// The refresh token is unknown, expired or signed out.
     pub const REFRESH_INVALID: Self = Self::new(401, "refresh_token_invalid", "The refresh token is not valid");
     /// The refresh token was exchanged before; its session is signed out.

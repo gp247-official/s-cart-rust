@@ -3556,6 +3556,16 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Renewed more than 30 times in an hour (too_many_attempts), or too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -4737,6 +4747,16 @@
                     },
                     "304": {
                         "$ref": "#/components/responses/NotModified"
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "parameters": [
@@ -4746,7 +4766,7 @@
                 ],
                 "operationId": "frontCart",
                 "description": "Returns the cart grouped by store, with prices computed by the server and each line flagged when it can no longer be bought. Works with a customer bearer token or, for a guest when the store allows guest checkout, the X-Cart-Token header.",
-                "x-gp247-error-codes": ["login_required"]
+                "x-gp247-error-codes": ["login_required", "store_maintenance"]
             }
         },
         "/api/v2/front/cart/items": {
@@ -4845,6 +4865,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCartItems",
@@ -4856,7 +4886,8 @@
                     "not_found",
                     "product_not_for_sale",
                     "cart_line_limit",
-                    "insufficient_stock"
+                    "insufficient_stock",
+                    "store_maintenance"
                 ]
             }
         },
@@ -4959,6 +4990,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCartItemsUpdate",
@@ -4968,7 +5009,8 @@
                     "cart_conflict",
                     "validation_failed",
                     "not_found",
-                    "insufficient_stock"
+                    "insufficient_stock",
+                    "store_maintenance"
                 ]
             },
             "delete": {
@@ -5050,11 +5092,21 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCartItemsDelete",
                 "description": "Removes one line and answers the whole cart. Works with a customer bearer token or, for a guest when the store allows guest checkout, the X-Cart-Token header.",
-                "x-gp247-error-codes": ["login_required", "cart_conflict", "not_found"]
+                "x-gp247-error-codes": ["login_required", "cart_conflict", "not_found", "store_maintenance"]
             }
         },
         "/api/v2/front/category/detail/{id}": {
@@ -5407,11 +5459,27 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCheckout",
                 "description": "Returns the answers given so far: address, delivery and payment method.",
-                "x-gp247-error-codes": ["login_required", "cart_empty", "invalid_quantity", "email_not_verified"]
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "email_not_verified",
+                    "store_maintenance"
+                ]
             }
         },
         "/api/v2/front/checkout/address": {
@@ -5513,6 +5581,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "requestBody": {
@@ -5533,7 +5611,8 @@
                     "invalid_quantity",
                     "validation_failed",
                     "not_found",
-                    "email_not_verified"
+                    "email_not_verified",
+                    "store_maintenance"
                 ]
             }
         },
@@ -5626,6 +5705,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "requestBody": {
@@ -5646,7 +5735,8 @@
                     "invalid_quantity",
                     "validation_failed",
                     "method_unavailable",
-                    "email_not_verified"
+                    "email_not_verified",
+                    "store_maintenance"
                 ]
             }
         },
@@ -5740,11 +5830,27 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCheckoutPaymentMethods",
                 "description": "Returns the payment methods usable through the API: those without an online step (type none) and gateways with a hosted payment page (type hosted). Methods that only work on the website are left out. They are also left out while the site has no secret key, as a payer would have no page to come back to.",
-                "x-gp247-error-codes": ["login_required", "cart_empty", "invalid_quantity", "email_not_verified"]
+                "x-gp247-error-codes": [
+                    "login_required",
+                    "cart_empty",
+                    "invalid_quantity",
+                    "email_not_verified",
+                    "store_maintenance"
+                ]
             }
         },
         "/api/v2/front/checkout/place": {
@@ -5873,6 +5979,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCheckoutPlace",
@@ -5894,7 +6010,8 @@
                     "shipping_unquotable",
                     "email_not_verified",
                     "product_unavailable",
-                    "insufficient_stock"
+                    "insufficient_stock",
+                    "store_maintenance"
                 ]
             }
         },
@@ -5987,6 +6104,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "requestBody": {
@@ -6007,7 +6134,8 @@
                     "invalid_quantity",
                     "validation_failed",
                     "method_unavailable",
-                    "email_not_verified"
+                    "email_not_verified",
+                    "store_maintenance"
                 ]
             }
         },
@@ -6101,6 +6229,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCheckoutShippingMethods",
@@ -6110,7 +6248,8 @@
                     "cart_empty",
                     "invalid_quantity",
                     "address_required",
-                    "email_not_verified"
+                    "email_not_verified",
+                    "store_maintenance"
                 ]
             }
         },
@@ -6204,6 +6343,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontCheckoutTotals",
@@ -6213,7 +6362,8 @@
                     "cart_empty",
                     "invalid_quantity",
                     "email_not_verified",
-                    "product_unavailable"
+                    "product_unavailable",
+                    "store_maintenance"
                 ]
             }
         },
@@ -6335,6 +6485,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "summary": "Customer sign-in",
@@ -6357,7 +6517,12 @@
                 ],
                 "operationId": "frontLogin",
                 "description": "Signs an active customer in with e-mail and password and returns a bearer token (with with_refresh=true also a refresh token). If the app sends the guest cart's X-Cart-Token, that cart is merged into the account and the answer reports cart_merge. Failed attempts are limited.",
-                "x-gp247-error-codes": ["validation_failed", "unauthenticated", "too_many_attempts"]
+                "x-gp247-error-codes": [
+                    "validation_failed",
+                    "unauthenticated",
+                    "too_many_attempts",
+                    "store_maintenance"
+                ]
             }
         },
         "/api/v2/front/logout": {
@@ -6456,6 +6621,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -6480,7 +6655,7 @@
                 },
                 "operationId": "frontMemberAddress",
                 "description": "Adds an address with the store's address field rules; default: true makes it the default. Answers 201 with the address.",
-                "x-gp247-error-codes": ["validation_failed"]
+                "x-gp247-error-codes": ["validation_failed", "email_not_verified"]
             }
         },
         "/api/v2/front/member/address/list": {
@@ -6524,6 +6699,16 @@
                     },
                     "304": {
                         "$ref": "#/components/responses/NotModified"
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -6542,7 +6727,8 @@
                     }
                 ],
                 "operationId": "frontMemberAddressList",
-                "description": "Returns the signed-in customer's address book, oldest first, with the default one flagged. Not paginated."
+                "description": "Returns the signed-in customer's address book, oldest first, with the default one flagged. Not paginated.",
+                "x-gp247-error-codes": ["email_not_verified"]
             }
         },
         "/api/v2/front/member/address/{id}": {
@@ -6595,6 +6781,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -6619,7 +6815,7 @@
                 },
                 "operationId": "frontMemberAddressUpdate",
                 "description": "Updates one of the customer's own addresses. Another customer's id answers 404. An optional field that is not sent keeps its value.",
-                "x-gp247-error-codes": ["not_found", "validation_failed"]
+                "x-gp247-error-codes": ["not_found", "validation_failed", "email_not_verified"]
             },
             "delete": {
                 "tags": ["Front · Customer account"],
@@ -6670,6 +6866,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -6684,7 +6890,7 @@
                 ],
                 "operationId": "frontMemberAddressDelete",
                 "description": "Deletes one of the customer's own addresses. The default address cannot be deleted (422).",
-                "x-gp247-error-codes": ["not_found", "validation_failed"]
+                "x-gp247-error-codes": ["not_found", "validation_failed", "email_not_verified"]
             }
         },
         "/api/v2/front/member/email/verify": {
@@ -6810,6 +7016,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "summary": "Get one of my orders",
@@ -6850,7 +7066,7 @@
                 ],
                 "operationId": "frontMemberOrderDetail",
                 "description": "Returns one order of the signed-in customer with lines and totals. Another customer's order answers 404.",
-                "x-gp247-error-codes": ["not_found", "validation_failed"]
+                "x-gp247-error-codes": ["not_found", "validation_failed", "email_not_verified"]
             }
         },
         "/api/v2/front/member/order/list": {
@@ -6920,6 +7136,16 @@
                     },
                     "304": {
                         "$ref": "#/components/responses/NotModified"
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "summary": "List my orders",
@@ -6992,7 +7218,7 @@
                 ],
                 "operationId": "frontMemberOrderList",
                 "description": "Returns the signed-in customer's own orders, page by page, with lines and totals but without admin request data. Filter by status, sort by created_at or total; fields[order] accepted.",
-                "x-gp247-error-codes": ["validation_failed"]
+                "x-gp247-error-codes": ["validation_failed", "email_not_verified"]
             }
         },
         "/api/v2/front/member/orders/{id}/cancel": {
@@ -7071,11 +7297,21 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontMemberOrdersCancel",
                 "description": "Cancels one of the signed-in customer's unpaid orders placed through the API and not yet processed; its stock goes back. Answers the new payment status. Any other order is 409 order_not_cancellable.",
-                "x-gp247-error-codes": ["not_found", "order_not_cancellable"]
+                "x-gp247-error-codes": ["not_found", "order_not_cancellable", "email_not_verified"]
             }
         },
         "/api/v2/front/member/orders/{id}/payment": {
@@ -7155,11 +7391,21 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "frontMemberOrdersPayment",
                 "description": "Returns the payment status and amounts of one of the signed-in customer's orders, as confirmed by the payment gateway. Another customer's order answers 404.",
-                "x-gp247-error-codes": ["not_found"]
+                "x-gp247-error-codes": ["not_found", "email_not_verified"]
             }
         },
         "/api/v2/front/member/password": {
@@ -7212,6 +7458,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -7236,7 +7492,7 @@
                 },
                 "operationId": "frontMemberPasswordUpdate",
                 "description": "Changes the password after checking the old one (a wrong old password is a 422). This session stays signed in; every other session is signed out.",
-                "x-gp247-error-codes": ["validation_failed", "too_many_attempts"]
+                "x-gp247-error-codes": ["validation_failed", "too_many_attempts", "email_not_verified"]
             }
         },
         "/api/v2/front/member/profile": {
@@ -7336,6 +7592,16 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "email_not_verified: the store asks for a confirmed e-mail address first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -7360,7 +7626,7 @@
                 },
                 "operationId": "frontMemberProfileUpdate",
                 "description": "Updates the profile fields the store has turned on and answers the updated profile. An optional field that is not sent keeps its value, one sent empty is cleared; email and group are ignored.",
-                "x-gp247-error-codes": ["validation_failed"]
+                "x-gp247-error-codes": ["validation_failed", "email_not_verified"]
             }
         },
         "/api/v2/front/member/sessions": {
@@ -8417,6 +8683,16 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Renewed more than 30 times in an hour (too_many_attempts), or too many calls in a minute",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -8497,6 +8773,16 @@
                                 }
                             }
                         }
+                    },
+                    "503": {
+                        "description": "store_maintenance: the owner closed the store for a while",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -8518,7 +8804,7 @@
                 },
                 "operationId": "frontRegister",
                 "description": "Creates a customer account with the store's own field rules (and captcha when enabled) and signs it in; answers 201 with the profile and the token data. A guest cart sent with X-Cart-Token is merged. Limited per IP.",
-                "x-gp247-error-codes": ["validation_failed"]
+                "x-gp247-error-codes": ["validation_failed", "store_maintenance"]
             }
         }
     },
@@ -8600,6 +8886,7 @@
                             "idempotency_key_required",
                             "idempotency_key_reused",
                             "api_checkout_disabled",
+                            "store_maintenance",
                             "order_not_cancellable",
                             "idempotency_in_progress",
                             "stock_would_be_negative",
@@ -10722,6 +11009,17 @@
                         },
                         "description": "Always empty: this version has no promotions.",
                         "example": []
+                    },
+                    "captcha": {
+                        "type": ["object", "null"],
+                        "description": "Only when the checkout is read: the captcha that placing the order asks for; null when none.",
+                        "properties": {
+                            "field": {
+                                "type": "string",
+                                "description": "Field to send its answer in with checkout/place.",
+                                "example": "g-recaptcha-response"
+                            }
+                        }
                     }
                 }
             },
@@ -11585,6 +11883,7 @@
                         "description": "Where the payer goes after the gateway: an address below one the owner of the site listed (GP247_PAYMENT_RETURN_URLS). Any other is ignored, and the payer ends on the page of the site."
                     }
                 },
+                "description": "Also the answer to the captcha when GET checkout names one, in the field it names; a wrong one is the field error captcha_field.",
                 "example": {
                     "return_url": "https://app.example.com/payment"
                 }

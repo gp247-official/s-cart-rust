@@ -24,10 +24,11 @@ const MOST_LINES: i64 = 200;
 const TABLE: &str = "gp247_shop_order";
 
 /// Names of the statuses by id.
-struct StatusNames([BTreeMap<i32, String>; 3]);
+pub(super) struct StatusNames([BTreeMap<i32, String>; 3]);
 
 impl StatusNames {
-    async fn load() -> laravel::Result<Self> {
+    /// Reads them.
+    pub(super) async fn load() -> laravel::Result<Self> {
         let mut names = [BTreeMap::new(), BTreeMap::new(), BTreeMap::new()];
         for (place, table) in [StatusTable::Order, StatusTable::Payment, StatusTable::Shipping]
             .into_iter()
@@ -38,14 +39,23 @@ impl StatusNames {
         Ok(Self(names))
     }
 
-    /// The status `id` of `table` with its name.
-    fn told(&self, table: StatusTable, id: i32) -> Value {
-        let names = match table {
+    /// Those of `table`.
+    fn of(&self, table: StatusTable) -> &BTreeMap<i32, String> {
+        match table {
             StatusTable::Order => &self.0[0],
             StatusTable::Payment => &self.0[1],
             StatusTable::Shipping => &self.0[2],
-        };
-        json!({ "id": id, "name": names.get(&id).map(String::as_str).unwrap_or_default() })
+        }
+    }
+
+    /// Whether `table` has the status `id`.
+    pub(super) fn has(&self, table: StatusTable, id: i32) -> bool {
+        self.of(table).contains_key(&id)
+    }
+
+    /// The status `id` of `table` with its name.
+    pub(super) fn told(&self, table: StatusTable, id: i32) -> Value {
+        json!({ "id": id, "name": self.of(table).get(&id).map(String::as_str).unwrap_or_default() })
     }
 }
 

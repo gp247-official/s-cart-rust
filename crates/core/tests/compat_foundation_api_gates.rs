@@ -334,3 +334,22 @@ async fn without_the_admin_area_of_the_core_nobody_signs_in_through_its_api(app:
         .await;
     assert_refused(&answer, 404, "not_found");
 }
+
+/// A network that goes on after many refusals is turned away before anything is looked up; what accounts ask is not held against it.
+#[laravel::test(app = with_small_limit)]
+async fn a_network_that_never_stops_costs_nothing(app: Application) {
+    app.freeze_time();
+    open_admin_api().await;
+    support::staff("owner").await;
+    let token = token(&app, "owner").await;
+    for _ in 0..20 {
+        app.get(core("/info")).token(&token).await;
+    }
+    for turn in 0..15 {
+        let told = app.get(HELLO).token(format!("gp247_at_{turn}")).await;
+        assert!(matches!(told.status().as_u16(), 200 | 429), "{}", told.text());
+    }
+    turn(ALL, false).await.expect("switch");
+    assert_refused(&app.get(HELLO).await, 429, "too_many_attempts");
+    assert_refused(&app.get(HELLO).with_ip([192, 0, 2, 9]).await, 404, "api_disabled");
+}

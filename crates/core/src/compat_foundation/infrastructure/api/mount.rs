@@ -12,7 +12,7 @@ use laravel::routing::Router;
 
 use super::admin_gate::{api_administrator, api_screen_permission};
 use super::gates::{
-    api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on, api_write_limit,
+    api_flood_gate, api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on, api_write_limit,
 };
 use super::guard::AdminApiGuard;
 use crate::api_sync::infrastructure::event_gate::api_event_reader;
@@ -39,6 +39,7 @@ impl ApiRouter<'_> {
     pub fn front(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
         self.0
             .prefix(FRONT_PREFIX)
+            .middleware(api_flood_gate)
             .middleware(api_switched_on(FRONT))
             .middleware(CacheHeaders::new().private().no_cache().etag())
             .middleware(api_limit)
@@ -51,6 +52,7 @@ impl ApiRouter<'_> {
     pub fn customer_or_guest<G: RequestGuard + 'static>(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
         self.0
             .prefix(FRONT_PREFIX)
+            .middleware(api_flood_gate)
             .middleware(api_switched_on(FRONT))
             .middleware(CacheHeaders::new().private().no_cache().etag())
             .middleware(Authenticate::via::<G>().optional())
@@ -107,6 +109,7 @@ impl ApiRouter<'_> {
     fn core(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
         self.0
             .prefix(CORE_PREFIX)
+            .middleware(api_flood_gate)
             .middleware(api_switched_on(CORE))
             .middleware(CacheHeaders::new().private().no_cache().etag())
             .middleware(Authenticate::via::<AdminApiGuard>().optional())
