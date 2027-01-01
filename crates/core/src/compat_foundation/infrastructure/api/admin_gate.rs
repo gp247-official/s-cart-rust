@@ -80,7 +80,7 @@ pub async fn api_screen_permission(
 }
 
 /// Announces the refusal and answers it.
-async fn refused(request: &Request, user: Option<&AdminUser>, reason: &Reason) -> Response {
+pub(crate) async fn refused(request: &Request, user: Option<&AdminUser>, reason: &Reason) -> Response {
     announce(request, user, reason).await;
     let mut response = ApiFailure::FORBIDDEN.into_response();
     response.extensions_mut().insert(Refused);

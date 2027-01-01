@@ -10,15 +10,17 @@
 // @aidlc-adr ADR-shop-admin-product-field-gates
 
 use gp247_core::admin_shell::application::custom_fields;
+use gp247_core::api_sync::application::events::is_recording;
 use gp247_core::kernel::UlidIdGenerator;
 use laravel::db::{self, col, values};
 use laravel::numeric::Decimal;
+use serde_json::{Map, Value};
 
 use super::review::{Reviewed, review_fields, review_references};
 use super::{ID_PREFIX, ProductInput, TABLE};
 use crate::seo::hooks as seo_hooks;
 use crate::shop_admin::application::context::{WriteContext, WriteOutcome, custom_field_problems};
-use crate::shop_admin::application::events::{ProductSaved, StockChanged, catalog_changed};
+use crate::shop_admin::application::events::{ProductChanged, ProductSaved, StockChanged, catalog_changed};
 use crate::shop_admin::application::gates::product_gates;
 use crate::shop_admin::application::hooks::registered_hooks;
 use crate::shop_admin::application::product_tag;
@@ -82,7 +84,12 @@ pub async fn save(
     let store = context.store.as_str().to_string();
     let mut before = current.as_ref().and_then(|row| row.stock.clone());
     let seen: Option<Decimal> = input.stock_seen.trim().parse().ok();
+    let recording = is_recording().await;
     let saved = db::transaction(async |_| {
+        let was = match id {
+            Some(id) if recording => Some(contents(id).await?),
+            _ => None,
+        };
         let id = match id {
             Some(id) => {
                 if let (Some(typed), Some(seen)) = (&product.stock, &seen) {
@@ -122,11 +129,25 @@ pub async fn save(
         }
         .dispatch()
         .await?;
+        if let Some(was) = was {
+            let fields = changed_fields(&was, &contents(&id).await?);
+            if !fields.is_empty() {
+                ProductChanged {
+                    id: id.clone(),
+                    store_id: store.clone(),
+                    fields,
+                    status: i64::from(product.status),
+                }
+                .dispatch()
+                .await?;
+            }
+        }
         if let (Some(after), Some(_)) = (&product.stock, &current) {
             let before = before.clone().unwrap_or_else(|| Decimal::from(0));
             if &before != after {
                 StockChanged {
                     product_id: id.clone(),
+                    store_id: store.clone(),
                     before,
                     after: after.clone(),
                 }
@@ -143,6 +164,35 @@ pub async fn save(
     catalog_changed().await;
     seo_hooks::committed().await;
     Ok(saved)
+}
+
+/// Columns of product `id`, without those that change with every visit, sale or save, and its texts under `descriptions`.
+async fn contents(id: &str) -> laravel::Result<Map<String, Value>> {
+    let row = db::query!(
+        "SELECT (to_jsonb(p) - ARRAY['view', 'date_lastview', 'sold', 'stock', 'created_at', 'updated_at']
+                 || jsonb_build_object('descriptions', (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.lang)
+                                                        FROM gp247_shop_product_description d WHERE d.product_id = p.id)))::text
+         FROM gp247_shop_product p WHERE p.id = {id}"
+    )
+    .scalar::<String>()
+    .await?;
+    Ok(row
+        .map(|row| serde_json::from_str(&row))
+        .transpose()?
+        .unwrap_or_default())
+}
+
+/// Names of what differs between `before` and `after`. Nothing and an empty text are the same: a form sends one for the other.
+fn changed_fields(before: &Map<String, Value>, after: &Map<String, Value>) -> Vec<String> {
+    let blank = |value: Option<&Value>| value.is_none_or(|value| value.is_null() || value == "");
+    after
+        .iter()
+        .filter(|(name, now)| {
+            let was = before.get(*name);
+            was != Some(*now) && !(blank(was) && blank(Some(*now)))
+        })
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 
 /// The stock of product `id` as it is now, held still until the transaction ends.

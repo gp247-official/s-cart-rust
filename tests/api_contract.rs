@@ -4,11 +4,14 @@
 // @aidlc-story US-CMP-api-reference-docs
 // @aidlc-story US-CMP-api-v2-contract
 // @aidlc-story US-CMP-api-public-field-allowlist
+// @aidlc-story US-api-sync-changed-since-filter
+// @aidlc-story US-api-sync-event-read
 // @aidlc-adr ADR-compat-foundation-api-resource-contract
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use gp247_core::api_sync::application::events::known_types;
 use gp247_core::compat_foundation::application::api::resource::{Kind, Resource, Source, View};
 use gp247_front::api::{BANNER, PAGE};
 use gp247_shop::compat_foundation::application::api::resources::{
@@ -178,6 +181,45 @@ fn the_description_names_every_filter_order_and_include() {
             for name in names {
                 assert!(text.contains(name), "{group} {} does not tell {name}", resource.kind);
             }
+        }
+    }
+}
+
+/// Every list of the administrators can be read by the time of change, no list of the shop's visitors can, and both are told.
+#[test]
+fn the_description_tells_which_lists_follow_changes() {
+    for (name, operation) in operations(&description()) {
+        let Some(path) = name.strip_prefix("GET /api/v2/").filter(|path| path.ends_with("/list")) else {
+            continue;
+        };
+        let parameters = operation["parameters"].as_array().expect("parameters");
+        let told = |wanted: &str| parameters.iter().any(|parameter| parameter["name"] == wanted);
+        let follows = path.starts_with("core/");
+        assert_eq!(
+            (told("updated_since"), told("page[after]")),
+            (follows, follows),
+            "{name}"
+        );
+    }
+}
+
+/// Every kind of event and everything it says is told.
+#[laravel::test]
+async fn the_description_names_every_event(_app: Application) {
+    let document = description();
+    let told = |name: &str| properties(&document, "Event")[name]["description"].to_string();
+    let (kinds, says) = (told("type"), told("data"));
+    let known = known_types();
+    assert!(known.iter().count() >= 8);
+    for kind in known.iter() {
+        assert!(kinds.contains(kind.name), "{}", kind.name);
+        let about = says
+            .split_once(&format!("{}: ", kind.name))
+            .unwrap_or_else(|| panic!("{}", kind.name))
+            .1;
+        let about = about.split_once(". ").map_or(about, |(about, _)| about);
+        for field in kind.fields {
+            assert!(about.contains(field), "{}: {field}", kind.name);
         }
     }
 }

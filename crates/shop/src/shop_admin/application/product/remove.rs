@@ -58,9 +58,10 @@ pub async fn delete(ids: &[String], filter: &StoreFilter) -> laravel::Result<Res
         struct Gone {
             id: String,
             sku: String,
+            store_id: String,
         }
         let gone = db::table(TABLE)
-            .select(["id", "sku"])
+            .select(["id", "sku", "store_id"])
             .filter(col("id").is_in(&ids))
             .get::<Gone>()
             .await?;
@@ -75,6 +76,7 @@ pub async fn delete(ids: &[String], filter: &StoreFilter) -> laravel::Result<Res
             ProductDeleted {
                 id: product.id,
                 sku: product.sku,
+                store_id: product.store_id,
             }
             .dispatch()
             .await?;

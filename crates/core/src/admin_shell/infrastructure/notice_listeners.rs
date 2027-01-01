@@ -15,6 +15,7 @@ use super::models::AdminUser;
 use crate::admin_shell::application::notices::{Notice, NoticeKind, deliver, notice_kind, notify};
 use crate::admin_shell::application::system_alerts::AlertBecameCritical;
 use crate::admin_shell::domain::notice::{FALLBACK, NoticeText};
+use crate::compat_foundation::application::change_origin::ChangeOrigin;
 use crate::plugin_manager::application::events::ExtensionChanged;
 use crate::rbac::infrastructure::events::{AdminUserCreated, AdminUserDeleted};
 
@@ -45,6 +46,7 @@ pub async fn note_author(auth: Auth<AdminUser>, request: Request, next: Next) ->
     if !request.method().is_safe()
         && let Ok(Some(user)) = auth.user().await
     {
+        ChangeOrigin::made_by("admin", &user.id);
         context::add_hidden(AUTHOR, user.id);
     }
     next.run(request).await

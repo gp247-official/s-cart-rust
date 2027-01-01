@@ -8,6 +8,7 @@
 // @aidlc-story US-compat-foundation-framework-adapter-layer
 
 pub mod admin_shell;
+pub mod api_sync;
 pub mod compat_foundation;
 pub mod installer_deploy;
 pub mod kernel;

@@ -261,9 +261,22 @@ pub async fn catch_up_later() -> laravel::Result<()> {
     Ok(())
 }
 
+/// Reports why the index is behind. WHY not returned: the product is saved already, and the first listener that fails keeps the
+/// others from hearing of it.
+fn behind(result: laravel::Result<()>) {
+    if let Err(error) = result {
+        laravel::report(error.context("the search index is behind"));
+    }
+}
+
 /// Re-indexes a saved product.
 #[listener]
-pub async fn index_saved_product(event: Event<ProductSaved>) -> laravel::Result<()> {
+pub async fn index_saved_product(event: Event<ProductSaved>) {
+    behind(index_later(&event).await);
+}
+
+/// Has the product of `event` indexed by a job.
+async fn index_later(event: &ProductSaved) -> laravel::Result<()> {
     // WHY first: should its job be given up, the product is still known to be out of date.
     mark_saved(std::slice::from_ref(&event.id)).await?;
     IndexProducts {
@@ -276,13 +289,11 @@ pub async fn index_saved_product(event: Event<ProductSaved>) -> laravel::Result<
 
 /// Removes a deleted product from the index.
 #[listener]
-pub async fn remove_deleted_product(event: Event<ProductDeleted>) -> laravel::Result<()> {
-    RemoveProducts {
+pub async fn remove_deleted_product(event: Event<ProductDeleted>) {
+    let job = RemoveProducts {
         ids: vec![event.id.clone()],
-    }
-    .dispatch()
-    .await
-    .map(|_| ())
+    };
+    behind(job.dispatch().await.map(|_| ()));
 }
 
 /// Marks the products of a renamed brand or category stale and catches them up.

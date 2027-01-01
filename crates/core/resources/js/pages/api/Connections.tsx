@@ -11,6 +11,7 @@
 
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import { ApiWebhooks, type WebhooksData } from '../../components/ApiWebhooks';
 import { Button, ButtonLink } from '../../components/Button';
 import { Card, EmptyState, SwitchBadge } from '../../components/Card';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -30,13 +31,26 @@ type Connection = {
     active: boolean;
     has_key: boolean;
 };
-type ConnectionsProps = { switches: Switch[]; server_on: boolean; connections: Connection[]; guide: string };
+type ConnectionsProps = {
+    switches: Switch[];
+    server_on: boolean;
+    connections: Connection[];
+    /** Null for whoever is not an administrator. */
+    webhooks: WebhooksData | null;
+    guide: string;
+};
+
+/** What to know before turning a switch. */
+const SWITCH_HELP: Record<string, string> = {
+    api_v2_core: 'admin.api_connection.switch_core_help',
+    api_event_log: 'admin.api_connection.event_log_help',
+};
 
 /** `data-testid` of an element of the screen. */
 const testId = (element: string) => `api-connection-${element}`;
 
 /** API page. */
-export default function Connections({ switches, server_on, connections, guide }: ConnectionsProps) {
+export default function Connections({ switches, server_on, connections, webhooks, guide }: ConnectionsProps) {
     const t = useT();
     const page = usePage<AdminSharedProps>();
     const url = adminUrl('/api_connection', page.props.app.adminPrefix);
@@ -104,6 +118,14 @@ export default function Connections({ switches, server_on, connections, guide }:
                     />
                 )}
             </Card>
+            {webhooks ? (
+                <ApiWebhooks
+                    data={webhooks}
+                    url={adminUrl('/api_webhook', page.props.app.adminPrefix)}
+                    recording={switches.some((item) => item.name === 'api_event_log' && item.on)}
+                    newSecret={page.flash?.webhook_secret}
+                />
+            ) : null}
             <ConfirmDialog
                 open={removing !== null}
                 message={t('admin.api_connection.delete_confirm')}
@@ -157,10 +179,8 @@ function Switches({ switches, url, locked }: { switches: Switch[]; url: string; 
                     {item.prefix ? (
                         <p className="pl-6 font-mono text-xs text-gray-500 dark:text-gray-400">{item.prefix}</p>
                     ) : null}
-                    {item.name === 'api_v2_core' ? (
-                        <p className="pl-6 text-xs text-gray-500 dark:text-gray-400">
-                            {t('admin.api_connection.switch_core_help')}
-                        </p>
+                    {SWITCH_HELP[item.name] ? (
+                        <p className="pl-6 text-xs text-gray-500 dark:text-gray-400">{t(SWITCH_HELP[item.name])}</p>
                     ) : null}
                 </div>
             ))}

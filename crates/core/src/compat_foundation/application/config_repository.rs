@@ -206,6 +206,13 @@ impl ConfigRepository {
         self.cipher.encrypt(plain)
     }
 
+    /// Decrypts a secret read straight from its row, for a caller that must not act on a value from the memo.
+    ///
+    /// Errors: [`DomainError`] when no configured key opens it.
+    pub fn unseal(&self, sealed: &str) -> Result<String, DomainError> {
+        self.cipher.decrypt(sealed).map(|(plain, _)| plain)
+    }
+
     /// Tells every process that `store`'s configuration changed; call after the write committed.
     ///
     /// Errors: [`DomainError`] when the shared version cannot be moved.

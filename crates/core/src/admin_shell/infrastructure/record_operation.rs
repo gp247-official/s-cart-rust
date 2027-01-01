@@ -25,6 +25,8 @@ use crate::rbac::infrastructure::denial::Refused;
 
 /// Admin path below the prefix of the free settings, whose value may be anything.
 const FREE_SETTINGS: &str = "/config/custom";
+/// Path of the webhook forms.
+const WEBHOOKS: &str = "/api_webhook";
 /// Refused requests recorded per minute and administrator; the application log has every one.
 const REFUSALS_PER_MINUTE: u32 = 60;
 
@@ -90,6 +92,12 @@ async fn write(mut entry: Entry, submitted: &Submitted, result: OperationResult,
         && let Some(value) = fields.get_mut("value")
     {
         *value = Value::from(MASK);
+    }
+    // WHY: receivers such as chat services put their password in the address.
+    if entry.path.contains(WEBHOOKS)
+        && let Some(url) = fields.get_mut("url")
+    {
+        *url = Value::from(MASK);
     }
     let extra = laravel::config().section::<CoreConfig>().admin_log_except.clone();
     let data = match secret_names(&extra, &fields).await {

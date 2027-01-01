@@ -13,6 +13,7 @@ use laravel::routing::Router;
 use super::admin_gate::{api_administrator, api_screen_permission};
 use super::gates::{api_known_application, api_limit, api_shared_cache, api_signed_in, api_switched_on};
 use super::guard::AdminApiGuard;
+use crate::api_sync::infrastructure::event_gate::api_event_reader;
 use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::switches::{CORE, FRONT};
 use crate::rbac::domain::api_access::ApiRouteAccess;
@@ -77,6 +78,13 @@ impl ApiRouter<'_> {
     pub fn admin(&mut self, access: ApiRouteAccess, routes: impl FnOnce(&mut Router)) -> &mut Self {
         self.signed_in(|route| {
             route.middleware(api_screen_permission(access)).group(routes);
+        })
+    }
+
+    /// The routes under `/api/v2/core` of the event log, which belongs to several screens.
+    pub(crate) fn admin_events(&mut self, routes: impl FnOnce(&mut Router)) -> &mut Self {
+        self.signed_in(|route| {
+            route.middleware(api_event_reader).group(routes);
         })
     }
 

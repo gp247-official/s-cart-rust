@@ -23,6 +23,22 @@ pub struct ProductSaved {
     pub created: bool,
 }
 
+/// Something about an existing product changed, besides its stock and what counts its visits and sales. Told only while the event
+/// log is on: finding out what changed takes reading the product twice.
+///
+/// AI-DLC: unit api-sync · story US-api-admin-write-shop-events
+#[derive(Debug, Clone, Event)]
+pub struct ProductChanged {
+    /// Product id.
+    pub id: String,
+    /// Its store.
+    pub store_id: String,
+    /// Columns whose value changed; `descriptions` for its texts.
+    pub fields: Vec<String>,
+    /// `1` on sale.
+    pub status: i64,
+}
+
 /// A product was deleted.
 ///
 /// AI-DLC: unit shop-admin · story US-SADM-catalog-write-service
@@ -32,6 +48,8 @@ pub struct ProductDeleted {
     pub id: String,
     /// Its sku.
     pub sku: String,
+    /// The store it was in.
+    pub store_id: String,
 }
 
 /// An administrator set the stock of a product to another number.
@@ -41,6 +59,8 @@ pub struct ProductDeleted {
 pub struct StockChanged {
     /// Product id.
     pub product_id: String,
+    /// Its store.
+    pub store_id: String,
     /// Stock before.
     pub before: Decimal,
     /// Stock after.

@@ -6,6 +6,7 @@
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 // @aidlc-adr ADR-compat-foundation-api-token-model
 
+pub mod changes;
 pub mod config;
 pub mod connections;
 pub mod failure;

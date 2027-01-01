@@ -10,6 +10,7 @@ use laravel::prelude::*;
 
 use crate::admin_shell::infrastructure::models::AdminUser;
 use crate::compat_foundation::application::api::sessions::{self, ApiAudience, ApiOwner, FoundSession};
+use crate::compat_foundation::application::change_origin::ChangeOrigin;
 
 /// The recognized caller, for the middleware and handlers that follow.
 ///
@@ -40,6 +41,7 @@ impl From<&AdminUser> for ApiOwner {
 /// AI-DLC: unit compat-foundation · story US-CMP-api-session-management
 pub async fn recognized(request: &mut Request, session: &FoundSession, owner: ApiOwner) {
     sessions::touch(session).await;
+    ChangeOrigin::made_by(owner.audience.as_str(), &owner.id);
     let scopes: Scopes = [owner.audience.as_str()].into_iter().collect();
     let extensions = request.extensions_mut();
     extensions.insert(scopes);

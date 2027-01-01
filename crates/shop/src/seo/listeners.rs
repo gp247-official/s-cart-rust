@@ -26,13 +26,16 @@ async fn refresh(stores: Vec<String>) {
 ///
 /// AI-DLC: unit seo · story US-SEO-004
 #[listener]
-pub async fn refresh_sitemap_after_product_saved(event: Event<ProductSaved>) -> laravel::Result<()> {
+pub async fn refresh_sitemap_after_product_saved(event: Event<ProductSaved>) {
     let id = event.id.as_str();
     let stores = db::query!("SELECT DISTINCT store_id FROM gp247_shop_product WHERE id = {id}")
         .select_as::<String>()
-        .await?;
-    refresh(stores).await;
-    Ok(())
+        .await;
+    match stores {
+        Ok(stores) => refresh(stores).await,
+        // WHY not returned: the product is saved already, and the other listeners must still hear of it.
+        Err(error) => laravel::report(error.context("the sitemap is behind")),
+    }
 }
 
 /// Sitemap of the stores of changed categories or brands.

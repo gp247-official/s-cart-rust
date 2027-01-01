@@ -115,7 +115,8 @@ services:
 
     worker:
         <<: *app
-        command: ['queue:work']
+        # Webhooks last: a slow receiver must not hold up the mails of the shop.
+        command: ['queue:work', '--queue=default,webhooks']
         networks: [back]
         # More than twice the longest job (2 minutes), so that a stop never cuts one in half.
         stop_grace_period: 250s

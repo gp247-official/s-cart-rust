@@ -153,7 +153,8 @@ async fn apply(
 ) -> laravel::Result<()> {
     db::query!(
         tx,
-        "UPDATE gp247_shop_product SET price = price * {factor}, cost = cost * {factor}"
+        "UPDATE gp247_shop_product SET price = price * {factor}, cost = cost * {factor},
+                updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0)"
     )
     .update()
     .await?;

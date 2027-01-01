@@ -10,12 +10,19 @@ use std::collections::HashMap;
 
 use laravel::db::{self, Decode, Row, col};
 use laravel::numeric::Decimal;
+use laravel::time::ToSpan;
 use laravel::time::civil::{Date, DateTime};
 use serde_json::{Map, Value, json};
 
+use super::changes::{ChangeMark, Changes};
 use super::query::{ApiQuery, FilterValue};
 use super::resource::{Kind, Resource, Selection, Source, Test, Texts, View};
+use crate::api_sync::application::clock::stamp;
+use crate::api_sync::application::config::EventLogConfig;
 use crate::kernel::{Locale, StoreId};
+
+/// Column of the time a row changed.
+const CHANGED: &str = "updated_at";
 
 /// One request reading a resource.
 ///
@@ -146,16 +153,19 @@ pub fn contains(column: &'static str, term: &str) -> db::Condition {
     db::raw!("{column} ILIKE {pattern}::text ESCAPE '!'").into()
 }
 
-/// The page of `matches` the request asks for.
-///
-/// # Errors
-///
-/// Database failures.
-///
-/// AI-DLC: unit compat-foundation · story US-CMP-api-v2-query-parameters
-pub async fn page(reader: &Reader, resource: &Resource, matches: Matches) -> laravel::Result<Page> {
-    let query = &reader.query;
-    let mut rows = matches.rows;
+/// The changes of one page.
+#[derive(Debug)]
+pub struct ChangedPage {
+    /// The records, oldest change first.
+    pub records: Vec<Record>,
+    /// End of the page.
+    pub last: Option<ChangeMark>,
+    /// Whether more changes follow.
+    pub more: bool,
+}
+
+/// `rows` with the filters of the request.
+fn filtered(query: &ApiQuery, mut rows: db::Builder) -> db::Builder {
     for (filter, value) in &query.filters {
         rows = match (filter.test, value) {
             (Test::TextIs(column), FilterValue::Text(text)) => rows.filter(col(column).eq(text.as_str())),
@@ -165,6 +175,62 @@ pub async fn page(reader: &Reader, resource: &Resource, matches: Matches) -> lar
             _ => rows,
         };
     }
+    rows
+}
+
+/// The rows of `matches` that changed in `changes`, one page of them.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit api-sync · story US-api-sync-changed-since-filter
+pub async fn changed(
+    reader: &Reader,
+    resource: &Resource,
+    matches: Matches,
+    changes: &Changes,
+) -> laravel::Result<ChangedPage> {
+    let query = &reader.query;
+    // WHY held back: a time of change is set before its transaction ends, so an earlier one can still appear, and a reader who
+    // moved past it would never see it.
+    let settled = stamp().saturating_sub(laravel::config().section::<EventLogConfig>().settle().seconds());
+    let mut rows = filtered(query, matches.rows)
+        .filter(col(CHANGED).ge(changes.since))
+        .filter(col(CHANGED).le(settled));
+    if let Some(mark) = &changes.after {
+        let (at, id) = (mark.at, mark.id.clone());
+        rows = rows.filter(db::raw!("(updated_at, id) > ({at}, {id})"));
+    }
+    let rows = rows
+        .order_by(col(CHANGED).asc())
+        .order_by(col("id").asc())
+        .limit(query.size + 1);
+    let selection = query.selection.clone().reading(CHANGED);
+    let mut records = records(resource, &selection, rows, &reader.locale).await?;
+    let size = usize::try_from(query.size).unwrap_or(usize::MAX);
+    let more = records.len() > size;
+    records.truncate(size);
+    let last = match records.last() {
+        Some(record) => record.column::<Option<DateTime>>(CHANGED)?.map(|at| ChangeMark {
+            at,
+            id: record.id().to_owned(),
+        }),
+        None => None,
+    };
+    Ok(ChangedPage { records, last, more })
+}
+
+/// The page of `matches` the request asks for.
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit compat-foundation · story US-CMP-api-v2-query-parameters
+pub async fn page(reader: &Reader, resource: &Resource, matches: Matches) -> laravel::Result<Page> {
+    let query = &reader.query;
+    let rows = filtered(query, matches.rows);
     let total = rows.count().await?;
     let skipped = (query.page - 1).saturating_mul(query.size);
     if skipped >= total {

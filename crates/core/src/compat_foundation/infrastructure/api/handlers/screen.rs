@@ -5,6 +5,7 @@
 // @aidlc-story US-CMP-api-docs-link-from-admin
 // @aidlc-adr ADR-compat-foundation-api-route-seam
 
+use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -14,6 +15,7 @@ use serde::Serialize;
 use crate::admin_shell::application::translator::trans;
 use crate::admin_shell::infrastructure::handlers::auth::STATUS_FLASH;
 use crate::admin_shell::infrastructure::models::AdminUser;
+use crate::api_sync::infrastructure::webhook_screen::WebhooksView;
 use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::connections::{
     self, ConnectionInput, ConnectionProblem, is_key, is_name, new_key,
@@ -21,6 +23,7 @@ use crate::compat_foundation::application::api::connections::{
 use crate::compat_foundation::application::api::switches::{self, ApiState, CORE, FRONT};
 use crate::compat_foundation::infrastructure::api::mount::{API_PREFIX, CORE_PREFIX, FRONT_PREFIX};
 use crate::compat_foundation::infrastructure::translations::current_locale;
+use crate::rbac::application::access::signed_in_administrator;
 
 /// Flash key of a key just made. It waits in the session of the administrator for the page that shows it, and is gone with it.
 pub const NEW_KEY_FLASH: &str = "api_key";
@@ -92,7 +95,12 @@ fn prefix_of(switch: &str) -> Option<String> {
 /// Database failures.
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-admin-switch
-pub async fn show() -> laravel::Result<Page> {
+pub async fn show(auth: Auth<AdminUser>) -> laravel::Result<Page> {
+    let webhooks = if signed_in_administrator(&auth).await? {
+        Some(WebhooksView::read().await?)
+    } else {
+        None
+    };
     let state = ApiState::read().await?;
     let switches: Vec<SwitchView> = state
         .switches()
@@ -110,6 +118,7 @@ pub async fn show() -> laravel::Result<Page> {
             "switches" => switches,
             "server_on" => laravel::config().section::<ApiConfig>().mode,
             "connections" => connections::list().await?,
+            "webhooks" => webhooks,
             "guide" => guide(current_locale().as_str()),
         },
     ))

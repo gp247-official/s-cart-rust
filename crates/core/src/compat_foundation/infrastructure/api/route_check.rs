@@ -12,11 +12,15 @@ use super::admin_gate::{api_administrator, api_screen_permission};
 use super::errors::is_api_path;
 use super::gates::{api_known_application, api_limit, api_signed_in, api_switched_on};
 use super::mount::{API_PREFIX, CORE_PREFIX, FRONT_PREFIX};
+use crate::api_sync::infrastructure::event_gate::api_event_reader;
 
 /// Routes of the administrators' API that sign somebody in, so nobody can be signed in yet.
 const SIGN_IN: [&str; 2] = ["/login", "/refresh"];
 /// Routes about the administrator's own account.
 const OWN_ACCOUNT: [&str; 4] = ["/logout", "/info", "/sessions", "/sessions/{id}"];
+
+/// The event log, open to whoever may open the screen of one of its kinds and kept to those kinds.
+const EVENTS: &str = "/events";
 
 /// Routes of the shop's API about the customer signed in, besides those below [`MEMBER`].
 const CUSTOMER: [&str; 2] = ["/logout", "/info"];
@@ -64,7 +68,9 @@ fn required(uri: &str) -> Vec<&'static str> {
         return gates;
     };
     gates.push(type_name::<api_administrator>());
-    if !OWN_ACCOUNT.contains(&rest) {
+    if rest == EVENTS {
+        gates.push(type_name::<api_event_reader>());
+    } else if !OWN_ACCOUNT.contains(&rest) {
         gates.push(type_name::<api_screen_permission>());
     }
     gates
@@ -84,5 +90,7 @@ mod tests {
         assert_eq!(required("/api/v2/core/info").len(), 4);
         assert_eq!(required("/api/v2/core/order/list").len(), 5);
         assert_eq!(required("/api/v2/core/loginx").len(), 5);
+        assert!(required("/api/v2/core/events").contains(&type_name::<api_event_reader>()));
+        assert!(required("/api/v2/core/events/x").contains(&type_name::<api_screen_permission>()));
     }
 }

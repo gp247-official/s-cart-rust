@@ -13,6 +13,7 @@ use laravel::context;
 use laravel::http::{Next, Request, Response, middleware};
 
 use super::provider::CoreConfig;
+use crate::compat_foundation::application::change_origin::{ChangeOrigin, Source};
 use crate::compat_foundation::application::store_directory::StoreHosts;
 use crate::kernel::StoreId;
 
@@ -45,6 +46,9 @@ pub async fn store_context(request: Request, next: Next) -> laravel::Result<Resp
         laravel::abort!(400);
     };
     context::add(STORE_CONTEXT_KEY, store_id.as_str().to_string());
+    let config = laravel::config();
+    let admin = &config.section::<CoreConfig>().admin_prefix;
+    ChangeOrigin::begin(Source::of_path(request.path(), admin));
     Ok(next.run(request).await)
 }
 

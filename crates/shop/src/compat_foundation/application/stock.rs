@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 
 use gp247_core::kernel::StoreId;
 use laravel::db::{self, Transaction};
+use laravel::event::Event;
 use laravel::numeric::Decimal;
 
 use super::settings::effective;
@@ -27,6 +28,49 @@ const SHOW_PRICE: &str = "product_price";
 const PREORDER: &str = "product_preorder";
 const SELL_OUT_OF_STOCK: &str = "product_buy_out_of_stock";
 const MANAGE_STOCK: &str = "product_stock";
+
+/// The stock of one product after a sale or a return.
+///
+/// AI-DLC: unit api-sync · story US-api-admin-write-shop-events
+#[derive(Debug, Clone, PartialEq)]
+pub struct StockMove {
+    /// Product id.
+    pub product_id: String,
+    /// Its store.
+    pub store_id: Option<String>,
+    /// Units that came back, or went when below zero.
+    pub delta: Decimal,
+    /// Stock now.
+    pub stock: Decimal,
+}
+
+/// Orders took products out of stock or gave them back. A number an administrator typed is told by `StockChanged` instead.
+///
+/// AI-DLC: unit api-sync · story US-api-admin-write-shop-events
+#[derive(Debug, Clone, Event)]
+pub struct StockMoved {
+    /// The products, in id order.
+    pub moves: Vec<StockMove>,
+}
+
+/// A row just updated.
+#[derive(Debug, db::FromRow)]
+struct StockRow {
+    stock: Option<Decimal>,
+    store_id: Option<String>,
+}
+
+impl StockRow {
+    /// What happened to product `id`.
+    fn moved(self, id: &str, delta: Decimal) -> StockMove {
+        StockMove {
+            product_id: id.to_owned(),
+            store_id: self.store_id,
+            delta,
+            stock: self.stock.unwrap_or_default(),
+        }
+    }
+}
 
 /// Sale and stock settings in force for a store (its own value, else the one shared by every store); a missing
 /// setting is off, as in PHP.
@@ -83,12 +127,15 @@ pub async fn take_stock_of(
         tx.rollback().await?;
         return Ok(Err(ShortLine(index)));
     }
+    let mut moves = Vec::with_capacity(moved.rows.len());
     for (id, (amount, index)) in &moved.rows {
-        if !take_row(&mut tx, id, amount, settings.enforces_stock(amount)).await? {
+        let Some(row) = take_row(&mut tx, id, amount, settings.enforces_stock(amount)).await? else {
             tx.rollback().await?;
             return Ok(Err(ShortLine(*index)));
-        }
+        };
+        moves.push(row.moved(id, -amount.clone()));
     }
+    announce(&mut tx, moves).await?;
     tx.commit().await?;
     Ok(Ok(()))
 }
@@ -115,14 +162,19 @@ pub async fn return_stock(product_id: &str, qty: &Decimal) -> laravel::Result<bo
 pub async fn return_stock_of(lines: &[(String, Decimal)]) -> laravel::Result<usize> {
     let mut tx = db::begin().await?;
     let moved = movements(&mut tx, lines).await?;
+    let mut moves = Vec::with_capacity(moved.rows.len());
     for (id, (amount, _)) in &moved.rows {
-        db::query!(
+        let rows: Vec<StockRow> = db::query!(
             tx,
-            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) + {amount}, sold = GREATEST(COALESCE(sold, 0) - {amount}, 0) WHERE id = {id}"
+            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) + {amount}, sold = GREATEST(COALESCE(sold, 0) - {amount}, 0),
+                    updated_at = (clock_timestamp() AT TIME ZONE 'UTC')::timestamp(0)
+             WHERE id = {id} RETURNING stock, store_id"
         )
-        .update()
+        .select_as()
         .await?;
+        moves.extend(rows.into_iter().map(|row| row.moved(id, amount.clone())));
     }
+    announce(&mut tx, moves).await?;
     tx.commit().await?;
     Ok(moved.rows.len())
 }
@@ -186,22 +238,25 @@ async fn movements(tx: &mut Transaction<'_>, lines: &[(String, Decimal)]) -> lar
     Ok(moved)
 }
 
-/// Moves one row; with `enforce`, only when it holds at least `amount`.
-async fn take_row(tx: &mut Transaction<'_>, id: &str, amount: &Decimal, enforce: bool) -> laravel::Result<bool> {
-    let affected = if enforce {
-        db::query!(
-            tx,
-            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) - {amount}, sold = COALESCE(sold, 0) + {amount} WHERE id = {id} AND COALESCE(stock, 0) >= {amount}"
-        )
-        .update()
-        .await?
-    } else {
-        db::query!(
-            tx,
-            "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) - {amount}, sold = COALESCE(sold, 0) + {amount} WHERE id = {id}"
-        )
-        .update()
-        .await?
-    };
-    Ok(affected > 0)
+/// Tells of `moves` once `tx`, and whatever it is part of, is saved.
+async fn announce(tx: &mut Transaction<'_>, moves: Vec<StockMove>) -> laravel::Result<()> {
+    tx.scope(async |_| StockMoved { moves }.dispatch().await).await
+}
+
+/// Takes from one row; with `enforce`, only when it holds at least `amount`. `None` when nothing moved.
+async fn take_row(
+    tx: &mut Transaction<'_>,
+    id: &str,
+    amount: &Decimal,
+    enforce: bool,
+) -> laravel::Result<Option<StockRow>> {
+    let rows: Vec<StockRow> = db::query!(
+        tx,
+        "UPDATE gp247_shop_product SET stock = COALESCE(stock, 0) - {amount}, sold = COALESCE(sold, 0) + {amount},
+                updated_at = (clock_timestamp() AT TIME ZONE 'UTC')::timestamp(0)
+         WHERE id = {id} AND (NOT {enforce} OR COALESCE(stock, 0) >= {amount}) RETURNING stock, store_id"
+    )
+    .select_as()
+    .await?;
+    Ok(rows.into_iter().next())
 }

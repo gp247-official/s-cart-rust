@@ -98,11 +98,6 @@ async fn an_administrator_reads_every_product_and_all_of_it(app: Application) {
     assert_eq!(read(&app, &amy, "/product/list").await["meta"]["total"], 2);
     index_ready().await;
     assert_eq!(ids(&read(&app, &amy, "/product/list?q=draft").await), [draft.as_str()]);
-    let sync = app
-        .get(core("/product/list?updated_since=2026-01-01"))
-        .token(&amy)
-        .await;
-    assert_refused(&sync, 422, "validation_failed");
 }
 
 /// An order comes with its lines and totals, and with its money and history for those who ask.

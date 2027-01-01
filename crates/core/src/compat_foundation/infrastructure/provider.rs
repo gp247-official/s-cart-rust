@@ -24,6 +24,7 @@ use super::translations::{self, CoreTranslations, TRANSLATIONS_TICK, refresh_tra
 use crate::admin_shell::application::media_library::MEDIA_DISK;
 use crate::admin_shell::domain::media_path::MEDIA_ROOT;
 use crate::admin_shell::infrastructure as admin_shell;
+use crate::api_sync;
 use crate::compat_foundation::application::store_state::StoreStates;
 use crate::compat_foundation::application::{content_cache, outbound, session_upkeep};
 use crate::installer_deploy::infrastructure as installer_deploy;
@@ -163,6 +164,7 @@ impl ServiceProvider for CoreServiceProvider {
         plugin_manager::infrastructure::provider::configure(config);
         security_headers::infrastructure::provider::configure(config);
         api::provider::configure(config);
+        api_sync::infrastructure::provider::configure(config);
         health_checks(config).add(Arc::new(session_upkeep::SessionTableCheck));
         // WHY: the framework has no SMTP transport; every store's SMTP mail goes through this one custom mailer, which
         // reads the store's account when it sends (ADR-compat-foundation-smtp-transport).
@@ -188,6 +190,7 @@ impl ServiceProvider for CoreServiceProvider {
         installer_deploy::provider::register(app);
         plugin_manager::infrastructure::provider::register(app);
         api::provider::register(app);
+        api_sync::infrastructure::provider::register(app);
         let config = app.config().section::<CoreConfig>().clone();
         let middleware = app.middleware();
         // WHY: hosts are checked against the store table by `store_context`; the framework's APP_URL-only check

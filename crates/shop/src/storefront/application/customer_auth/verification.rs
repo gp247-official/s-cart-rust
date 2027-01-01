@@ -123,7 +123,8 @@ pub async fn confirm(link: &VerificationLink, signed_in: Option<&str>) -> larave
     }
     let id = account.id.as_str();
     db::query!(
-        "UPDATE gp247_shop_customer SET email_verified_at = (now() AT TIME ZONE 'UTC')::timestamp(0)
+        "UPDATE gp247_shop_customer SET email_verified_at = (now() AT TIME ZONE 'UTC')::timestamp(0),
+             updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0)
          WHERE id = {id}::text AND email = {email}::text AND email_verified_at IS NULL"
     )
     .update()

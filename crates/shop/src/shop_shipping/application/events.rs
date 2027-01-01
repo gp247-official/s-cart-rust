@@ -24,6 +24,7 @@ use super::providers::ShippingProviders;
 use super::rate_service::exchange_rates;
 use super::settings::StoreSettings;
 use super::shipments::{Shipment, ShipmentError, by_tracking, carrier};
+use crate::shop_admin::application::order::events::OrderStatusChanged;
 use crate::shop_admin::application::order::ledger::tell_overpaid;
 use crate::shop_shipping::contract::{Money, ProviderError, ShipmentStatus, TrackingEvent};
 use crate::shop_shipping::domain::cod::{over_collected, settle, transaction_id};
@@ -208,6 +209,14 @@ pub async fn apply_to_order(
         "UPDATE gp247_shop_order SET shipping_status = {target}, updated_at = (now() AT TIME ZONE 'UTC')::timestamp(0) WHERE id = {order_id}"
     )
     .update()
+    .await?;
+    OrderStatusChanged {
+        id: order_id.to_string(),
+        field: "shipping_status",
+        from: shipping_status,
+        to: target,
+    }
+    .dispatch()
     .await?;
     let label = trans(locale, &status.label_key(), &[]).await;
     let content = trans(

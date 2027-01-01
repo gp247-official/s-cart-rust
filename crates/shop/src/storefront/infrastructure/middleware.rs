@@ -11,6 +11,7 @@
 // @aidlc-adr ADR-storefront-customer-credentials
 
 use gp247_core::admin_shell::domain::login_throttle;
+use gp247_core::compat_foundation::application::change_origin::ChangeOrigin;
 use gp247_core::compat_foundation::infrastructure::store_context::current_store;
 use gp247_core::kernel::StoreId;
 use gp247_front::seo::application::head::current_request;
@@ -109,6 +110,7 @@ async fn recognize(mut request: Request, next: Next) -> laravel::Result<Response
     }
     request.extensions_mut().insert(CurrentCustomer(account.clone()));
     if let Some(account) = &account {
+        ChangeOrigin::made_by("customer", &account.id);
         bind_visitor(&Visitor {
             name: account.name(),
             email: account.email.clone().unwrap_or_default(),

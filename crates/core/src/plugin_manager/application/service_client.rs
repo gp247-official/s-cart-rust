@@ -217,7 +217,7 @@ type Slot = Arc<Mutex<(Option<std::io::Result<Vec<SocketAddr>>>, Option<Waker>)>
 
 /// Resolves `host` on a thread of its own: the transport calls the resolver outside any application context,
 /// where the framework's blocking pool cannot be used, and a lookup must not block a runtime worker.
-async fn lookup(host: String) -> Result<Vec<SocketAddr>, Box<dyn std::error::Error + Send + Sync>> {
+pub(crate) async fn lookup(host: String) -> Result<Vec<SocketAddr>, Box<dyn std::error::Error + Send + Sync>> {
     let slot: Slot = Arc::default();
     let writer = Arc::clone(&slot);
     std::thread::Builder::new()
@@ -344,12 +344,15 @@ impl Drop for CallKey<'_> {
     }
 }
 
-/// A client with its own pool, a resolver keeping to `reach`, and the signing hook over `keys`.
-fn service_http(keys: &KeyRing, reach: Reach) -> Client {
-    let hook_keys = Arc::clone(keys);
+/// A client with its own pool that calls itself `agent` and opens connections only within `reach`: it follows no redirect,
+/// uses no proxy, and looks at each address when it connects, so a name that changes its address after a check gains nothing.
+/// An address written as a number skips the resolver: check the URL first.
+///
+/// AI-DLC: unit plugin-manager · story US-plugin-manager-external-service-registration
+pub(crate) fn guarded_http(agent: &str, reach: Reach) -> Client {
     Client::new()
         .connect_timeout(CONNECT_TIMEOUT_MS.milliseconds())
-        .user_agent("GP247-Service-Client/1")
+        .user_agent(agent)
         .configure_transport(move |transport| {
             transport
                 .redirect(reqwest::redirect::Policy::none())
@@ -359,7 +362,12 @@ fn service_http(keys: &KeyRing, reach: Reach) -> Client {
                 .no_proxy()
                 .dns_resolver(Arc::new(GuardedResolver { reach }))
         })
-        .before_sending(move |request| sign_request(&hook_keys, request))
+}
+
+/// A guarded client with the signing hook over `keys`.
+fn service_http(keys: &KeyRing, reach: Reach) -> Client {
+    let hook_keys = Arc::clone(keys);
+    guarded_http("GP247-Service-Client/1", reach).before_sending(move |request| sign_request(&hook_keys, request))
 }
 
 impl ExternalServiceClient {

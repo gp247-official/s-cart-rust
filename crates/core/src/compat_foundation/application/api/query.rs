@@ -10,6 +10,7 @@
 use laravel::numeric::Decimal;
 use laravel::validation::InvalidInput;
 
+use super::changes::{ChangeMark, Changes, moment};
 use super::resource::{Filter, Resource, Selection, Test, View, kept};
 
 /// Rows of a page when the request does not say.
@@ -56,6 +57,8 @@ pub struct ApiQuery {
     pub filters: Vec<(&'static Filter, FilterValue)>,
     /// Fields and includes.
     pub selection: Selection,
+    /// The changes asked for, when the list is read by the time of change.
+    pub changes: Option<Changes>,
 }
 
 impl ApiQuery {
@@ -97,6 +100,7 @@ impl ApiQuery {
             lang: read.one("lang", &mut wrong),
             filters: Vec::new(),
             selection: selection(&read, resource, view, max_include, &mut wrong),
+            changes: None,
         };
         if !view.detail {
             query.page = number(&read, "number", 1, MAX_PAGE, &mut wrong);
@@ -104,7 +108,9 @@ impl ApiQuery {
             query.sort = sort(&read, resource, &mut wrong);
             query.term = term(&read, &mut wrong);
             query.filters = filters(&read, resource, view, &mut wrong);
-            no_sync(&read, view, &mut wrong);
+            if view.admin {
+                query.changes = changes(&read, &mut wrong);
+            }
         }
         if wrong.is_empty() { Ok(query) } else { Err(wrong) }
     }
@@ -265,18 +271,48 @@ fn filter_value(test: Test, value: &str) -> Option<FilterValue> {
     }
 }
 
-/// Refuses the parameters of change sync, which this version does not have: ignored, they would pass a whole list off as
-/// what changed.
-fn no_sync(read: &Pairs<'_>, view: View, wrong: &mut InvalidInput) {
-    if !view.admin {
-        return;
+/// What a request for the changes since a moment asks for. Such a list has its own order and pages.
+fn changes(read: &Pairs<'_>, wrong: &mut InvalidInput) -> Option<Changes> {
+    let asked = read.0.iter().any(|(name, _)| root(name) == "updated_since");
+    let pages = read.many("page", &mut InvalidInput::new());
+    let page = |name: &str| pages.iter().find(|(key, _)| *key == name).map(|(_, value)| *value);
+    let after = page("after");
+    if !asked {
+        // WHY refused: ignored, it would pass the first page off as the next one, again and again.
+        if after.is_some() {
+            wrong.add(
+                "page",
+                "page[after] goes with updated_since; this list has numbered pages.",
+            );
+        }
+        return None;
     }
-    if read.0.iter().any(|(name, _)| root(name) == "updated_since") {
-        wrong.add("updated_since", "This list cannot be read by the time of change.");
+    let since = read.one("updated_since", wrong).as_deref().and_then(moment);
+    if since.is_none() {
+        wrong.add(
+            "updated_since",
+            "updated_since must be an ISO 8601 date-time, e.g. 2026-10-31T08:00:00+07:00.",
+        );
     }
-    if read.0.iter().any(|(name, _)| name == "page[after]") {
-        wrong.add("page", "This list has numbered pages: send page[number].");
+    if read
+        .0
+        .iter()
+        .any(|(name, value)| root(name) == "sort" && !value.trim().is_empty())
+        || page("number").is_some()
+    {
+        wrong.add(
+            "updated_since",
+            "updated_since sorts by update time and pages with page[after]; drop sort and page[number].",
+        );
     }
+    let mark = after.map(ChangeMark::decode);
+    if mark == Some(None) {
+        wrong.add("page", "page[after] is not a cursor from this list.");
+    }
+    Some(Changes {
+        since: since?,
+        after: mark.flatten(),
+    })
 }
 
 /// The fields and includes asked for.
@@ -489,12 +525,26 @@ mod tests {
     }
 
     #[test]
-    fn an_administrator_is_told_that_a_list_has_no_changes_to_follow() {
+    fn an_administrator_follows_the_changes_and_a_visitor_does_not() {
         let admin = View { admin: true, ..LIST };
-        assert!(ask(admin, &[("filter[status]", "1")]).is_ok());
-        assert!(ask(admin, &[("updated_since", "2026-12-01")]).is_err());
-        assert!(ask(admin, &[("updated_since[gte]", "2026-12-01")]).is_err());
-        assert!(ask(admin, &[("page[after]", "x")]).is_err());
+        let query = ask(admin, &[("updated_since", "2026-12-01"), ("filter[status]", "1")]).unwrap();
+        let changes = query.changes.expect("changes");
+        assert_eq!(
+            (changes.since.to_string().as_str(), changes.after),
+            ("2026-12-01T00:00:00", None)
+        );
+        assert_eq!(ask(admin, &[]).unwrap().changes, None);
+        assert_eq!(ask(LIST, &[("updated_since", "2026-12-01")]).unwrap().changes, None);
+        for sent in [
+            vec![("updated_since", "soon")],
+            vec![("updated_since[gte]", "2026-12-01")],
+            vec![("updated_since", "2026-12-01"), ("sort", "price")],
+            vec![("updated_since", "2026-12-01"), ("page[number]", "1")],
+            vec![("updated_since", "2026-12-01"), ("page[after]", "x")],
+            vec![("page[after]", "x")],
+        ] {
+            assert!(ask(admin, &sent).is_err(), "{sent:?}");
+        }
     }
 
     #[test]

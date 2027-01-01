@@ -6,3 +6,4 @@
 pub mod checkout;
 pub mod cod;
 pub mod new_order;
+pub mod sync;

@@ -18,10 +18,13 @@ use serde_json::{Value, json};
 use crate::admin_shell::application::admin_locale::{active_languages, store_language};
 use crate::admin_shell::application::store_scoped::AdminStore;
 use crate::admin_shell::domain::admin_locale::choose_locale;
+use crate::compat_foundation::application::api::changes::{ChangeMark, Changes};
 use crate::compat_foundation::application::api::config::ApiConfig;
 use crate::compat_foundation::application::api::failure::ApiFailure;
 use crate::compat_foundation::application::api::query::ApiQuery;
-use crate::compat_foundation::application::api::reading::{Matches, Page, Reader, Record, page, records};
+use crate::compat_foundation::application::api::reading::{
+    ChangedPage, Matches, Page, Reader, Record, changed, page, records,
+};
 use crate::compat_foundation::application::api::resource::{Resource, View};
 use crate::compat_foundation::application::api::sessions::ApiAudience;
 use crate::compat_foundation::infrastructure::api::guard::ApiCaller;
@@ -93,6 +96,9 @@ pub async fn index<R: Readable, const ADMIN: bool>(request: Request) -> laravel:
         Some(term) => R::search(&reader, rows, term).await?,
         None => rows.into(),
     };
+    if let Some(changes) = &reader.query.changes {
+        return changes_page::<R>(&request, &reader, matches, changes).await;
+    }
     let Page { mut records, total } = page(&reader, R::RESOURCE, matches).await?;
     if !records.is_empty() {
         R::complete(&reader, &mut records).await?;
@@ -109,6 +115,35 @@ pub async fn index<R: Readable, const ADMIN: bool>(request: Request) -> laravel:
             "prev": (current > 1).then(|| link(current - 1)),
             "next": (current < last).then(|| link(current + 1)),
         },
+    })))
+}
+
+/// A page of what changed since the moment `changes` names. `sync_until` is the moment to ask from the next time.
+async fn changes_page<R: Readable>(
+    request: &Request,
+    reader: &Reader,
+    matches: Matches,
+    changes: &Changes,
+) -> laravel::Result<Json<Value>> {
+    let ChangedPage {
+        mut records,
+        last,
+        more,
+    } = changed(reader, R::RESOURCE, matches, changes).await?;
+    if !records.is_empty() {
+        R::complete(reader, &mut records).await?;
+    }
+    let size = reader.query.size.to_string();
+    let mark = last.as_ref().map(ChangeMark::encode);
+    let next = mark
+        .as_deref()
+        .filter(|_| more)
+        .map(|mark| request.full_url_with_query([("page[size]", size.as_str()), ("page[after]", mark)]));
+    let until = last.map(|mark| mark.at.strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string());
+    Ok(Json(json!({
+        "data": records.into_iter().map(Record::into_json).collect::<Vec<_>>(),
+        "meta": { "per_page": reader.query.size, "next_after": mark, "has_more": more, "sync_until": until },
+        "links": { "next": next },
     })))
 }
 

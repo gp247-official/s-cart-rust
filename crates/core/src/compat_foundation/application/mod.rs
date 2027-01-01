@@ -6,6 +6,7 @@
 
 pub mod api;
 pub mod cache_version;
+pub mod change_origin;
 pub mod config_repository;
 pub mod content_cache;
 pub mod keyed_mac;

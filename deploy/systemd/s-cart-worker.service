@@ -11,7 +11,8 @@ User=s-cart
 Group=s-cart
 # The binary reads `.env`, `public/`, `resources/` and `storage/` from here.
 WorkingDirectory=/opt/s-cart/current
-ExecStart=/opt/s-cart/current/s-cart queue:work
+# Webhooks last: a slow receiver must not hold up the mails of the shop.
+ExecStart=/opt/s-cart/current/s-cart queue:work --queue=default,webhooks
 # Memory in small pages: in pages of 2 MB, the process takes about 13 MB it never uses, and is no faster.
 Environment=MIMALLOC_ALLOW_THP=0
 Restart=always

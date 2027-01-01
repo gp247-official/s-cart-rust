@@ -217,7 +217,7 @@ async fn a_removed_connection_opens_nothing(app: Application) {
 #[laravel::test(app = support::create)]
 async fn an_update_keeps_the_choices_of_the_owner(_app: Application) {
     turn(CORE, true).await.expect("switch");
-    assert_eq!(insert_missing().await.expect("insert"), 3);
+    assert_eq!(insert_missing().await.expect("insert"), 4);
     assert_eq!(insert_missing().await.expect("insert"), 0);
     assert!(core_is_on().await);
 }

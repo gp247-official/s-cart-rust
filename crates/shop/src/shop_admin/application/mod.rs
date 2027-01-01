@@ -23,4 +23,5 @@ pub mod settings;
 pub mod shop_config;
 pub mod subscribe;
 pub mod supplier;
+pub mod sync_events;
 pub mod tax;

@@ -15,6 +15,7 @@ use laravel::routing::Router;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::compat_foundation::application::change_origin::{ChangeOrigin, Source};
 use crate::plugin_manager::application::config::PluginManagerConfig;
 use crate::plugin_manager::application::events::ServiceWebhookReceived;
 use crate::plugin_manager::application::records::{Actor, LogEntry, find_record, write_log};
@@ -207,6 +208,8 @@ pub async fn receive(Params(key): Params<String>, request: Request) -> laravel::
         return Err(refuse("replayed").await);
     }
     rate_limit::hit(&counter, limit).await?;
+    // WHY: what follows is done by the service, not by a visitor of the shop.
+    ChangeOrigin::begin(Source::System);
     let Ok(message) = serde_json::from_slice::<WebhookMessage>(&body) else {
         laravel::abort!(422);
     };

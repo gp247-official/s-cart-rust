@@ -22,6 +22,7 @@ use crate::shop_admin::application::events::CATALOG_CACHE_GROUP;
 use crate::shop_admin::application::hooks::{CatalogHooks, catalog_hooks};
 use crate::shop_admin::application::order::hooks::{OrderHooks, order_hooks};
 use crate::shop_admin::application::order::purposes::{OrderBalancePurpose, OrderCheckoutPurpose, OrderRefundPurpose};
+use crate::shop_admin::application::sync_events;
 use crate::storefront::application::display_currency::CURRENCY_GROUP;
 use gp247_core::plugin_manager::application::capabilities::ProviderOwner;
 use std::sync::Arc;
@@ -33,6 +34,7 @@ use std::sync::Arc;
 pub fn config(config: &mut Config) {
     catalog_hooks(config);
     order_hooks(config);
+    sync_events::declare(config);
     register_order_purposes(config);
     register_store_info_field(config, Arc::new(StoreCurrency));
     cache_action(
