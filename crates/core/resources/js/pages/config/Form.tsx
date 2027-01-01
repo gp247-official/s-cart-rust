@@ -139,7 +139,7 @@ export default function ConfigFormPage({
         );
 
     return (
-        <AdminLayout titleKey="admin.cfg_title">
+        <AdminLayout titleKey="admin.cfg_title" heading={tabs.length === 0 ? form.title : undefined}>
             <Tabs tabs={tabs} active={active} testId="admin-shell-config-tab" />
             <ReadinessCard checks={readiness ?? []} testId={testId('readiness')} />
             <form onSubmit={submit} noValidate className="space-y-6" data-testid={testId(form.key)}>

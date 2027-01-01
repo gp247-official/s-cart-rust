@@ -120,7 +120,7 @@ npm test
 | `crates/core` | Admin area, permissions, settings, extensions, commands |
 | `crates/front` | Content, templates, SEO |
 | `crates/shop` | Products, cart, orders, customers, payment, shipping |
-| `crates/mcp` | The place of the MCP server, which has no features yet |
+| `crates/mcp` | The MCP server: AI agents look things up in the shop with a token of an administrator |
 | `extensions/` | Bundled plugins |
 | `templates/GP247Front` | Default look of the shop |
 | `deploy/` | Docker, systemd, the update script |

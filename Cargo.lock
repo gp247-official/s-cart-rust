@@ -1769,7 +1769,15 @@ name = "gp247-mcp"
 version = "1.0.0-beta.1"
 dependencies = [
  "gp247-core",
+ "gp247-front",
+ "gp247-shop",
  "laravel-rust",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

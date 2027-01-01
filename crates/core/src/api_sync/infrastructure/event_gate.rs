@@ -18,17 +18,17 @@ use crate::rbac::domain::decision::{Decision, Reason};
 #[derive(Debug, Clone, Default)]
 pub struct ReadableEvents(pub Vec<&'static str>);
 
-/// Lets an administrator through who may read some kind of event, and binds those kinds and the store they work on.
+/// The kinds `user` may read, those whose screen they may open; else why not.
 ///
 /// # Errors
 ///
-/// Database failures. A refusal is an answer, not an error, so the log knows it was announced already.
+/// Database failures.
 ///
 /// AI-DLC: unit api-sync · story US-api-sync-event-read
-#[middleware]
-pub async fn api_event_reader(auth: Auth<AdminUser>, mut request: Request, next: Next) -> laravel::Result<Response> {
-    let user = auth.user().await?;
-    let access = AdminAccess::for_user(user.as_ref()).await?;
+pub async fn readable_events(
+    access: &AdminAccess,
+    user: Option<&AdminUser>,
+) -> laravel::Result<Result<ReadableEvents, Reason>> {
     let kinds = known_types();
     let (mut open, mut shut): (Vec<&str>, Vec<&str>) = (Vec::new(), Vec::new());
     let mut why = Reason::NoPermission;
@@ -36,7 +36,7 @@ pub async fn api_event_reader(auth: Auth<AdminUser>, mut request: Request, next:
     for kind in kinds.iter() {
         if !open.contains(&kind.screen) && !shut.contains(&kind.screen) {
             let path = AdminPath::parse(kind.screen).ok();
-            match access.check(user.as_ref(), "GET", path.as_ref(), None).await? {
+            match access.check(user, "GET", path.as_ref(), None).await? {
                 Decision::Deny(reason) => {
                     why = reason;
                     shut.push(kind.screen);
@@ -48,9 +48,24 @@ pub async fn api_event_reader(auth: Auth<AdminUser>, mut request: Request, next:
             readable.0.push(kind.name);
         }
     }
-    if readable.0.is_empty() {
-        return Ok(refused(&request, user.as_ref(), &why).await);
-    }
+    Ok(if readable.0.is_empty() { Err(why) } else { Ok(readable) })
+}
+
+/// Lets an administrator through who may read some kind of event, and binds those kinds and the store they work on.
+///
+/// # Errors
+///
+/// Database failures. A refusal is an answer, not an error, so the log knows it was announced already.
+///
+/// AI-DLC: unit api-sync · story US-api-sync-event-read
+#[middleware]
+pub async fn api_event_reader(auth: Auth<AdminUser>, mut request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?;
+    let access = AdminAccess::for_user(user.as_ref()).await?;
+    let readable = match readable_events(&access, user.as_ref()).await? {
+        Ok(readable) => readable,
+        Err(why) => return Ok(refused(&request, user.as_ref(), &why).await),
+    };
     request.extensions_mut().insert(readable);
     request.extensions_mut().insert(AdminStore::root());
     Ok(next.run(request).await)

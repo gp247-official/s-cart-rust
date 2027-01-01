@@ -12,6 +12,7 @@
 
 use laravel::db::{self, col};
 use laravel::numeric::Decimal;
+use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::compat_foundation::application::currency_rebase::changes;
@@ -244,6 +245,63 @@ pub async fn completed_by_currency(filter: &StoreFilter) -> laravel::Result<Vec<
             orders,
         })
         .collect())
+}
+
+/// Sales of the orders placed on the days from `from` to `to`, both included.
+///
+/// AI-DLC: unit plugin-mcp-server · story US-plugin-mcp-server-sales-summary
+#[derive(Debug, Clone)]
+pub struct SalesOfDays {
+    /// Completed orders by the currency they were placed in, never converted: `(currency, total, orders)`.
+    pub completed: Vec<(String, Decimal, i64)>,
+    /// How many orders are in each status: `(status, orders)`.
+    pub by_status: Vec<(i32, i64)>,
+    /// Best-selling products of the completed orders: `(product id, sku, name, units)`.
+    pub best_sellers: Vec<(String, String, String, Decimal)>,
+}
+
+/// The sales of the orders placed from `from` to `to`, with the `top` products sold most. Money counts once an order is
+/// completed, as in [`completed_by_currency`].
+///
+/// # Errors
+///
+/// Database failures.
+///
+/// AI-DLC: unit plugin-mcp-server · story US-plugin-mcp-server-sales-summary
+pub async fn sales_of_days(filter: &StoreFilter, from: Date, to: Date, top: i64) -> laravel::Result<SalesOfDays> {
+    let store = store_of(filter);
+    let store = store.as_deref();
+    let (from, to) = (from.to_string(), to.to_string());
+    let completed = db::query!(
+        "SELECT currency, SUM(COALESCE(total, 0)) AS total, COUNT(*) AS orders FROM gp247_shop_order
+         WHERE status = {DONE} AND ({store}::text IS NULL OR store_id = {store}::text)
+           AND created_at >= {from}::text::date AND created_at < {to}::text::date + 1
+         GROUP BY currency ORDER BY COUNT(*) DESC, currency"
+    )
+    .select_as::<(String, Decimal, i64)>()
+    .await?;
+    let by_status = db::query!(
+        "SELECT status, COUNT(*) FROM gp247_shop_order
+         WHERE ({store}::text IS NULL OR store_id = {store}::text)
+           AND created_at >= {from}::text::date AND created_at < {to}::text::date + 1
+         GROUP BY status ORDER BY status"
+    )
+    .select_as::<(i32, i64)>()
+    .await?;
+    let best_sellers = db::query!(
+        "SELECT d.product_id, COALESCE(d.sku, ''), COALESCE(MAX(d.name), ''), SUM(d.qty)::numeric AS units
+         FROM gp247_shop_order_detail d JOIN gp247_shop_order o ON o.id = d.order_id
+         WHERE o.status = {DONE} AND ({store}::text IS NULL OR o.store_id = {store}::text)
+           AND o.created_at >= {from}::text::date AND o.created_at < {to}::text::date + 1
+         GROUP BY d.product_id, d.sku ORDER BY units DESC, d.product_id LIMIT {top}"
+    )
+    .select_as::<(String, String, String, Decimal)>()
+    .await?;
+    Ok(SalesOfDays {
+        completed,
+        by_status,
+        best_sellers,
+    })
 }
 
 /// The products sold most often.

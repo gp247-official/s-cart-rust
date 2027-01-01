@@ -11,6 +11,7 @@ use laravel::prelude::*;
 use laravel::queue::{Queueable, job};
 
 use crate::seo::application::sitemap::build_all;
+use crate::seo::domain::audit::AuditRun;
 
 /// Writes every sitemap file of a store for its current version.
 ///
@@ -89,16 +90,28 @@ impl RunSeoAudit {
 impl RunSeoAudit {
     async fn handle(self) -> laravel::Result<()> {
         let store = StoreId::parse(&self.store)?;
-        let key = running_key(&store);
         laravel::cache::forget(&queued_key(&store)).await?;
-        // WHY: one run per store at a time; a second dispatch while one runs is dropped (the result is the same).
-        if !laravel::cache::add(&key, true, 2.minutes()).await? {
-            return Ok(());
-        }
-        let outcome = crate::seo::application::audit::run(&store).await;
-        laravel::cache::forget(&key).await?;
-        outcome.map(|_| ())
+        // A second dispatch while one runs is dropped: the result is the same.
+        audit_alone(&store).await.map(|_| ())
     }
+}
+
+/// Runs the check of `store` unless one is running already, whoever asked for it; `None` then. A check reads every content of the store,
+/// so there is never more than one at a time.
+///
+/// # Errors
+///
+/// Cache or database failures.
+///
+/// AI-DLC: unit seo · story US-SEO-audit
+pub async fn audit_alone(store: &StoreId) -> laravel::Result<Option<AuditRun>> {
+    let key = running_key(store);
+    if !laravel::cache::add(&key, true, 2.minutes()).await? {
+        return Ok(None);
+    }
+    let outcome = crate::seo::application::audit::run(store).await;
+    laravel::cache::forget(&key).await?;
+    outcome.map(Some)
 }
 
 /// Cache flag of a check an administrator asked for that no worker took yet.

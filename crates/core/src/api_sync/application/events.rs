@@ -173,6 +173,8 @@ const COLUMNS: [&str; 9] = [
 pub struct EventQuery {
     /// Last event handled.
     pub after: i64,
+    /// First moment wanted, in UTC.
+    pub since: Option<DateTime>,
     /// Kinds wanted, of those the reader may see.
     pub kinds: Vec<&'static str>,
     /// Store to keep to; `None` for all.
@@ -207,6 +209,9 @@ pub async fn read(query: &EventQuery) -> laravel::Result<EventPage> {
         .filter(col("id").gt(query.after))
         .filter(col("id").le(end))
         .filter(col("type").is_in(query.kinds.clone()));
+    if let Some(since) = query.since {
+        rows = rows.filter(col("occurred_at").ge(since));
+    }
     if let Some(store) = &query.store {
         rows = rows.filter(col("store_id").eq(store.as_str()));
     }

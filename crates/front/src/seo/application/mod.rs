@@ -5,6 +5,7 @@
 pub mod audit;
 pub mod config;
 pub mod content_meta;
+pub mod content_view;
 pub mod events;
 pub mod head;
 pub mod indexnow;

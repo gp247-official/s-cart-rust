@@ -92,6 +92,7 @@ pub async fn index(request: Request) -> laravel::Result<Json<Value>> {
     let store = request.extension::<AdminStore>().ok_or_else(unbound)?;
     let query = EventQuery {
         after: asked.after.unwrap_or(0),
+        since: None,
         kinds: readable
             .iter()
             .copied()

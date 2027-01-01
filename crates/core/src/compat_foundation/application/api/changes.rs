@@ -61,7 +61,11 @@ pub struct Changes {
 /// AI-DLC: unit api-sync · story US-api-sync-changed-since-filter
 pub fn moment(text: &str) -> Option<DateTime> {
     let head = text.get(..10)?;
-    let day: Date = strtime::parse("%Y-%m-%d", head).ok()?.to_date().ok()?;
+    let day: Date = strtime::parse("%Y-%m-%d", head)
+        .ok()?
+        .to_date()
+        .ok()
+        .filter(|day: &Date| day.year() >= 1)?;
     let rest = &text[10..];
     if rest.is_empty() {
         return Some(day.at(0, 0, 0, 0));
@@ -77,7 +81,8 @@ pub fn moment(text: &str) -> Option<DateTime> {
         "" | "Z" => 0,
         offset => offset_seconds(offset)?,
     };
-    local.checked_sub(seconds.seconds()).ok()
+    // WHY the year: the database knows none before the first.
+    local.checked_sub(seconds.seconds()).ok().filter(|at| at.year() >= 1)
 }
 
 /// Seconds of `+07:00` or `+0700`.
@@ -160,6 +165,8 @@ mod tests {
             "2026-10-31T08:00:00+99:00",
             "ă026-10-31",
             "2026-10-3",
+            "0000-01-01",
+            "0001-01-01T00:00:00+07:00",
         ] {
             assert_eq!(moment(text), None, "{text}");
         }

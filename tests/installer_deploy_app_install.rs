@@ -132,6 +132,7 @@ async fn a_new_server_ends_with_an_open_shop(app: Application) {
             "shop.payment_request",
             "shop.storefront",
             "shop.sample_content",
+            "mcp.defaults",
             "google_captcha.labels",
             "product_rating.labels",
         ]

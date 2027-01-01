@@ -49,6 +49,8 @@ pub enum ApiAudience {
     Admin,
     /// Customers of the shop.
     Customer,
+    /// AI agents working for an administrator.
+    Mcp,
 }
 
 impl ApiAudience {
@@ -56,6 +58,15 @@ impl ApiAudience {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Admin => "admin",
+            Self::Customer => "customer",
+            Self::Mcp => "mcp",
+        }
+    }
+
+    /// The kind of account behind it, as stored.
+    const fn account(self) -> &'static str {
+        match self {
+            Self::Admin | Self::Mcp => "admin",
             Self::Customer => "customer",
         }
     }
@@ -129,6 +140,9 @@ pub struct FoundSession {
     pub id: String,
     /// Account id of the owner.
     pub owner_id: String,
+    /// Name it was given.
+    pub name: Option<String>,
+    abilities: Option<String>,
     owner_mark: String,
     last_used: Option<i64>,
 }
@@ -142,6 +156,43 @@ impl FoundSession {
     pub fn accepts(&self, owner: &ApiOwner) -> laravel::Result<bool> {
         Ok(self.owner_id == owner.id && owner.made(&self.owner_mark)?)
     }
+
+    /// What the token was issued for. Something unreadable is nothing.
+    pub fn abilities(&self) -> Vec<String> {
+        abilities_of(self.abilities.as_deref())
+    }
+}
+
+/// The abilities in the stored text `stored`.
+fn abilities_of(stored: Option<&str>) -> Vec<String> {
+    stored
+        .and_then(|stored| serde_json::from_str(stored).ok())
+        .unwrap_or_default()
+}
+
+/// A session of whoever's account, for an administrator who watches over them: no part of a token.
+///
+/// AI-DLC: unit plugin-mcp-server · story US-plugin-mcp-server-access-token
+#[derive(Debug, Clone, Serialize)]
+pub struct OwnedSession {
+    /// Session id.
+    pub id: String,
+    /// Name it was given.
+    pub name: Option<String>,
+    /// Account id of the owner.
+    pub owner_id: String,
+    /// Name of the owner.
+    pub owner_name: String,
+    /// What it may do.
+    pub abilities: Vec<String>,
+    /// When it was made.
+    pub created_at: Option<String>,
+    /// When it was last used.
+    pub last_used_at: Option<String>,
+    /// When it ends.
+    pub expires_at: Option<String>,
+    /// Whether it ended.
+    pub expired: bool,
 }
 
 /// A session as its owner sees it: no part of a token.
@@ -221,8 +272,24 @@ fn cut(text: &str, max: usize) -> Option<String> {
 ///
 /// AI-DLC: unit compat-foundation · story US-CMP-api-token-lifetime
 pub async fn open(owner: &ApiOwner, client: &ApiClient, life: TokenLife) -> laravel::Result<IssuedTokens> {
+    open_for(owner, client, life, &[owner.audience.as_str().to_owned()]).await
+}
+
+/// Opens a session like [`open`] whose token may do only what `abilities` name.
+///
+/// # Errors
+///
+/// Database failures; no valid `APP_KEY`.
+///
+/// AI-DLC: unit plugin-mcp-server · story US-plugin-mcp-server-access-token
+pub async fn open_for(
+    owner: &ApiOwner,
+    client: &ApiClient,
+    life: TokenLife,
+    abilities: &[String],
+) -> laravel::Result<IssuedTokens> {
     let id = laravel::str::uuid7().to_string();
-    let (audience, owner_id) = (owner.audience.as_str(), owner.id.as_str());
+    let (audience, account, owner_id) = (owner.audience.as_str(), owner.audience.account(), owner.id.as_str());
     let user_agent = cut(&client.user_agent, USER_AGENT_MAX);
     let name = client
         .name
@@ -233,13 +300,13 @@ pub async fn open(owner: &ApiOwner, client: &ApiClient, life: TokenLife) -> lara
     let started = now();
     let session_ends = life.refresh.map(|seconds| started + seconds);
     let refreshable = i16::from(session_ends.is_some());
-    let abilities = serde_json::to_string(&[audience])?;
+    let abilities = serde_json::to_string(abilities)?;
     db::transaction(async |_| {
         let id = id.as_str();
         db::query!(
             "INSERT INTO gp247_api_session (id, tokenable_type, tokenable_id, audience, name, ip, user_agent, abilities,
                                             refreshable, refresh_expires_at, created_at, updated_at)
-             VALUES ({id}, {audience}, {owner_id}, {audience}, {name}, {ip}, {user_agent}, {abilities}, {refreshable},
+             VALUES ({id}, {account}, {owner_id}, {audience}, {name}, {ip}, {user_agent}, {abilities}, {refreshable},
                      to_timestamp({session_ends}) AT TIME ZONE 'UTC', to_timestamp({started}) AT TIME ZONE 'UTC',
                      to_timestamp({started}) AT TIME ZONE 'UTC')"
         )
@@ -317,7 +384,7 @@ pub async fn find(audience: ApiAudience, token: &str) -> laravel::Result<Option<
     }
     let (token_hash, audience, now) = (hash(token), audience.as_str(), now());
     let found = db::query!(
-        "SELECT s.id, s.tokenable_id AS owner_id, a.owner_mark,
+        "SELECT s.id, s.tokenable_id AS owner_id, s.name, s.abilities, a.owner_mark,
                 extract(epoch FROM s.last_used_at)::bigint AS last_used
          FROM gp247_api_access_token a
          JOIN gp247_api_session s ON s.id = a.session_id AND s.access_token_id = a.id
@@ -520,6 +587,66 @@ pub async fn list(owner: &ApiOwner, current: &str) -> laravel::Result<Vec<Sessio
                 last_used_at: row.last_used.and_then(iso_time),
                 refreshable: row.refreshable != 0,
                 refresh_expires_at: row.refresh_ends.and_then(iso_time),
+            });
+        }
+    }
+    Ok(sessions)
+}
+
+/// The sessions of administrators for `audience`, newest first: those of `owner_id`, or of everyone. One that ran out stays on
+/// the list until it is removed; one ended by a new password is over and not shown.
+///
+/// # Errors
+///
+/// Database failures; no valid `APP_KEY`.
+///
+/// AI-DLC: unit plugin-mcp-server · story US-plugin-mcp-server-access-token
+pub async fn of_administrators(audience: ApiAudience, owner_id: Option<&str>) -> laravel::Result<Vec<OwnedSession>> {
+    #[derive(db::FromRow)]
+    struct Row {
+        id: String,
+        name: Option<String>,
+        owner_id: String,
+        owner_name: String,
+        password: String,
+        abilities: Option<String>,
+        owner_mark: String,
+        created: Option<i64>,
+        last_used: Option<i64>,
+        ends: Option<i64>,
+    }
+    let (stored, now) = (audience.as_str(), now());
+    let rows = db::query!(
+        "SELECT s.id, s.name, u.id AS owner_id, u.name AS owner_name, u.password, s.abilities, a.owner_mark,
+                extract(epoch FROM s.created_at)::bigint AS created,
+                extract(epoch FROM s.last_used_at)::bigint AS last_used,
+                extract(epoch FROM a.expires_at)::bigint AS ends
+         FROM gp247_api_session s
+         JOIN gp247_api_access_token a ON a.id = s.access_token_id
+         JOIN gp247_admin_user u ON u.id = s.tokenable_id
+         WHERE s.audience = {stored} AND s.revoked_at IS NULL AND ({owner_id}::text IS NULL OR s.tokenable_id = {owner_id}::text)
+         ORDER BY s.created_at DESC, s.id DESC"
+    )
+    .select_as::<Row>()
+    .await?;
+    let mut sessions = Vec::with_capacity(rows.len());
+    for row in rows {
+        let owner = ApiOwner {
+            audience,
+            id: row.owner_id,
+            password_hash: row.password,
+        };
+        if owner.made(&row.owner_mark)? {
+            sessions.push(OwnedSession {
+                id: row.id,
+                name: row.name,
+                owner_id: owner.id,
+                owner_name: row.owner_name,
+                abilities: abilities_of(row.abilities.as_deref()),
+                created_at: row.created.and_then(iso_time),
+                last_used_at: row.last_used.and_then(iso_time),
+                expires_at: row.ends.and_then(iso_time),
+                expired: row.ends.is_none_or(|ends| ends <= now),
             });
         }
     }

@@ -119,7 +119,7 @@ npm test
 | `crates/core` | Trang quản trị, quyền, cấu hình, tiện ích mở rộng, các lệnh |
 | `crates/front` | Nội dung, giao diện, SEO |
 | `crates/shop` | Sản phẩm, giỏ hàng, đơn hàng, khách hàng, thanh toán, vận chuyển |
-| `crates/mcp` | Chỗ dành cho máy chủ MCP, chưa có chức năng |
+| `crates/mcp` | Máy chủ MCP: AI agent tra cứu cửa hàng bằng token của quản trị viên |
 | `extensions/` | Plugin đi kèm |
 | `templates/GP247Front` | Giao diện cửa hàng mặc định |
 | `deploy/` | Docker, systemd, script cập nhật |
