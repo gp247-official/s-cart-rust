@@ -1,6 +1,6 @@
 # Dành cho lập trình viên
 
-[English](development.md) · [Bắt đầu](getting-started_vi.md)
+[English](development.md) · [日本語](development_ja.md) · [Bắt đầu](getting-started_vi.md)
 
 Trang này giúp bạn chạy S-Cart Rust trên máy mình để sửa mã. Muốn dựng cửa hàng thật thì xem [Bắt đầu](getting-started_vi.md).
 

@@ -1,6 +1,6 @@
 # Security handbook
 
-[Tiếng Việt](index_vi.md) · [Getting started](../getting-started.md)
+[Tiếng Việt](index_vi.md) · [日本語](index_ja.md) · [Getting started](../getting-started.md)
 
 S-Cart takes care of part of your shop's safety; the rest only you can do. This page draws the line and gives you a checklist.
 

@@ -43,7 +43,7 @@ S-Cart は **1 つのプログラム**です。動かすために、サーバー
 迷ったら **Docker** を選んでください。どちらも同じプログラムで、機能も同じです。
 
 - [Docker でインストール](install/docker_ja.md)
-- [Docker を使わずにインストール（英語）](install/systemd.md)
+- [Docker を使わずにインストール](install/systemd_ja.md)
 
 ## `.env` で変えるところ
 
@@ -57,7 +57,7 @@ S-Cart は **1 つのプログラム**です。動かすために、サーバー
 全員が入れなくなります。[Cloudflare などのプロキシを使う場合](install/docker_ja.md#cloudflare-などのプロキシを使う場合)をご覧ください。
 
 サーバーで `.env.example` を使わないでください。開発者のパソコン用です。メールを送る SMTP サーバーは `.env` ではなく管理画面で設定します。
-設定の意味はインストールガイドに、安全に関わる設定は[安全な設定（英語）](security/production.md)にあります。
+設定の意味はインストールガイドに、安全に関わる設定は[安全な設定](security/production_ja.md)にあります。
 
 ## nginx は必要ですか
 
@@ -97,7 +97,7 @@ Windows では、コマンドを PowerShell ではなく WSL で実行します�
 
 | したいこと | ページ |
 |---|---|
-| ショップをインストールする | [Docker](install/docker_ja.md) · [systemd（英語）](install/systemd.md) |
-| ショップを安全に保つ | [セキュリティハンドブック（英語）](security/index.md) |
-| コードを変える、プラグインを作る | [開発者向けガイド（英語）](development.md) |
+| ショップをインストールする | [Docker](install/docker_ja.md) · [systemd](install/systemd_ja.md) |
+| ショップを安全に保つ | [セキュリティハンドブック](security/index_ja.md) |
+| コードを変える、プラグインを作る | [開発者向けガイド](development_ja.md) |
 | ベータ版にあるもの、ないものを知る | [ベータ版のリリースノート](releases/beta_ja.md) |

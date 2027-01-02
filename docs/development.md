@@ -1,6 +1,6 @@
 # For developers
 
-[Tiếng Việt](development_vi.md) · [Getting started](getting-started.md)
+[Tiếng Việt](development_vi.md) · [日本語](development_ja.md) · [Getting started](getting-started.md)
 
 This page gets S-Cart Rust running on your computer so that you can change the code. For a real shop, see
 [Getting started](getting-started.md).

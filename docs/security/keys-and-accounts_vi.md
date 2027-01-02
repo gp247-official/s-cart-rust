@@ -1,6 +1,6 @@
 # Khoá, sao lưu và tài khoản
 
-[English](keys-and-accounts.md) · [Sổ tay bảo mật](index_vi.md)
+[English](keys-and-accounts.md) · [日本語](keys-and-accounts_ja.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này giúp bạn không mất khoá, không mất dữ liệu, và chỉ để đúng người vào trang quản trị.
 

@@ -1,6 +1,6 @@
 # Keys, backups and accounts
 
-[Tiếng Việt](keys-and-accounts_vi.md) · [Security handbook](index.md)
+[Tiếng Việt](keys-and-accounts_vi.md) · [日本語](keys-and-accounts_ja.md) · [Security handbook](index.md)
 
 This page keeps you from losing keys and data, and lets only the right people into the admin area.
 

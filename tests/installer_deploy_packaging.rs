@@ -496,8 +496,8 @@ fn commands(guide: &str) -> Vec<String> {
 }
 
 #[test]
-fn both_languages_of_a_guide_give_the_same_commands() {
-    for (english, vietnamese) in [
+fn every_language_of_a_guide_gives_the_same_commands() {
+    for (english, translation) in [
         (
             include_str!("../docs/install/docker.md"),
             include_str!("../docs/install/docker_vi.md"),
@@ -506,6 +506,10 @@ fn both_languages_of_a_guide_give_the_same_commands() {
             include_str!("../docs/install/systemd.md"),
             include_str!("../docs/install/systemd_vi.md"),
         ),
+        (
+            include_str!("../docs/install/systemd.md"),
+            include_str!("../docs/install/systemd_ja.md"),
+        ),
     ] {
         let commands_en = commands(english);
         assert!(
@@ -513,6 +517,6 @@ fn both_languages_of_a_guide_give_the_same_commands() {
                 .iter()
                 .any(|line| line.contains("gp247:install --admin-email"))
         );
-        assert_eq!(commands_en, commands(vietnamese));
+        assert_eq!(commands_en, commands(translation));
     }
 }

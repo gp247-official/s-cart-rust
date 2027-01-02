@@ -1,6 +1,6 @@
 # Cấu hình an toàn
 
-[English](production.md) · [Sổ tay bảo mật](index_vi.md)
+[English](production.md) · [日本語](production_ja.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này cho biết giá trị nào trong file cấu hình ảnh hưởng tới an toàn, sai thì sao, và cách tự kiểm site trong 5 phút.
 

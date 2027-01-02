@@ -1,6 +1,6 @@
 # Sổ tay bảo mật
 
-[English](index.md) · [Bắt đầu](../getting-started_vi.md)
+[English](index.md) · [日本語](index_ja.md) · [Bắt đầu](../getting-started_vi.md)
 
 S-Cart tự lo một phần an toàn cho cửa hàng, phần còn lại chỉ bạn làm được. Trang này nói rõ ranh giới đó và có danh sách việc để bạn đánh dấu.
 

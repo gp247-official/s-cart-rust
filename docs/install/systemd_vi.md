@@ -1,6 +1,6 @@
 # Cài S-Cart không dùng Docker
 
-[English](systemd.md) · [Dùng Docker](docker_vi.md) · [Chưa biết chọn cách nào?](../getting-started_vi.md)
+[English](systemd.md) · [日本語](systemd_ja.md) · [Dùng Docker](docker_vi.md) · [Chưa biết chọn cách nào?](../getting-started_vi.md)
 
 S-Cart là một chương trình duy nhất. systemd chạy nó ba lần: web server, tiến trình chạy hàng đợi (worker) và bộ lập lịch (scheduler).
 PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; nginx lo HTTPS. Cách này nhiều bước hơn Docker nhưng tốn ít tài nguyên hơn.
@@ -290,14 +290,18 @@ sudo -u postgres pg_restore --list < "$dir/database.dump" > /dev/null && echo "B
 Không thấy dòng "Backup made" thì bản sao lưu hỏng: đọc lỗi phía trên rồi làm lại. Mỗi lần chạy tạo một thư mục mới mang ngày giờ, nên không đè lên bản cũ;
 bạn tự xoá bản quá cũ.
 
-Muốn chạy mỗi đêm, lưu các lệnh trên vào file `~/s-cart-backup.sh`, rồi thêm dòng này bằng `sudo crontab -e`:
+Muốn chạy mỗi đêm, lưu các lệnh trên vào file `/root/s-cart-backup.sh` (`sudo nano /root/s-cart-backup.sh`), rồi thêm dòng này bằng `sudo crontab -e`:
 
 ```text
-30 2 * * * sh ~/s-cart-backup.sh
+30 2 * * * sh /root/s-cart-backup.sh
 ```
 
+Các bản này do root tạo, nên nằm ở `/root/s-cart-backup` chứ không ở thư mục của bạn. Sáng hôm sau hãy xem đã có chưa:
+`sudo ls /root/s-cart-backup`.
+
 Để khôi phục lên máy chủ mới, dùng gói của **cùng phiên bản hoặc mới hơn**: làm bước 1 và 2; chép file cấu hình cũ vào `/etc/s-cart/s-cart.env` rồi chạy hai lệnh
-`chown` và `chmod` của bước 3; làm bước 4; rồi thay bước 5 bằng các lệnh sau. Dòng đầu là thư mục của bản sao lưu bạn chọn:
+`chown` và `chmod` của bước 3; làm bước 4; rồi thay bước 5 bằng các lệnh sau. Dòng đầu là thư mục của bản sao lưu bạn chọn.
+Nếu thư mục đó nằm trong `/root`, chạy `sudo -i` rồi `cd /` trước, vì chỉ root đọc được:
 
 ```sh
 dir=~/s-cart-backup/2026-12-27-023000

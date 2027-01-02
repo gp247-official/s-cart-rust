@@ -1,6 +1,6 @@
 # Updates and incidents
 
-[Tiếng Việt](incidents_vi.md) · [Security handbook](index.md)
+[Tiếng Việt](incidents_vi.md) · [日本語](incidents_ja.md) · [Security handbook](index.md)
 
 This page tells how to keep the site patched, and what to do first and next when you suspect that somebody broke in.
 

@@ -1,6 +1,6 @@
 # Cập nhật và xử lý sự cố
 
-[English](incidents.md) · [Sổ tay bảo mật](index_vi.md)
+[English](incidents.md) · [日本語](incidents_ja.md) · [Sổ tay bảo mật](index_vi.md)
 
 Trang này cho biết cách giữ site luôn được vá, và làm gì trước, làm gì sau khi nghi có người xâm nhập.
 

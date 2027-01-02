@@ -1,6 +1,6 @@
 # Install S-Cart without Docker
 
-[Tiếng Việt](systemd_vi.md) · [With Docker](docker.md) · [Not sure which one?](../getting-started.md)
+[Tiếng Việt](systemd_vi.md) · [日本語](systemd_ja.md) · [With Docker](docker.md) · [Not sure which one?](../getting-started.md)
 
 S-Cart is one program. systemd runs it three times: as web server, as queue worker and as scheduler. PostgreSQL holds the data, the
 queue, the cache and the sessions; nginx handles HTTPS. This takes more steps than Docker and uses less of the server.
@@ -291,15 +291,18 @@ sudo -u postgres pg_restore --list < "$dir/database.dump" > /dev/null && echo "B
 Without the line "Backup made" the backup is no good: read the error above it and do it again. Every run makes a new folder named after the date and time, so
 it never writes over an older one; remove those that are too old yourself.
 
-To run it every night, save the commands in the file `~/s-cart-backup.sh`, and add this line with `sudo crontab -e`:
+To run it every night, save the commands in the file `/root/s-cart-backup.sh` (`sudo nano /root/s-cart-backup.sh`), and add this line with `sudo crontab -e`:
 
 ```text
-30 2 * * * sh ~/s-cart-backup.sh
+30 2 * * * sh /root/s-cart-backup.sh
 ```
+
+These backups are made by root, so they are in `/root/s-cart-backup` and not in your own folder. Look there the next morning:
+`sudo ls /root/s-cart-backup`.
 
 To restore on a new server, use the archive of **the same version or a newer one**: do steps 1 and 2; copy the old settings file to
 `/etc/s-cart/s-cart.env` and run the two commands `chown` and `chmod` of step 3; do step 4; and instead of step 5 run these. The first line is the folder
-of the backup you choose:
+of the backup you choose. When it is in `/root`, run `sudo -i` and `cd /` first, because only root can read it:
 
 ```sh
 dir=~/s-cart-backup/2026-12-27-023000

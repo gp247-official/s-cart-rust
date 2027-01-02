@@ -71,6 +71,11 @@ fn the_guides_link_to_a_heading_of_the_security_headers_guide() {
             GUIDE_VI,
         ),
         (
+            include_str!("../../../docs/install/systemd_ja.md"),
+            "headers_ja.md",
+            GUIDE_JA,
+        ),
+        (
             include_str!("../../../docs/releases/beta_ja.md"),
             "headers_ja.md",
             GUIDE_JA,

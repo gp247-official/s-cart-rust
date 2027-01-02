@@ -1,6 +1,6 @@
 # Docker で S-Cart をインストールする
 
-[English](docker.md) · [Tiếng Việt](docker_vi.md) · [Docker を使わない（systemd、英語）](systemd.md) · [迷ったら](../getting-started_ja.md)
+[English](docker.md) · [Tiếng Việt](docker_vi.md) · [Docker を使わない（systemd）](systemd_ja.md) · [迷ったら](../getting-started_ja.md)
 
 1 つの Compose ファイルが、ショップに必要なものすべてを 1 台のサーバーで動かします。Web サーバー、キューワーカー、スケジューラー、PostgreSQL、Redis、
 そして前に立つ Caddy です。Caddy は HTTPS 証明書を自動で取得・更新します。
@@ -13,7 +13,7 @@
 - `A` レコードがサーバーを指すドメイン名と、開いている 80 番と 443 番のポート。`AAAA`（IPv6）レコードは追加しないでください。Docker は IPv6 の訪問者の
   アドレスを隠すため、サインイン失敗の制限が全員を 1 人として数えてしまいます。
 - メールを送る場合：サーバーから外の 465 番または 587 番ポートに接続できること。多くの VPS 事業者が最初は閉じています。
-  [ポートの確認と開け方（英語）](../security/production.md#open-the-port-for-mail)をご覧ください。
+  [ポートの確認と開け方](../security/production_ja.md#メール用のポートを開ける)をご覧ください。
 
 ## インストール
 
@@ -96,7 +96,7 @@
    docker compose exec web s-cart gp247:ext-enable plugin CashPayment
    ```
 
-   ショップを公開する前に、セキュリティハンドブックの[チェックリスト（英語）](../security/index.md#checklist)を確認してください。
+   ショップを公開する前に、セキュリティハンドブックの[チェックリスト](../security/index_ja.md#チェックリスト)を確認してください。
 
 以下のコマンドは、すべて `deploy/docker` で実行します。
 
@@ -113,7 +113,7 @@ Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）�
 | 設定 | 意味 |
 |---|---|
 | `APP_URL` | サイトのアドレス |
-| `APP_KEY`、`GP247_SECRET_KEY` | このサイトの鍵。人に渡さないでください。変えるのは理由があるときだけで、[この手順（英語）](../security/keys-and-accounts.md#changing-a-key)で行います |
+| `APP_KEY`、`GP247_SECRET_KEY` | このサイトの鍵。人に渡さないでください。変えるのは理由があるときだけで、[この手順](../security/keys-and-accounts_ja.md#鍵を変える)で行います |
 | `SCART_SITE_ADDRESS` | Caddy が応答するアドレス。ポートは書きません。複数のドメインは、コンマと空白で区切ります。どのドメインも、`APP_URL` のものか、いずれかのストアのドメインでなければなりません。それ以外はエラー 400 になります。`www.` も同じです。ドメイン事業者の設定で、ショップのアドレスへ転送してください |
 | `SCART_HTTP_PORT`、`SCART_HTTPS_PORT` | サーバーのポート。初期値は 80 と 443。`127.0.0.1:8080` と書くとサーバーの中からだけ接続できます。`127.0.0.1` がないと、ufw などのファイアウォールで閉じていてもインターネットに公開されます。Docker がファイアウォールを通らないためです |
 | `SCART_DB_PASSWORD` | データベースのパスワード。データベースを最初に作るときに決まります。あとからここだけ変えると、サイトが接続できなくなります |
@@ -121,7 +121,7 @@ Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）�
 | `SCART_REDIS_MEMORY` | ページ内容の写しに使うメモリ。初期値は `512mb`。いっぱいになると、使われていない古いものから消えます。Redis に入るのはこれだけなので、止まってもページが遅くなるだけで、すべて動き続けます |
 | `SCART_INSTANCE`、`SCART_NETWORK` | [1 台のサーバーに複数のサイト](#1-台のサーバーに複数のサイト)をご覧ください |
 | `SCART_UPSTREAM_PROXIES` | [Cloudflare などのプロキシを使う場合](#cloudflare-などのプロキシを使う場合)をご覧ください |
-| `MAIL_MAILER` | `log` は何も送りません。いちばん簡単なのは SMTP です。ここは変えずに、管理画面のメールと SMTP のページ（`gp247_admin/config/email`）に入力します。[Resend](https://resend.com) で送る場合は `resend` とし、`RESEND_API_KEY` も書きます |
+| `MAIL_MAILER` | `log` は何も送りません。いちばん簡単なのは SMTP です。ここは変えずに、管理画面の「メール & SMTP」のページ（`gp247_admin/config/email`）に入力します。[Resend](https://resend.com) で送る場合は `resend` とし、`RESEND_API_KEY` も書きます |
 | `MAIL_FROM_ADDRESS`、`MAIL_FROM_NAME` | メールの差出人。管理画面で別の差出人を決めた場合はそちらが優先されます。新しいサイトでは、自分のドメインの `no-reply@` です |
 | `SESSION_ENCRYPT` | 新しいサイトでは `true`。訪問者の名前、住所、カートをデータベースから読めなくします。変えると全員がサインアウトし、ゲストのカートが空になります |
 | `APP_PREVIOUS_KEYS`、`GP247_SECRET_PREVIOUS_KEY` | 鍵を取り替えたときだけ使います。古い鍵を書くと、それで暗号化したものをまだ読めます。そのあと `gp247:secret-rotate --execute` を実行し（`--execute` がなければ、何をするか表示するだけです）、完了と表示されたら `GP247_SECRET_PREVIOUS_KEY` を消します |
@@ -129,19 +129,19 @@ Windows では、コマンドを PowerShell ではなく WSL（Ubuntu など）�
 | `GP247_SESSIONS_PER_MINUTE` | 1 つのアドレスから 1 分間に受け付ける新しい訪問者の数。初期値は `120`、`0` は無制限。超えてもページは開きますが、新しい訪問者のカートは保存されません。多くの訪問者が 1 つのアドレスから来る場合は増やしてください |
 | `LOG_LEVEL` | サーバーログの詳しさ。新しいサイトでは `warning`。`info` や `debug` は、問題を調べる間だけ使ってください |
 | `GP247_ADMIN_PREFIX` | 管理画面のパス。初期値は `gp247_admin`。変える場合は、インストールの前にこの行を足してください。スタッフの権限がこのパスで記録されるためです |
-| `GP247_SMTP_SUBSTORE_PRIVATE_NETWORK` | `true` にすると、他の店舗の管理者が、社内ネットワークのメールサーバーから送れます。初期値は無効 |
+| `GP247_SMTP_SUBSTORE_PRIVATE_NETWORK` | `true` にすると、他のストアの管理者が、社内ネットワークのメールサーバーから送れます。初期値は無効 |
 | `GP247_LIBRARY_API`、`GP247_API_LICENSE` | `GP247_LIBRARY_API=off` で拡張機能ライブラリを切ります。`GP247_API_LICENSE` は、管理画面を使わずにサイトをライブラリにつなぎます |
 
 <!-- recheck: settings -->
 
 ファイルに何が書かれていても、サイトは常に本番モードで、デバッグを切って動きます。`$` を含む値は、シングルクォートで囲んでください。
 
-ログの保存期間、通知、テンプレートの動く仕組み、システム警告、商品検索などの細かい説明は、[英語版の「Settings」](docker.md#settings)にあります。
+ログの保存期間、通知、テンプレートの動く仕組み、システムアラート、商品検索などの細かい説明は、[英語版の「Settings」](docker.md#settings)にあります。
 
 ### アドレスの直下に置くファイル（`ads.txt`、確認用ファイル、`favicon.ico`）
 
 ファイルをソースコードの `public` フォルダーに置き、`docker compose build` と `docker compose up -d --wait` を実行します。`public/ads.txt` のアドレスは `/ads.txt` になります。
-自分で足したファイルは `git pull` をしても残ります。名前に使えるのは、英字、数字、ドット、ハイフン、下線です。サイトのすべての店舗で共通です。`robots.txt` とサイトマップはサイトが
+自分で足したファイルは `git pull` をしても残ります。名前に使えるのは、英字、数字、ドット、ハイフン、下線です。サイトのすべてのストアで共通です。`robots.txt` とサイトマップはサイトが
 自動で作るので、管理画面の SEO で編集してください。
 
 ## 更新

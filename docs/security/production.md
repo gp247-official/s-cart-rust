@@ -1,6 +1,6 @@
 # Safe settings
 
-[Tiếng Việt](production_vi.md) · [Security handbook](index.md)
+[Tiếng Việt](production_vi.md) · [日本語](production_ja.md) · [Security handbook](index.md)
 
 This page tells which settings affect safety, what goes wrong when they are wrong, and how to check your site in 5 minutes.
 
