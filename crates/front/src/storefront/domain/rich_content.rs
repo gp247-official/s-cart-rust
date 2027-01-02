@@ -250,6 +250,22 @@ mod tests {
     }
 
     #[test]
+    fn a_style_nested_very_deeply_is_dropped_and_breaks_nothing() {
+        let deep = format!("{}1px{}", "calc(".repeat(5_000), ")".repeat(5_000));
+        for style in [
+            format!("font-size: {deep}"),
+            format!("width: {deep}"),
+            format!("color: {}", "rgb(".repeat(5_000)),
+        ] {
+            assert_eq!(clean(&format!("<p style=\"{style}\">Soft</p>")), "<p>Soft</p>");
+            assert_eq!(
+                clean(&format!("<p style=\"{style}; color: red\">Soft</p>")),
+                "<p style=\"color: red\">Soft</p>"
+            );
+        }
+    }
+
+    #[test]
     fn nothing_else_a_style_can_do_stays() {
         for style in [
             "font-size: 900px",

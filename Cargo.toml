@@ -51,7 +51,7 @@ hmac = "0.13"
 # `zip`'s `deflate-flate2` selects no backend; pick the pure-Rust miniz_oxide one already in the lock.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 # Storefront (ADR-storefront-rich-content-output): catalog HTML cleaned before templates print `*_html` fields.
-ammonia = "=4.2.7"
+ammonia = "=4.2.9"
 # Storefront search tokenizer (ADR-storefront-product-search-index): Unicode classes `\p{L}\p{N}\p{Mn}`; the version the
 # framework already locks.
 regex = "=1.13.2"
