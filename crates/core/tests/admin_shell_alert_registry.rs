@@ -79,6 +79,8 @@ async fn the_admin_area_and_the_doctor_say_the_same(_app: Application) {
     set_boiler(Boiler::Leaking);
     let alerts = recheck().await.unwrap();
     let doctor = run_doctor(&laravel::resolve::<HealthChecks>().await.unwrap()).await;
+    // WHY without numbers: both look for themselves, and the space left on a disk in use changes in between.
+    let words = |detail: &str| detail.replace(|c: char| c.is_ascii_digit(), "");
     for alert in alerts.iter().filter(|alert| alert.level != AlertLevel::Unchecked) {
         let row = doctor
             .rows()
@@ -87,7 +89,7 @@ async fn the_admin_area_and_the_doctor_say_the_same(_app: Application) {
             .unwrap_or_else(|| panic!("the doctor does not know {}", alert.name));
         let urgent = matches!(alert.level, AlertLevel::Critical | AlertLevel::Warning);
         assert_eq!(row.status == DoctorStatus::Warn, urgent, "{}", alert.name);
-        assert_eq!(row.detail, alert.detail);
+        assert_eq!(words(&row.detail), words(&alert.detail));
     }
     assert!(alerts.iter().any(|alert| alert.name == "test_boiler"));
 }
