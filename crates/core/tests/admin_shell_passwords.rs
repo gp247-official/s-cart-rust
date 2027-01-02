@@ -15,7 +15,7 @@ use gp247_core::testing::{assert_crate_page, assert_test_database};
 use laravel::auth::ResetPasswordEmail;
 use laravel::db;
 use laravel::mail;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -264,6 +264,40 @@ async fn changing_a_password_needs_the_current_one(app: Application) {
         .await
         .assert_redirect_back_with_errors(&["current_password"]);
     sign_in(&app, "owner", PASSWORD).await.assert_redirect_to(DASHBOARD);
+}
+
+/// A password replaced while the form was on its way stays: whoever still knows the old one, such as the person the owner
+/// wanted to shut out, does not put another in its place.
+#[laravel::test(app = support::create)]
+async fn a_password_replaced_meanwhile_is_not_overwritten(app: Application) {
+    assert_test_database().await;
+    let before = administrator("owner", true).await;
+    let mut owner = before.clone();
+    update!(owner {
+        password: "The owner chose this 7"
+    })
+    .await
+    .expect("replace the password");
+
+    app.post(CHANGE)
+        .from(CHANGE)
+        .acting_as(&before)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["current_password"]);
+
+    let stored = AdminUser::find(&before.id).await.expect("read").expect("the account");
+    assert!(stored.must_change_password(), "nothing else was written either");
+    sign_in(&app, "owner", NEW_PASSWORD)
+        .await
+        .assert_redirect_back_with_errors(&["username"]);
+    sign_in(&app, "owner", "The owner chose this 7")
+        .await
+        .assert_redirect_to(CHANGE);
 }
 
 /// Guessing the current password from a signed-in session is slowed down like the other password forms. The form then says

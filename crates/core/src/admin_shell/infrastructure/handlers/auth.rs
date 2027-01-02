@@ -276,11 +276,27 @@ pub async fn change_password(
     Authenticated(mut user): Authenticated<AdminUser>,
     Valid(form): Valid<ChangePassword>,
 ) -> laravel::Result<Redirect> {
-    auth.update_password(&form.password).await?;
-    update!(user {
-        password_change_required: 0_i16
+    let changed = db::transaction(async |_| {
+        let id = user.id.as_str();
+        let stored = db::query!("SELECT password FROM gp247_admin_user WHERE id = {id} FOR UPDATE")
+            .scalar::<String>()
+            .await?;
+        // WHY asked again: the owner may have reset the password since the current one was checked, to shut out the very
+        // person asking.
+        if stored.as_deref() != Some(user.password.as_str()) {
+            return Ok(false);
+        }
+        auth.update_password(&form.password).await?;
+        update!(user {
+            password_change_required: 0_i16
+        })
+        .await?;
+        Ok(true)
     })
     .await?;
+    if !changed {
+        invalid!(current_password => trans("customer.password_old_notcorrect", &[]).await?);
+    }
     inertia::flash(STATUS_FLASH, trans("admin.password_changed", &[]).await?)?;
     Ok(redirect!(dashboard::show))
 }
