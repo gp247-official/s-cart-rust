@@ -201,7 +201,7 @@ ngừng vài giây.
 Hãy dùng `site.sh` thay cho các lệnh bên trong nó. Đừng tự chạy `migrate` hay `migrate:fresh`: chúng không đòi bản sao lưu, và lệnh thứ
 hai xoá toàn bộ cửa hàng.
 
-Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers_vi.md#embedding).
+Trang không hiện được trong khung trên tên miền khác. Nếu bạn cần nhúng cửa hàng ở nơi khác, xem [khi nào nên tắt header](../security/headers_vi.md#khi-nào-nên-tắt).
 
 ### Quay lại bản trước
 

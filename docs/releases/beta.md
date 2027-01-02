@@ -57,7 +57,7 @@ Included, turn them on when you need them:
 ## Good to know
 
 - **Pages are not shown in a frame on another domain.** That keeps other websites from embedding your pages to trick customers into clicking. If you embed your shop elsewhere on purpose, see
-  [when to switch a header off](../security/headers.md#embedding).
+  [when to switch a header off](../security/headers.md#when-to-switch-one-off).
 - **Installing from the online marketplace has not been tried with the public marketplace yet.** Installing an extension from its file has.
 - **A new site sends no e-mail yet.** Set the mail server in the admin area and [check the port for mail](../security/production.md#open-the-port-for-mail).
 - **The site only answers to its own domain**, the one in `APP_URL` or of one of its stores. Opening it by IP address does not work: the browser warns about the

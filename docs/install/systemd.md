@@ -253,7 +253,7 @@ minutes and about 150 MB of memory more.
 
 Do not run `migrate` or `migrate:fresh` yourself: they ask for no backup, and the second one deletes the whole shop.
 
-Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.md#embedding).
+Pages are not shown inside a frame on another domain. If you need to embed the shop elsewhere, see [when to switch a header off](../security/headers.md#when-to-switch-one-off).
 
 ### Go back to the version before
 

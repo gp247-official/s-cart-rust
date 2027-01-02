@@ -57,7 +57,7 @@ Rust lên 1.0.
 ## Điều nên biết trước
 
 - **Trang không hiện được trong khung trên tên miền khác.** Nhờ vậy website khác không nhúng được trang của bạn để lừa khách bấm. Nếu bạn cố ý nhúng cửa hàng ở nơi khác, xem
-  [khi nào nên tắt header](../security/headers_vi.md#embedding).
+  [khi nào nên tắt header](../security/headers_vi.md#khi-nào-nên-tắt).
 - **Cài từ marketplace trực tuyến chưa được thử với marketplace thật.** Cài tiện ích từ file thì đã thử.
 - **Site cài xong chưa gửi email.** Hãy đặt máy chủ mail trong trang quản trị và [kiểm cổng gửi mail](../security/production_vi.md#mở-cổng-gửi-mail).
 - **Chỉ mở được bằng đúng tên miền** trong `APP_URL` hoặc của một cửa hàng. Mở bằng địa chỉ IP thì không vào được: trình duyệt cảnh báo chứng chỉ hoặc site trả lỗi 400.

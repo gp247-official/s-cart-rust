@@ -38,27 +38,54 @@ fn every_guide_explains_every_header_the_emergency_switch_and_the_probe() {
     assert!(GUIDE_JA.contains("セキュリティヘッダー"));
 }
 
+/// The link target of a heading, as GitHub and the website make it.
+fn anchor(heading: &str) -> String {
+    heading
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+        .map(|c| if c == ' ' { '-' } else { c })
+        .collect()
+}
+
+/// Links go to a heading: the website drops other anchors, so they would open the page at the top.
 #[test]
-fn the_install_guides_point_to_the_security_headers_guide() {
-    for (guide, target) in [
-        (
-            include_str!("../../../docs/install/docker.md"),
-            "../security/headers.md",
-        ),
-        (
-            include_str!("../../../docs/install/systemd.md"),
-            "../security/headers.md",
-        ),
+fn the_guides_link_to_a_heading_of_the_security_headers_guide() {
+    for (guide, target, headers) in [
+        (include_str!("../../../docs/install/docker.md"), "headers.md", GUIDE_EN),
+        (include_str!("../../../docs/install/systemd.md"), "headers.md", GUIDE_EN),
+        (include_str!("../../../docs/releases/beta.md"), "headers.md", GUIDE_EN),
         (
             include_str!("../../../docs/install/docker_vi.md"),
-            "../security/headers_vi.md",
+            "headers_vi.md",
+            GUIDE_VI,
         ),
         (
             include_str!("../../../docs/install/systemd_vi.md"),
-            "../security/headers_vi.md",
+            "headers_vi.md",
+            GUIDE_VI,
+        ),
+        (
+            include_str!("../../../docs/releases/beta_vi.md"),
+            "headers_vi.md",
+            GUIDE_VI,
+        ),
+        (
+            include_str!("../../../docs/releases/beta_ja.md"),
+            "headers_ja.md",
+            GUIDE_JA,
         ),
     ] {
-        assert!(guide.contains(target) && guide.contains("#embedding"));
+        let link = format!("../security/{target}#");
+        let after = guide.split(&link).nth(1).expect("a link to a section of the guide");
+        let fragment = after.split(')').next().unwrap_or_default();
+        assert!(
+            headers
+                .lines()
+                .filter_map(|line| line.strip_prefix("## "))
+                .any(|heading| anchor(heading) == fragment),
+            "{target} has no heading for #{fragment}"
+        );
     }
     assert!(ENV_EXAMPLE.contains("GP247_SECURITY_HEADERS"));
 }
