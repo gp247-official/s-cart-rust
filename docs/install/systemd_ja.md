@@ -14,8 +14,8 @@ PostgreSQL が保存し、HTTPS は nginx が担当します。Docker より手�
 - 使いたいバージョンのアーカイブ。[リリースページ](https://github.com/gp247-official/s-cart-rust/releases)からダウンロードします。
 
   ```sh
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
   ```
 
   数字はバージョンです。違うバージョンを使う場合は、以下のコマンドの数字も変えてください。アーカイブを自分で作る場合は、Docker が入った、メモリ 4 GB、ディスクの空き
@@ -63,13 +63,13 @@ sudo mkdir -p /var/www/html
 2. アーカイブを展開し、データと設定へのリンクを作ります。
 
    ```sh
-   sha256sum --check s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
-   sudo tar --extract --gzip --file s-cart-1.0.0-beta.1-linux-amd64.tar.gz --directory /opt/s-cart/releases
-   cd /opt/s-cart/releases/s-cart-1.0.0-beta.1
+   sha256sum --check s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
+   sudo tar --extract --gzip --file s-cart-1.0.0-beta.2-linux-amd64.tar.gz --directory /opt/s-cart/releases
+   cd /opt/s-cart/releases/s-cart-1.0.0-beta.2
    sudo ln -s /var/lib/s-cart/storage storage
    sudo ln -s /var/lib/s-cart/media public/data
    sudo ln -s /etc/s-cart/s-cart.env .env
-   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.1 /opt/s-cart/current
+   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.2 /opt/s-cart/current
    ```
 
 3. 新しいランダムな鍵とデータベースのパスワードが入った設定ファイルを作ります。まず、`shop.example.com` を**自分のドメイン**に変えて、次の行を入力します。

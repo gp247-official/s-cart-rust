@@ -6,7 +6,7 @@
     "configKey": "GP247Front",
     "configCode": "GP247Front",
     "name": "GP247Front",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "auth": "GP247",
     "link": "https://gp247.net",
     "permissions": ["storefront.scripts"],

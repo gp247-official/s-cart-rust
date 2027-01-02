@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "S-Cart Rust REST API v2",
-        "version": "1.0.0-beta.1",
+        "version": "1.0.0-beta.2",
         "description": "What applications read from a shop and order in it, and what administrators and their tools read and change. Every error body is {\"error\":1,\"msg\":\"…\",\"code\":\"…\"}. Every answer carries an X-Request-Id header; a valid id sent by the client is used again. A group the owner switched off on the API manager screen answers 404 with code api_disabled; the administrators' group (/api/v2/core) is off on a new site. Times are ISO 8601 in UTC unless a field says otherwise."
     },
     "servers": [

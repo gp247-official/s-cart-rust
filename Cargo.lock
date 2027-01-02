@@ -1709,7 +1709,7 @@ dependencies = [
 
 [[package]]
 name = "gp247-core"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "ed25519-dalek",
  "flate2",
@@ -1736,7 +1736,7 @@ dependencies = [
 
 [[package]]
 name = "gp247-front"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "ammonia",
  "gp247-core",
@@ -1766,7 +1766,7 @@ dependencies = [
 
 [[package]]
 name = "gp247-mcp"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "gp247-core",
  "gp247-front",
@@ -1808,7 +1808,7 @@ dependencies = [
 
 [[package]]
 name = "gp247-shop"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "gp247-core",
  "gp247-front",
@@ -4020,7 +4020,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "s-cart"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "gp247-address-vn",
  "gp247-cash-payment",

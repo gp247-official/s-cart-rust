@@ -14,8 +14,8 @@ PostgreSQL giữ dữ liệu, hàng đợi, cache và phiên đăng nhập; ngin
 - Gói cài của phiên bản bạn muốn, từ [trang phát hành](https://github.com/gp247-official/s-cart-rust/releases):
 
   ```sh
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
   ```
 
   Con số là phiên bản; bản của bạn khác thì đổi trong các lệnh bên dưới. Muốn tự tạo gói: trên một máy có Docker, 4 GB RAM và 15 GB đĩa trống, vào thư mục mã
@@ -63,13 +63,13 @@ Các lệnh này cài gói, cho S-Cart đăng nhập PostgreSQL bằng mật kh�
 2. Giải nén gói cài, rồi liên kết dữ liệu và cấu hình vào đó.
 
    ```sh
-   sha256sum --check s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
-   sudo tar --extract --gzip --file s-cart-1.0.0-beta.1-linux-amd64.tar.gz --directory /opt/s-cart/releases
-   cd /opt/s-cart/releases/s-cart-1.0.0-beta.1
+   sha256sum --check s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
+   sudo tar --extract --gzip --file s-cart-1.0.0-beta.2-linux-amd64.tar.gz --directory /opt/s-cart/releases
+   cd /opt/s-cart/releases/s-cart-1.0.0-beta.2
    sudo ln -s /var/lib/s-cart/storage storage
    sudo ln -s /var/lib/s-cart/media public/data
    sudo ln -s /etc/s-cart/s-cart.env .env
-   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.1 /opt/s-cart/current
+   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.2 /opt/s-cart/current
    ```
 
 3. Tạo file cấu hình với khoá và mật khẩu database ngẫu nhiên mới. Trước hết gõ dòng này, với **tên miền của bạn** thay cho `shop.example.com`:

@@ -22,8 +22,8 @@
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart
-   docker pull ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1
-   docker tag ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1 s-cart:local
+   docker pull ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.2
+   docker tag ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.2 s-cart:local
    ```
 
    数字はバージョンです。最新版は[リリースページ](https://github.com/gp247-official/s-cart-rust/releases)で確認できます。

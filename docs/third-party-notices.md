@@ -13,7 +13,6 @@ what it contains are at the end of this page.
 
 | Library | Version | Licence |
 |---|---|---|
-| hugerte | 1.0.15 | MIT |
 | react | 19.3.0 | MIT |
 | react-dom | 19.3.0 | MIT |
 | scheduler | 0.28.0 | MIT |
@@ -25,6 +24,7 @@ what it contains are at the end of this page.
 | @jridgewell/resolve-uri | 3.1.2 | MIT |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT |
 | tailwindcss | 4.3.3 | MIT |
+| hugerte | 1.0.15 | MIT |
 
 ## In the program
 
@@ -41,7 +41,7 @@ includes MIT is used under MIT.
 | aes-gcm | 0.11.1 | Apache-2.0 OR MIT |
 | aho-corasick | 1.1.5 | Unlicense OR MIT |
 | ambient-authority | 0.0.2 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| ammonia | 4.2.6 | MIT OR Apache-2.0 |
+| ammonia | 4.2.9 | MIT OR Apache-2.0 |
 | anstream | 1.0.1 | MIT OR Apache-2.0 |
 | anstyle | 1.0.15 | MIT OR Apache-2.0 |
 | anstyle-parse | 1.0.1 | MIT OR Apache-2.0 |
@@ -344,10 +344,10 @@ includes MIT is used under MIT.
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 |
-| serde | 1.0.229 | MIT OR Apache-2.0 |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 |
+| serde | 1.0.230 | MIT OR Apache-2.0 |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 |
 | sha1 | 0.10.7 | MIT OR Apache-2.0 |

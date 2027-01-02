@@ -89,8 +89,8 @@ async fn a_new_shop_shows_gp247front_without_installing_it(app: Application) {
     let home = app.get("/").await;
     home.assert_ok()
         .assert_see(r#"data-testid="gp247front-brand""#)
-        .assert_see("/theme-assets/GP247Front/1.1.0/css/gp247front.css");
-    app.get("/theme-assets/GP247Front/1.1.0/css/gp247front.css")
+        .assert_see("/theme-assets/GP247Front/1.1.1/css/gp247front.css");
+    app.get("/theme-assets/GP247Front/1.1.1/css/gp247front.css")
         .await
         .assert_ok();
     let entries = catalog(lifecycle().await.active(), Some(ExtensionGroup::Templates))

@@ -14,8 +14,8 @@ queue, the cache and the sessions; nginx handles HTTPS. This takes more steps th
 - The archive of the version you want, from the [release page](https://github.com/gp247-official/s-cart-rust/releases):
 
   ```sh
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz
-  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.1/s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz
+  curl -fLO https://github.com/gp247-official/s-cart-rust/releases/download/s-cart-v1.0.0-beta.2/s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
   ```
 
   The number is the version; change it in the commands below if yours is different. To make the archive yourself: on a computer with Docker, 4 GB of memory and
@@ -63,13 +63,13 @@ They install the packages, let S-Cart sign in to PostgreSQL with its password, l
 2. Unpack the archive, and link the data and the settings into it.
 
    ```sh
-   sha256sum --check s-cart-1.0.0-beta.1-linux-amd64.tar.gz.sha256
-   sudo tar --extract --gzip --file s-cart-1.0.0-beta.1-linux-amd64.tar.gz --directory /opt/s-cart/releases
-   cd /opt/s-cart/releases/s-cart-1.0.0-beta.1
+   sha256sum --check s-cart-1.0.0-beta.2-linux-amd64.tar.gz.sha256
+   sudo tar --extract --gzip --file s-cart-1.0.0-beta.2-linux-amd64.tar.gz --directory /opt/s-cart/releases
+   cd /opt/s-cart/releases/s-cart-1.0.0-beta.2
    sudo ln -s /var/lib/s-cart/storage storage
    sudo ln -s /var/lib/s-cart/media public/data
    sudo ln -s /etc/s-cart/s-cart.env .env
-   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.1 /opt/s-cart/current
+   sudo ln -sfn /opt/s-cart/releases/s-cart-1.0.0-beta.2 /opt/s-cart/current
    ```
 
 3. Create the settings file with new random keys and a database password. First type this line, with **your own domain** in place of `shop.example.com`:

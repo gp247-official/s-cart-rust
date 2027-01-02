@@ -23,8 +23,8 @@ and Caddy in front, which obtains and renews the HTTPS certificate by itself.
    ```sh
    git clone https://github.com/gp247-official/s-cart-rust.git s-cart
    cd s-cart
-   docker pull ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1
-   docker tag ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.1 s-cart:local
+   docker pull ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.2
+   docker tag ghcr.io/gp247-official/s-cart-rust:1.0.0-beta.2 s-cart:local
    ```
 
    The number is the version; the newest one is on the [release page](https://github.com/gp247-official/s-cart-rust/releases).
