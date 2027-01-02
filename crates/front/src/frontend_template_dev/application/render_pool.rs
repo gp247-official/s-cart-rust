@@ -161,35 +161,32 @@ mod tests {
 
     #[tokio::test]
     async fn a_full_pool_answers_busy_at_once() {
-        let pool = Arc::new(RenderPool::new(1));
+        let pool = RenderPool::new(1);
+        let (started, running) = tokio::sync::oneshot::channel();
         let (release, wait) = std::sync::mpsc::channel::<()>();
-        let wait = Arc::new(Mutex::new(wait));
-        let blocker = {
-            let pool = pool.clone();
-            let wait = wait.clone();
-            tokio::spawn(async move {
-                pool.run("block.html", Duration::from_secs(10), move || {
-                    let _ = wait.lock().unwrap().recv();
-                    Ok(())
-                })
-                .await
-            })
-        };
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        let mut blocker = Box::pin(pool.run("block.html", Duration::from_secs(10), move || {
+            let _ = started.send(());
+            let _ = wait.recv();
+            Ok(())
+        }));
+        // WHY: until the only thread has taken this render it still fills a queue slot, and a slow machine may need a while.
+        tokio::select! {
+            ended = &mut blocker => panic!("the thread was not held: {ended:?}"),
+            taken = running => taken.unwrap(),
+        }
         let mut queued = Vec::new();
         for _ in 0..QUEUE_PER_WORKER {
-            let pool = pool.clone();
-            queued.push(tokio::spawn(async move {
-                pool.run("queued.html", Duration::from_secs(10), || Ok(())).await
-            }));
+            let mut render = Box::pin(pool.run("queued.html", Duration::from_secs(10), || Ok(())));
+            // WHY: a render joins the queue when it is first polled; a zero timeout polls it exactly once.
+            assert!(tokio::time::timeout(Duration::ZERO, &mut render).await.is_err());
+            queued.push(render);
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
         let busy = pool.run("more.html", Duration::from_secs(1), || Ok(())).await;
         assert_eq!(busy, Err(RenderError::Busy("more.html".into())));
         release.send(()).unwrap();
-        assert!(blocker.await.unwrap().is_ok());
-        for task in queued {
-            assert!(task.await.unwrap().is_ok());
+        assert!(blocker.await.is_ok());
+        for render in queued {
+            assert!(render.await.is_ok());
         }
     }
 
